@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -9,10 +10,11 @@ from nicegui import ui
 from nicegui.testing.user import User
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from tests.conftest import add_person, sign_in_as
 
 from insight import services
 from insight.hunt_guide import GuideSection, HuntGuide
-from insight.models import AuditEvent, HuntPackage
+from insight.models import AuditEvent, HuntPackage, OperatorSession
 from insight.ui.threat_hunt import KINDS
 
 from .test_landscape import add_report
@@ -274,3 +276,32 @@ async def test_a_revoked_session_cannot_build_or_download_a_guide(
     user.find(marker='hunt-guide-build').click()
     assert downloads
     assert {target for target, _ in downloads} == {'/login'}
+
+
+@pytest.mark.parametrize('change', ['expired', 'disabled'])
+async def test_private_guide_build_rechecks_an_expired_or_disabled_person(
+    ui_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    """Regression: allowing public previews must not let a private page outlive its person's access."""
+    person = add_person(ui_env.app, 'viewer')
+    sign_in_as(ui_env.app, ui_env.client, person)
+    viewer = User(ui_env.client)
+    await viewer.open('/')
+    await choose(viewer, 'hunt-guide-subject', 'ransomware')
+    await viewer.should_see(marker='hunt-guide-build')
+    with ui_env.app.state.session_factory.begin() as db:
+        if change == 'disabled':
+            services.set_user_disabled(db, person, True)
+        else:
+            session = db.scalars(select(OperatorSession).where(OperatorSession.user_id == person)).one()
+            session.expires_at = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+    navigation = record_navigation(viewer, monkeypatch)
+    viewer.find(marker='hunt-guide-build').click()
+    assert navigation
+    assert {target for target, _ in navigation} == {'/login'}
+    with viewer.scope(marker='hunt-guide-preview'):
+        await viewer.should_not_see('Threat hunt guide: Ransomware')
+    with ui_env.app.state.session_factory() as db:
+        assert db.scalar(select(AuditEvent).where(AuditEvent.action == 'hunt.guide')) is None
+        assert db.scalar(select(HuntPackage)) is None
+    assert (await ui_env.client.get('/api/hunt-guides/theme/ransomware')).status_code == 401
