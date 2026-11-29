@@ -47,8 +47,11 @@ where the operator asked for it: ATT&CK techniques were brought forward from 0.9
 - [x] **Threat-research sources** ([ADR 0021](docs/adr/0021-threat-research-sources.md)): Cisco Talos,
       Microsoft Threat Intelligence, The DFIR Report, ESET, Kaspersky Securelist and The Record, off until
       switched on, with per-source reuse rules (review J3, brought forward from 0.8.0).
-- [ ] **TIP 0.1 Verify every public deployment.** Anonymous `GET /` answers 303 to `/login`; `.env` sets secure
-      cookies, allowed hosts and trusted proxies, preferably MFA. A smoke check for the public URL.
+- [ ] **TIP 0.1 Verify every public deployment.** Private instances redirect anonymous visitors to `/login`;
+      instances with the [public view](docs/RUNBOOK.md#public-view) expose only read-only TLP:CLEAR content.
+      Anonymous API access stays refused in either mode. Check the released image, secure cookies, allowed
+      hosts, trusted proxies, sign-in, role permissions, migration and recovery. Keep deployment evidence
+      outside this public repository; the checklist remains open until acceptance is complete.
 - [x] **TIP 0.2 Fix stale session and scheduling documentation.** README and ARCHITECTURE now describe stored
       sessions, opt-in schedules and the job runner.
 - [x] **TIP 0.3 Safer public-deploy defaults.** Stronger start-up warnings when Insight is internet-facing, and an

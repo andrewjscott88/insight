@@ -57,20 +57,23 @@ These were found by reading the 0.6.0 tree. They are not a pentest of the live s
 
 ### 2.1 Verify any public deployment against the repository
 
-Nothing in this repository enables anonymous workspace access, and there is no configuration flag for it.
+**Updated for 1.1.0:** the original 0.6.0 finding assumed every workspace required sign-in. The optional
+read-only public view is now intentional ([ADR 0046](adr/0046-sso-sign-in-and-roles.md)). Verify the selected
+access mode against the [current runbook](RUNBOOK.md#public-view):
 
-Designed access:
+- With public view off, `/` redirects anonymous visitors to `/login`.
+- With `INSIGHT_PUBLIC_VIEW=on`, anonymous visitors read only TLP:CLEAR content. Settings, private working
+  material, downloads, writes and outside lookups remain unavailable. Existing higher-labelled records
+  must stay hidden from anonymous readers.
+- Public view requires `INSIGHT_MAX_TLP=CLEAR` and `INSIGHT_DEV_NO_AUTH=off`. Temporary password-free
+  development access is not the public deployment mode.
+- API access still requires an authorized session or key. A cookie issued before sign-in does not grant
+  access. Role permissions and CSRF checks apply to signed-in actions.
 
-- `/` redirects unauthenticated browsers to `/login` (`src/insight/ui/page.py:47-50`).
-- UI callbacks recheck `Workspace.authorized()` (`src/insight/ui/workspace.py:62-67`).
-- `/api/*` requires a valid session plus CSRF on writes, or a CLI-minted Bearer key (`src/insight/web/auth.py:137-196`).
-- Settings require `INSIGHT_PASSWORD` (12+ characters) and `INSIGHT_SESSION_SECRET` (32+ characters) (`src/insight/config.py:15-16, 125-131`).
-
-A visitor still receives an `insight_session` cookie from Starlette's `SessionMiddleware` (`src/insight/web/app.py:72-79`), and `/login` stores a CSRF token in that cookie (`src/insight/web/routes/pages.py:33`). That cookie alone is **not** a sign-in: `session_checker` requires `authenticated=True` and a stored, unexpired session ID (`src/insight/web/auth.py:93-107`; `src/insight/services/access.py:238-243`).
-
-If a public instance ever shows the workspace, the brief or any banner about open access without a sign-in form, that behaviour is **not in this code**: treat it as a deployment incident (a different build, or another service in front of Insight), not as a feature.
-
-**What to do:** From an incognito window, `GET https://<public-host>/` must 303 to `/login`. Confirm the running image is the released version, and that `.env` sets `INSIGHT_ALLOWED_HOSTS=<public-host>`, `INSIGHT_SECURE_COOKIES=1`, `INSIGHT_TRUSTED_PROXIES=<proxy address>`, and preferably `INSIGHT_MFA=on` (`docs/RUNBOOK.md:77-108`). Confirm no second process is serving a different app in front of, or instead of, Insight.
+**What to do:** verify the released image digest and signed-in version, HTTPS and secure-cookie policy,
+allowed hosts and trusted proxies, the anonymous boundary and sign-in. Check each configured role and
+identity provider with approved test accounts. Rehearse the database upgrade and recovery with an isolated
+backup. Keep real deployment hostnames, configuration, credentials and findings outside this repository.
 
 ### 2.2 README session documentation bug (Medium) — fixed with this plan
 
@@ -125,11 +128,17 @@ Next Alembic revision after `0008_operator_sessions.py` should be `0009_…`, ge
 
 ### 0.1 Verify and lock down every public deployment
 
-- **What to build:** Not a code feature. A short operational checklist and, if anything in front of Insight is bypassing auth, a deployment fix. Optionally add a smoke assertion that anonymous `GET /` is 303 `/login` on the public URL (`scripts/smoke.py` already checks anonymous workspace access locally).
+- **What to build:** An operational acceptance check for the selected access mode: private sign-in or the
+  read-only public view. Correct any deployment that bypasses the configured authorization boundary.
 - **Why / which TIP capability:** Basic access control. Premium TIPs assume authenticated enterprise tenants. A publicly writable inbox would undermine every later feature.
-- **Implementation notes:** Walk `docs/RUNBOOK.md:77-108` and `docs/SECURITY.md:31-45`. Confirm Compose still binds `127.0.0.1:8080` (`compose.yaml:6`) and that Caddy (or nginx) is only a TLS reverse proxy, as in the runbook one-liner. Compare the running version from an authenticated session to `__version__ == '0.6.0'` (`src/insight/__init__.py:3`).
+- **Implementation notes:** Follow the current [runbook](RUNBOOK.md) and [security guide](SECURITY.md).
+  Confirm the application port is not publicly exposed and the TLS proxy preserves the intended boundary.
+  Match the running image digest and authenticated version to the selected release. Check backup integrity,
+  migration, retained records and recovery before approving an upgrade.
 - **New tables or endpoints:** None required. Optional: keep `/health` unauthenticated but versionless (0.5).
-- **Sources / libraries:** Existing `scripts/smoke.py`.
+- **Sources / libraries:** Existing `scripts/smoke.py` for a private test instance; the runbook's Public view
+  and Staging against your identity provider procedures for those modes. Do not load demo data into a live
+  instance or record its credentials in test output.
 - **Effort:** S
 - **Acceptance criteria:** Incognito `GET https://<public-host>/` returns 303 to `/login`, or, with the read-only public view on ([ADR 0046](adr/0046-sso-sign-in-and-roles.md)), shows the public view: anonymous visitors can read published intelligence but cannot write or reach the API. `GET /api/brief` and `POST /api/documents` without a session return 401. After sign-in, the workspace loads. `.env` has `INSIGHT_SECURE_COOKIES=1`, `INSIGHT_ALLOWED_HOSTS`, and `INSIGHT_TRUSTED_PROXIES` set correctly.
 
@@ -598,7 +607,8 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 
 ### Phase 0 — Fixes (6)
 
-- [ ] **0.1** Live deployment: anonymous `/` is 303 `/login`; public `.env` uses secure cookies, allowed hosts, trusted proxies, preferably MFA
+- [ ] **0.1** Live deployment: verify private sign-in or read-only TLP:CLEAR public view, anonymous API
+  refusal, released image, secure cookies, allowed hosts, trusted proxies, configured roles and recovery.
 - [x] **0.2** Fix `README.md:74` and `:212`, `docs/ARCHITECTURE.md:130-132`, and mark roadmap #10 done
 - [x] **0.3** Stronger startup warnings and optional `INSIGHT_REQUIRE_HARDENED` for internet-facing installs. [Deployment settings](RUNBOOK.md#reverse-proxy-public-deployment)
 - [x] **0.4** Pin connector connections to DNS addresses already checked as public (code review L1)
@@ -662,3 +672,6 @@ Written 21 November 2026 from the Insight 0.6.0 source and official vendor docum
 repository: the release order lives in `ROADMAP.md`, deployment-specific notes are kept out of this public file,
 and item 0.2 is done. Phase 4 added 22 November 2026 after comparing 0.9.0 with the 2026 TIP market and
 setting the boundary with hunting and response tools.
+
+On 29 November 2026, deployment acceptance wording was aligned with the 1.1.0 public view. This documentation
+correction does not certify a deployment or close item 0.1.
