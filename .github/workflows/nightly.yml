@@ -56,7 +56,7 @@ jobs:
     name: Tests (Python ${{ matrix.python-version }}, SQLite)
     if: github.event.schedule != '41 4 * * 0'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40  # the full suite alone now takes about 20 minutes, before setup and cleanup
     strategy:
       fail-fast: false
       matrix:
@@ -72,10 +72,14 @@ jobs:
       - run: pytest -q
 
   mutation:
-    name: Mutation testing
+    name: Mutation testing (shard ${{ matrix.shard }})
     if: github.event.schedule != '17 3 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,30 +89,41 @@ jobs:
           python-version: '3.13'
       - name: Separate environment (mutmut 3.8 needs pytest < 9; the project is deliberately not installed)
         run: pip install --require-hashes -r requirements-dev.lock && pip install "pytest<9" "mutmut==3.8.0"
-      - run: mutmut run --max-children 4
-      - name: Score against the ratchet (raise MUTATION_SCORE_MIN as tests improve; never lower it)
-        if: always()
+      - name: Test this shard of the complete mutation scope
         env:
-          MUTATION_SCORE_MIN: '0.86'  # 0.2.0: 86.5% of 1,910 mutants (raise as the score improves)
-        run: |
-          mutmut results --all true > mutmut-results.txt || true
-          python - <<'PY'
-          import collections, os, sys
-          counts = collections.Counter(line.rsplit(': ', 1)[-1].strip() for line in open('mutmut-results.txt') if ': ' in line)
-          scored = counts['killed'] + counts['survived'] + counts['no tests'] + counts['timeout']
-          score = counts['killed'] / scored if scored else 0.0
-          minimum = float(os.environ['MUTATION_SCORE_MIN'])
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              summary.write(f'## Mutation testing\n\nScore **{score:.1%}** (minimum {minimum:.0%})\n\n')
-              summary.write('\n'.join(f'- {k}: {v}' for k, v in sorted(counts.items())) + '\n')
-          sys.exit(0 if score >= minimum else 1)
-          PY
+          MUTATION_SHARD: ${{ matrix.shard }}
+        run: python scripts/mutation_ci.py --shards 8 run --shard "$MUTATION_SHARD"
+      - name: Preserve the full inventory, including unfinished mutants
+        if: always()
+        run: mutmut results --all true > mutmut-results.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutation-results
+          name: mutation-results-${{ matrix.shard }}
           path: mutmut-results.txt
           retention-days: 90
+
+  mutation-score:
+    name: Complete mutation score
+    needs: mutation
+    if: always() && needs.mutation.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-results-*
+          path: mutation-results
+      - name: Score against the global ratchet (raise it as tests improve; never lower it)
+        env:
+          MUTATION_SCORE_MIN: '0.86'  # unchanged: every configured mutant must have a completed result
+        run: python scripts/mutation_ci.py --shards 8 score --results mutation-results
 
   fresh-dependencies:
     name: Newest allowed dependencies
@@ -161,8 +176,8 @@ jobs:
 
   report:
     name: Open or update the nightly-failure issue
-    needs: [live-sources, deep-properties, middle-pythons, mutation, fresh-dependencies, image-rescan]
-    if: failure()
+    needs: [live-sources, deep-properties, middle-pythons, mutation, mutation-score, fresh-dependencies, image-rescan]
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -174,7 +189,7 @@ jobs:
         run: |
           title='Nightly pipeline failure'
           number="$(gh issue list --repo "$REPO" --state open --search "in:title ${title}" --json number --jq '.[0].number')"
-          body="The nightly pipeline failed: ${RUN_URL}"
+          body="The nightly pipeline failed or did not finish: ${RUN_URL}"
           if [ -n "$number" ]; then
             gh issue comment "$number" --repo "$REPO" --body "$body"
           else
