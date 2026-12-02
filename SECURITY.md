@@ -24,8 +24,8 @@ Insight is a self-hosted workbench for one team: an operator, people who sign in
 provider with a role, and optionally anonymous readers of TLP:CLEAR intelligence in the public view. By
 default it listens on loopback only; it can be published behind a TLS reverse proxy. What it protects
 against, what it does not, and what to do before exposing it to a network is documented in
-[docs/SECURITY.md](docs/SECURITY.md). API keys start with `insk_`: if you find one in a public place, report it
-as above so it can be revoked. Operational incident handling is in [docs/RUNBOOK.md](docs/RUNBOOK.md) §12.
+[docs/SECURITY.md](docs/SECURITY.md). API keys start with `insk_`: if you find one in a public place, report
+it as above so it can be revoked. Operational incident handling is in [docs/RUNBOOK.md](docs/RUNBOOK.md) §12.
 
 ## Optional outside providers
 
