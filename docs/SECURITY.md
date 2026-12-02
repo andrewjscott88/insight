@@ -30,7 +30,7 @@ The operator must comply with each registry's terms and
 [RIPEstat's terms](https://stat.ripe.net/docs/getting-started/what-is-ripestat), including its commercial-use
 permission requirement. See [ADR 0037](adr/0037-infrastructure-pivots.md).
 
-Insight is a single-operator workbench, not a hardened multi-user service. Docker Compose binds it to loopback. It can be published for its one operator (and that operator's scripts and SIEM) behind a TLS reverse proxy, following the checklist at the end of this page; never expose port 8080 itself.
+Insight is a self-hosted workbench for one team, not a hardened multi-tenant service: the operator (the workspace password), people who sign in through your identity provider with a role, the team's scripts and SIEM, and optionally anonymous readers of TLP:CLEAR intelligence in the public view ([ADR 0046](adr/0046-sso-sign-in-and-roles.md)). Docker Compose binds it to loopback. Publish it behind a TLS reverse proxy, following the checklist at the end of this page; never expose port 8080 itself.
 
 The normal configuration requires sign-in. The explicit, default-off `INSIGHT_DEV_NO_AUTH` exception is
 documented under [Temporary public operator access](#temporary-public-operator-access); enabling it grants
@@ -160,14 +160,15 @@ Restoration cannot reverse visitors' edits or recall reports they already read o
 
 ## Publishing an instance: checklist
 
-For one operator reaching their own instance (and their scripts/SIEM) over the internet:
+For a team reaching its own instance over the internet (the operator, people who sign in through your identity
+provider, and your scripts or SIEM):
 
 | Control | Provided by Insight | You configure |
 | --- | --- | --- |
 | TLS, HSTS | HSTS header when `INSIGHT_SECURE_COOKIES=1` | TLS at the reverse proxy; `INSIGHT_SECURE_COOKIES=1` |
 | Real client addresses, correct `Origin` checks | Trusted proxy headers, validated at start-up | `INSIGHT_TRUSTED_PROXIES`, `INSIGHT_ALLOWED_HOSTS` (RUNBOOK, "Reverse proxy") |
 | Anonymous visitors | Refused, or with `INSIGHT_PUBLIC_VIEW=on` a read-only TLP:CLEAR view of the workspace with no API access | `INSIGHT_PUBLIC_VIEW=on` with `INSIGHT_MAX_TLP=CLEAR` instead of `INSIGHT_DEV_NO_AUTH=on` (RUNBOOK, "Public view") |
-| Sign-in | Password, throttling, optional TOTP MFA; `INSIGHT_REQUIRE_HARDENED=on` refuses to start without secure cookies and MFA, and an internet-facing instance without them logs a warning | Keep `INSIGHT_DEV_NO_AUTH=off` for protected access; use a strong password (`make env`); `make mfa-enable`, then `INSIGHT_REQUIRE_HARDENED=on` |
+| Sign-in | Password, throttling, optional TOTP MFA; OpenID Connect sign-in with PKCE, checked ID tokens and roles from groups or an admin ([ADR 0046](adr/0046-sso-sign-in-and-roles.md)); `INSIGHT_REQUIRE_HARDENED=on` refuses to start without secure cookies and MFA, and an internet-facing instance without them logs a warning | Keep `INSIGHT_DEV_NO_AUTH=off` for protected access; use a strong password (`make env`); `make mfa-enable`, then `INSIGHT_REQUIRE_HARDENED=on`; for people, `INSIGHT_OIDC_*` and optionally `INSIGHT_SSO_ONLY=on` (RUNBOOK, "Identity provider sign-in") |
 | Automation access | One hashed, expiring, scoped API key; per-key TLP limit; the read-only TAXII server answers API keys only, with accepted indicators within the key's TLP limit and publishers' reuse rules ([ADR 0026](adr/0026-taxii-server.md)) | `make api-key-create` with the least access and lowest `MAX_TLP` that works; rotate before expiry |
 | Abuse and overload | Per-caller rate limits, invalid-key throttling, 2 MB bodies | Optional edge limits at the proxy (connections, request rate) |
 | Data on the server | TLP:RED refused by default (`INSIGHT_MAX_TLP`) | Review reports stored before the limit (start-up logs the count) |
@@ -175,5 +176,5 @@ For one operator reaching their own instance (and their scripts/SIEM) over the i
 | Backups | `make backup`, tested restore drill | Store backups encrypted, off the host |
 | Egress | Fixed connector hosts, no redirects; scheduled syncs only for sources the operator scheduled, never set by an API key, every run recorded ([ADR 0018](adr/0018-opt-in-scheduled-syncs.md)); new sources off until switched on ([ADR 0021](adr/0021-threat-research-sources.md)); alerts only to destinations the operator added in the workspace or host CLI, HTTPS webhooks to public addresses unless `INSIGHT_ALERT_PRIVATE_TARGETS=on`, never link-local, no redirects, report titles only up to each destination's TLP limit and never report text ([ADR 0022](adr/0022-alerts.md)); automatic CVE lookups off until switched on per provider, only CVE numbers from TLP:CLEAR and GREEN reports, one throttle per provider shared by every caller, the optional NVD key sent only in NVD's header and never logged ([ADR 0023](adr/0023-automatic-cve-lookups.md)); manual GreyNoise and Shodan IP lookups only with a host key, only for reviewed public IPv4s in current TLP:CLEAR reports, each approved by the operator, never scheduled; the Shodan key travels in Shodan's URL, so Insight writes its own error messages and hides `key=` in httpx log lines ([ADR 0031](adr/0031-shodan.md)) | Connections go to the checked address (L1); an outbound firewall as the backstop; `INSIGHT_RUN_JOBS=off` if no process should go online by itself |
 
-Still missing before **multi-user** or shared use at scale: TLP recipient enforcement, tamper-evident audit logs, and
+Still missing for shared use at scale: TLP recipient enforcement, tamper-evident audit logs, and
 policy-based retention and deletion. Insight runs as one worker on one host; shared rate limits for several are not planned.

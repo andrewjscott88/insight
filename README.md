@@ -1,17 +1,28 @@
 # Insight
 
-TIP 4.6 adds optional RDAP, RIPEstat, certificate transparency and passive DNS context in the indicator explorer and link map.
-Enable a provider in Settings, then approve each uncached lookup of a reviewed TLP:CLEAR indicator. Contact
-details are dropped and results never become indicators by themselves. See
-[ADR 0037](docs/adr/0037-infrastructure-pivots.md).
+[![CI](https://github.com/andrewjscott88/insight/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/andrewjscott88/insight/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/andrewjscott88/insight/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/andrewjscott88/insight/actions/workflows/codeql.yml)
+[![Release](https://github.com/andrewjscott88/insight/actions/workflows/release.yml/badge.svg)](https://github.com/andrewjscott88/insight/releases/latest)
 
-A single-operator threat-intelligence workbench, run locally or published behind a TLS reverse proxy. Application logic and the interactive GUI are authored in **Python**, using **NiceGUI + FastAPI + SQLAlchemy**. NiceGUI supplies the underlying browser assets; no separate React/Node build is required.
+A self-hosted threat-intelligence platform for analysts: reports in, indicators reviewed, intelligence out over
+TAXII 2.1, STIX 2.1, MISP and an API. Insight owns the intelligence cycle (requirements, collection, analysis,
+finished products and dissemination) and feeds your hunting and response tools, which send back only
+sightings and requests for information. It never writes anything with a language model. Run it locally or
+publish it behind a TLS reverse proxy. Application logic and the interactive GUI are authored in **Python**,
+using **NiceGUI + FastAPI + SQLAlchemy**; no separate React/Node build is required.
 
 **Version 1.1.0 adds people and roles:** an operator, plus viewers, analysts and admins who sign in through your organisation's identity provider, and an optional read-only public view. You choose where to deploy it and which sources to connect.
 For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). For scripts, see the
 [API guide with `curl` examples](docs/API_GUIDE.md). Browse the [documentation index](docs/README.md).
 
 ## What works
+
+- **People, roles and a public view** ([ADR 0046](docs/adr/0046-sso-sign-in-and-roles.md)): viewers read,
+  analysts work the intelligence, and admins also change settings and manage people in **Settings → People**.
+  People sign in through your OpenID Connect provider (Keycloak, Authentik, Entra ID, Google or Okta), with
+  roles from its groups or given by an admin; the workspace password stays as the built-in operator. An
+  optional read-only public view lets anyone read an instance's TLP:CLEAR intelligence without signing in.
+  [Set-up](docs/RUNBOOK.md#identity-provider-sign-in) · [Public view](docs/RUNBOOK.md#public-view)
 
 - **Focused intelligence briefs:** search the top of **Intel Brief** by **Sector / Industry** or any of
   the other Threat Hunt types, select a match and choose **Show brief**. The landing page starts with
@@ -41,6 +52,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 - **Confidence and source reliability:** Admiralty grades for sources (A–F) and reports (1–6), and a 0–100 confidence for every indicator from how many independent sources agree, how far each is trusted and how old the reports are (IP addresses age in 30 days, hashes never). Sightings that hunt tools report back are the strongest signal ([ADR 0035](docs/adr/0035-sightings.md)). Source statistics show what each feed adds that nothing else does and how often its indicators are rejected ([ADR 0033](docs/adr/0033-confidence-and-source-reliability.md)).
 - Password-protected analyst inbox with split-pane report reader, search and TLP/status filters. Search ignores case, accents and Unicode normal form identically on SQLite and PostgreSQL. A query lists reports **best match first** (every word must match; quotes keep a phrase together), with a snippet around the match.
 - **Link map:** **Show links** on a report or indicator lists what it links to (indicators, reports, ATT&CK techniques and groups, your actors and campaigns) and what is two steps away; any entry can be put in the centre. `GET /api/graph` returns the same nodes and edges. [ADR 0027](docs/adr/0027-ranked-search-and-link-graph.md)
+- **Infrastructure context, on request** ([ADR 0037](docs/adr/0037-infrastructure-pivots.md)): optional RDAP,
+  RIPEstat, certificate transparency and passive DNS context in the indicator explorer and link map. Switch a
+  provider on in Settings, then approve each uncached lookup of a reviewed TLP:CLEAR indicator. Contact details
+  are dropped, and results never become indicators by themselves.
 - Paste reports with title, source, URL and handling label; preserve original text and its SHA-256 hash.
 - Deterministic extraction of CVEs, IPv4/IPv6 addresses and network ranges (CIDR), URLs, domains, e-mail addresses and MD5/SHA1/SHA256/SHA512 mentions, including defanged (`hxxp`, `[.]`) and international (punycode) forms. It is precision-first: about 98% precision and recall on the labelled corpus ([docs/EXTRACTION.md](docs/EXTRACTION.md)).
 - TLP defaults to AMBER, and a `TLP:` marking inside a report can only raise its label, never lower it.
@@ -332,7 +347,7 @@ The data model separates documents, entities, observations, notes and external e
 
 ## Handling sensitive intelligence
 
-TLP:CLEAR/GREEN/AMBER/AMBER+STRICT/RED are preserved as metadata. **This single-user release does not enforce organizational sharing groups or recipient-level TLP access.** Only import material you personally may access and retain. Local JSON exports preserve the label but cannot prevent later disclosure. An IOC export is labelled with the most restrictive TLP of the reports it includes; use `max_tlp` (or **Most restrictive TLP to include**) to keep restricted reports out of a file you intend to share. No external AI provider is called.
+TLP:CLEAR/GREEN/AMBER/AMBER+STRICT/RED are preserved as metadata. **Insight does not enforce organizational sharing groups or recipient-level TLP access: roles decide what people may do, not which labels they may read.** Only import material you personally may access and retain. Local JSON exports preserve the label but cannot prevent later disclosure. An IOC export is labelled with the most restrictive TLP of the reports it includes; use `max_tlp` (or **Most restrictive TLP to include**) to keep restricted reports out of a file you intend to share. No external AI provider is called.
 
 Badges explain the intended audience while retaining the standard token, such as **Public · TLP:CLEAR**
 or **Your organization only · TLP:AMBER+STRICT**. Public disclosure under TLP does not waive copyright or
@@ -355,7 +370,7 @@ docker compose cp insight:/data/backup-$(date +%Y%m%d).db ./
 
 ## Scope and known limits
 
-- No recipient-level dissemination rules yet. Roles (viewer, analyst, admin) and their permission matrix are in place (TIP 3.4a), and people can sign in through an OpenID Connect provider such as Keycloak or Authentik (TIP 3.4b, [set-up](docs/RUNBOOK.md#identity-provider-sign-in)); admins approve them in Settings → People (or with `insight users` on the host). A read-only public view for TLP:CLEAR instances is available (`INSIGHT_PUBLIC_VIEW=on`, [runbook](docs/RUNBOOK.md#public-view)). MFA is an optional single-operator authenticator-app code, off by default (`make mfa-enable`). One API key at a time.
+- No recipient-level dissemination rules yet. Roles (viewer, analyst, admin) and their permission matrix are in place (TIP 3.4a), and people can sign in through an OpenID Connect provider such as Keycloak or Authentik (TIP 3.4b, [set-up](docs/RUNBOOK.md#identity-provider-sign-in)); admins approve them in Settings → People (or with `insight users` on the host). A read-only public view for TLP:CLEAR instances is available (`INSIGHT_PUBLIC_VIEW=on`, [runbook](docs/RUNBOOK.md#public-view)). MFA is an optional authenticator-app code for the workspace password, off by default (`make mfa-enable`); people who sign in through your identity provider use its second factor. One API key at a time.
 - Rate limits live in server memory: one worker, and a restart resets them. Sessions are stored in the database and survive restarts. The API is unversioned (breaking changes are listed in the CHANGELOG's upgrade notes).
 - No full-text relevance ranking engine or drawn graph visualization yet. Source syncs can run on opt-in schedules (off by default).
 - Local PDF import extracts text in a bounded Linux worker. Arbitrary URL fetching, arbitrary feed entry, STIX/TAXII/MISP synchronization and automatic full-article storage remain outside the collection workflow.

@@ -31,7 +31,7 @@ analyst actor/campaign links produce STIX `uses`, never catalog claims or report
 audited as `software.link`/`software.unlink` or the existing `actor.link`/`campaign.link` actions.
 
 JSON over HTTP on the same origin as the workspace. The API is **unversioned and intended for automation by
-the single operator** (scripts, a SIEM), signed in with a browser session or the
+your team** (scripts, a SIEM), signed in with a browser session or the
 [API key](#api-key-scripts-and-siem). Breaking changes are listed in `CHANGELOG.md` under "Upgrade notes".
 There is no OpenAPI endpoint (disabled on purpose); this file is the reference.
 
