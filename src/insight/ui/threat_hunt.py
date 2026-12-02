@@ -108,7 +108,9 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
 
     def build_guide() -> None:
         nonlocal guide
-        if not ws.allowed(Permission.READ) or not subject.value:
+        if not ws.authorized() or not subject.value:
+            return
+        if not ws.public and not ws.allowed(Permission.READ):
             return
         invalidate()
         try:
@@ -127,6 +129,9 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
             return
         guide = built
         preview.refresh()
+        if ws.public:
+            tell('Your guide is ready. Review it below.', 'success')
+            return
         markdown.enable()
         pdf.enable()
         save_package.enable()

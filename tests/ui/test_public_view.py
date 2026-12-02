@@ -14,11 +14,12 @@ from nicegui.testing.user import User
 from sqlalchemy import func, select
 
 from insight import services
-from insight.models import AuditEvent, Document
+from insight.models import AuditEvent, Document, HuntPackage
 from insight.ratelimit import Policy
 from insight.schemas import DocumentInput
 
 from .conftest import sign_in
+from .test_threat_hunt import choose
 
 pytestmark = pytest.mark.ui
 
@@ -93,13 +94,34 @@ async def test_a_visitor_cannot_write_even_by_calling_the_workspace(ui_env: Simp
 async def test_a_visitor_builds_a_guide_without_leaving_a_trace(
     ui_env: SimpleNamespace, visitor: User
 ) -> None:
+    """Regression: Build guide must reach the public read path without audit or package writes."""
+    plant(ui_env, 'Clear ransomware advisory', 'CLEAR', 'Ransomware encrypts files. T1486')
+    plant(ui_env, 'Private ransomware investigation', 'AMBER', 'Ransomware encrypts files. T1486')
+    with ui_env.app.state.session_factory() as db:
+        audit_count = db.scalar(select(func.count()).select_from(AuditEvent))
     await visitor.should_see(kind=ui.tab, content='Threat Hunt')
     visitor.find(kind=ui.tab, content='Threat Hunt').click()
     await visitor.should_see(marker='hunt-guide-builder')
+    await choose(visitor, 'hunt-guide-subject', 'ransomware')
+    await visitor.should_see(marker='hunt-guide-build')
+    visitor.find(marker='hunt-guide-build').click()
+    await visitor.should_see('Your guide is ready. Review it below.')
+    await visitor.should_see('Threat hunt guide: Ransomware')
+    with visitor.scope(marker='hunt-guide-preview'):
+        await visitor.should_see('Threat hunt guide: Ransomware')
+        await visitor.should_see('Clear ransomware advisory')
+        await visitor.should_not_see('Private ransomware investigation')
+        await visitor.should_not_see('Internal: escalate to the client.')
+    await visitor.should_not_see('then save a hunt package or download it')
+    for button in ('Save as hunt package', 'Download Markdown', 'Download PDF'):
+        await visitor.should_not_see(kind=ui.button, content=button)
     await visitor.should_not_see(marker='saved-hunt-packages')
     await visitor.should_not_see(marker='saved-intelligence-reports')
     with ui_env.app.state.session_factory() as db:
-        assert db.scalar(select(func.count()).select_from(AuditEvent)) == 0
+        assert db.scalar(select(func.count()).select_from(AuditEvent)) == audit_count
+        assert db.scalar(select(func.count()).select_from(HuntPackage)) == 0
+    for path in ('/api/hunt-guides/theme/ransomware', '/api/hunt-guides/theme/ransomware?format=pdf'):
+        assert (await ui_env.client.get(path)).status_code == 401
 
 
 async def test_the_api_stays_closed_to_visitors(ui_env: SimpleNamespace) -> None:
