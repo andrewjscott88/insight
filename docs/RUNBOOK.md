@@ -4,7 +4,8 @@ For whoever installs, runs, upgrades, backs up or troubleshoots Insight. Command
 deployment from the README, run from the directory that contains `compose.yaml`. Local-Python equivalents are
 given where they differ.
 
-> Insight is a **single-operator** workbench, bound to loopback by default. To publish it, use a TLS reverse
+> Insight is a self-hosted workbench for one team (an operator, plus people who sign in through your identity
+> provider), bound to loopback by default. To publish it, use a TLS reverse
 > proxy ("Reverse proxy" in §2) and work through the checklist in [SECURITY.md](SECURITY.md) ("Publishing an
 > instance"). Never expose port 8080 itself. `make help` lists a shortcut for most commands below.
 

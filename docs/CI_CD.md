@@ -1,8 +1,9 @@
 # CI/CD pipeline
 
-Insight is a local, single-operator tool, so **"CD" here means publishing, not deploying**. A release produces a
-signed, scanned, attested container image (GHCR) and wheel that operators pull. Nothing is pushed to a server.
-A staging deployment stage only becomes relevant at Milestone 3 (multi-user accounts).
+Insight is self-hosted, so **"CD" here means publishing, not deploying**. A release produces a signed, scanned,
+attested container image (GHCR) and wheel that operators pull. Nothing is pushed to a server. Since 1.1.0 every
+release gate signs people in through a containerised Keycloak ("Sign-in through Keycloak" below); staging against your own
+identity provider is an operator step (RUNBOOK, "Staging against your identity provider").
 
 ```
  Tier 0  pre-commit (local)   .pre-commit-config.yaml           every commit / push
@@ -160,7 +161,7 @@ cosign verify ghcr.io/<org>/insight@sha256:<digest> \
 | # | Input | Why / how |
 | --- | --- | --- |
 | 1 | **Repository layout**: `insight/` must be the git repository root | GitHub only reads `.github/` at the root. |
-| 2 | ~~**Pin actions to commit SHAs and the base image to a digest**~~ | Done for 0.5.0: every `uses:` is pinned to a commit SHA with its tag in a comment, both `FROM` lines carry the `python:3.13-slim` index digest, and `.github/zizmor.yml` enforces `hash-pin`. Dependabot keeps the SHAs and digest current. Since code review L7, the third-party images workflows start with `docker run` (gitleaks, ZAP, the rehearsal's registry, and since TIP 3.4d Keycloak and Caddy) are pinned by digest too, with the tag in a comment, and `scripts/check_pins.py` fails on any that is not. Dependabot does not see images inside `run:` steps: refresh one by reading the `Digest: sha256:…` line a run's `docker pull` prints (or `docker buildx imagetools inspect IMAGE:TAG`) and replacing it. `trivy-action` moved from the deleted `0.28.0` tag to `v0.36.0` (the old tags were removed after the March 2026 tag-hijack incident, GHSA-69fq-xp46-6x23). |
+| 2 | ~~**Pin actions to commit SHAs and the base image to a digest**~~ | Done for 0.5.0: every `uses:` is pinned to a commit SHA with its tag in a comment, both `FROM` lines carry the base image's index digest (now `python:3.15-slim`), and `.github/zizmor.yml` enforces `hash-pin`. Dependabot keeps the SHAs and digest current. Since code review L7, the third-party images workflows start with `docker run` (gitleaks, ZAP, the rehearsal's registry, and since TIP 3.4d Keycloak and Caddy) are pinned by digest too, with the tag in a comment, and `scripts/check_pins.py` fails on any that is not. Dependabot does not see images inside `run:` steps: refresh one by reading the `Digest: sha256:…` line a run's `docker pull` prints (or `docker buildx imagetools inspect IMAGE:TAG`) and replacing it. `trivy-action` moved from the deleted `0.28.0` tag to `v0.36.0` (the old tags were removed after the March 2026 tag-hijack incident, GHSA-69fq-xp46-6x23). |
 | 3 | **Confirm action and tool versions** | Written against `checkout@v7`, `setup-python@v7`, `upload-artifact@v4`, `docker/*@v4/v6/v7`, `cosign-installer@v4`, `attest-build-provenance@v4`, `codeql-action@v4`, `trivy-action@0.28.0`, `gitleaks v8.18.4`, `uv 0.13.7`. Pinning (2) also confirms these exist. |
 | 4 | **Branch protection** on `main` | Required checks listed under Tier 1; require PR review; block force-push. |
 | 5 | **`release` environment** with required reviewers | Settings → Environments. Publishing waits for a named approver. |

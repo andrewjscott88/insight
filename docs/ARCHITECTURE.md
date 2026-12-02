@@ -160,14 +160,14 @@ or on opt-in schedules, off by default ([ADR 0018](adr/0018-opt-in-scheduled-syn
 `jobs` table, and one in-process runner (`INSIGHT_RUN_JOBS`) works through it, one sync at a time under the same
 lock as **Sync now**. A failed scheduled sync is tried again after 5, then 10 minutes, then recorded as failed;
 every attempt appears in *Recent sync activity*. Provider lookups (NVD, EPSS) are explicitly requested and
-globally throttled for the single operator.
+globally throttled for the whole instance.
 
 ## Next milestones
 
 1. Validate pilot workflow and extraction quality with real permitted reports.
 2. Add migration/versioning, search pagination and robust per-source incremental cursors.
-3. Introduce identity-provider accounts and recipient/group handling before collaboration.
-   API work designed but deferred so far (single operator, no Redis/PostgreSQL in production yet): a versioned
+3. Identity-provider accounts and roles are done (1.1.0, ADR 0046); recipient/group handling of TLP is not.
+   API work designed but deferred so far: a versioned
    `/api/v1` with deprecation headers, a published OpenAPI contract with response models, RFC 9457 problem
    details, cursor pagination, `202 Accepted` jobs for syncs and large exports, `Idempotency-Key`, and several
    named keys per user. Insight runs as one worker: shared rate limits for several workers are not planned.
