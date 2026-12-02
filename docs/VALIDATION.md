@@ -45,6 +45,16 @@ published. [1.0.0 release run](https://github.com/andrewjscott88/insight/actions
 - The nightly re-scan of the released 1.0.0 image passed on 26 and 27 November (it failed on 25 November on a
   zstd CVE in the 0.9.0 image, which 1.0.0 already fixed).
   [26 Nov](https://github.com/andrewjscott88/insight/actions/runs/45820180532) · [27 Nov](https://github.com/andrewjscott88/insight/actions/runs/45997120914)
+- **Nightly follow-up, 29 November:** the weekly mutation job reached its 120-minute limit. Its artifact
+  records 24,944 mutants: 7,943 killed, 2,942 survived, 70 with no tests, 8 timed out and 13,981 not checked.
+  This is incomplete evidence, not a passing mutation score. The daily Python 3.12 job reached its 20-minute
+  job limit after printing 5,487 passed; the released-image re-scan passed.
+  [Weekly run](https://github.com/andrewjscott88/insight/actions/runs/46269151534) ·
+  [Daily run](https://github.com/andrewjscott88/insight/actions/runs/46259567471)
+  The follow-up workflow splits the existing mutation scope across eight workers and requires complete
+  results at the same 86% minimum; daily suites allow 40 minutes. Its parser and source ownership were checked
+  against all 24,944 recorded mutant names. **The revised weekly mutation workflow has not run yet**; issue
+  #91 remains unresolved until a complete scheduled run passes. No manual mutation run was started.
 
 ## 1.0.0
 

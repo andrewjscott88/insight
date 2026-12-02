@@ -67,7 +67,17 @@ everything at once.
 | Newest allowed dependencies | Weekly | Early warning of breaking upgrades within the declared ranges |
 | Trivy re-scan of the latest released image | Daily | New CVEs in already shipped images |
 
-Any failure opens (or comments on) a "Nightly pipeline failure" issue.
+Any failed or cancelled job opens (or comments on) a "Nightly pipeline failure" issue, including a job that
+reaches its time limit. The Python 3.12 and 3.13 jobs allow 40 minutes for setup, the full suite and cleanup.
+
+Mutation testing uses eight workers, each with a 120-minute limit. `scripts/mutation_ci.py` divides all the
+configured source modules among them by source size; each worker keeps the same instrumentation and test
+configuration and runs its module selectors. Adding a module under a configured source directory includes
+it automatically. Every worker uploads the full mutant inventory, including work assigned to other workers.
+The separate score job requires all eight artifacts and matching inventories, then uses each module's
+results from its assigned worker. Missing, unfinished or unrecognised results fail the gate. The **global
+86% minimum is unchanged**; surviving mutants, mutants with no tests and timeouts stay in the denominator.
+Passing the workflow tooling checks does not establish that the next complete mutation run will pass.
 
 > mutmut 3.8 is not yet compatible with pytest 9, so the mutation job installs `pytest<9` in its own
 > environment without installing the project (see `[tool.mutmut]` in `pyproject.toml`).

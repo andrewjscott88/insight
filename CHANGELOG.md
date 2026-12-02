@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Public-view visitors can build and read Threat Hunt guides from TLP:CLEAR intelligence. Guide previews
+  do not save packages or audit events; downloads and the API still require sign-in. The completion message
+  offers only the actions available to a visitor.
+
 ## 1.1.0 - 2026-11-27
 
 Insight 1.1 adds sign-in and roles (TIP 3.4): viewers, analysts and admins with a permission matrix enforced
