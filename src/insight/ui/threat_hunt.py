@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
-from urllib.parse import quote
 
 from nicegui import ui
 
 from .. import services
-from ..hunt_guide import HuntGuide
+from ..hunt_guide import HuntGuide, to_markdown, to_pdf
 from ..permissions import Permission
 from .cases import build_cases
 from .focus_choices import FOCUS_KINDS
+from .hunt_focus import HuntFocus
+from .hunt_guide_view import render_hunt_guide
 from .hunt_packages import build_hunt_packages
 from .messages import tell
-from .theme import tlp_badge
 from .typography import heading
 from .workspace import Workspace
 
@@ -24,38 +25,23 @@ KINDS = FOCUS_KINDS
 def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
     guide: HuntGuide | None = None
     saved_id: str | None = None
-    with ws.read() as db:
-        choices = services.hunt_guide_choices(db, kind='theme', max_tlp=ws.app.state.settings.max_tlp)
+
+    def invalidate() -> None:
+        nonlocal guide, saved_id
+        guide = None
+        saved_id = None
+        build.set_enabled(bool(picker.ref))
+        markdown.disable()
+        pdf.disable()
+        save_package.disable()
+        save_package.set_text('Save as hunt package')
+        preview.refresh()
 
     heading('1. Choose your focus', 2, 'subsection-title')
     ui.label('What do you want to investigate? Start from a sector, a threat, a report or a clue.').classes(
         'prose'
     )
-    focus = (
-        ui.select(KINDS, value='theme', label='Start from')
-        .props('outlined')
-        .classes('w-full min-w-0')
-        .mark('hunt-guide-kind')
-    )
-    with ui.row().classes('w-full gap-3 items-center'):
-        query = (
-            ui.input('Search this list')
-            .props('outlined maxlength=120 clearable')
-            .classes('flex-1 min-w-0')
-            .mark('hunt-guide-query')
-        )
-        search = ui.button('Search', icon='search').props('outline').mark('hunt-guide-search')
-    ui.label(
-        'Search by sector, name, alias, report title or source. '
-        'For a security advisory or new flaw bulletin, add the report to Insight first.'
-    ).classes('muted prose')
-    subject = (
-        ui.select(dict(choices['theme']), label=KINDS['theme'], with_input=True)
-        .props('outlined clearable options-dense')
-        .classes('w-full min-w-0')
-        .mark('hunt-guide-subject')
-    )
-    found = ui.label('Choose from the list, or search to find more.').classes('muted prose')
+    picker = HuntFocus(ws, invalidate)
 
     @ui.refreshable
     def preview() -> None:
@@ -63,65 +49,23 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
             if guide is None:
                 ui.label('Choose a focus, then build your guide to see it here.').classes('muted prose')
                 return
-            heading(guide.title, 3)
-            ui.label(guide.summary).classes('prose break-value')
-            tlp_badge(guide.tlp)
-            for section in guide.sections:
-                with ui.column().classes('w-full gap-2 min-w-0'):
-                    heading(section.title, 4, 'subsection-title')
-                    for line in section.lines:
-                        ui.label(line).classes('prose break-value whitespace-pre-wrap')
-
-    def invalidate() -> None:
-        nonlocal guide, saved_id
-        guide = None
-        saved_id = None
-        build.set_enabled(bool(subject.value))
-        markdown.disable()
-        pdf.disable()
-        save_package.disable()
-        save_package.set_text('Save as hunt package')
-        preview.refresh()
-
-    def find_choices() -> None:
-        if not ws.authorized():
-            return
-        with ws.read() as db:
-            results = services.hunt_guide_choices(
-                db, kind=focus.value, q=query.value or '', max_tlp=ws.app.state.settings.max_tlp
-            )
-        options = dict(results[focus.value])
-        subject.set_options(options, value=None)
-        found.set_text(
-            'Choose from these matches. Refine your search if you cannot see what you need.'
-            if options
-            else 'No matches. Try a different search, or add a report to Insight.'
-        )
-        invalidate()
-
-    def choose_kind() -> None:
-        if not ws.authorized():
-            return
-        query.set_value('')
-        subject.set_label(KINDS[focus.value])
-        find_choices()
+            render_hunt_guide(ws, guide)
 
     def build_guide() -> None:
         nonlocal guide
-        if not ws.authorized() or not subject.value:
+        if not ws.authorized() or not picker.ref:
             return
         if not ws.public and not ws.allowed(Permission.READ):
             return
         invalidate()
+        limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
         try:
             if ws.public:  # A visitor's preview writes nothing, not even an audit event (ADR 0046).
                 with ws.read() as db:
-                    built = services.hunt_guide(db, focus.value, subject.value, max_tlp=ws.reader_limit)
+                    built = services.hunt_guide(db, picker.kind, picker.ref, max_tlp=limit)
             else:
                 with ws.write(Permission.READ) as db:
-                    built = services.hunt_guide(
-                        db, focus.value, subject.value, max_tlp=ws.app.state.settings.max_tlp
-                    )
+                    built = services.hunt_guide(db, picker.kind, picker.ref, max_tlp=limit)
                     services.audit(db, 'hunt.guide', built.ref, f'{built.kind}; preview; TLP:{built.tlp}')
         except (LookupError, ValueError):
             invalidate()
@@ -129,11 +73,11 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
             return
         guide = built
         preview.refresh()
-        if ws.public:
-            tell('Your guide is ready. Review it below.', 'success')
-            return
         markdown.enable()
         pdf.enable()
+        if ws.public:
+            tell('Your guide is ready. Review it below, then download PDF or Markdown.', 'success')
+            return
         save_package.enable()
         tell('Your guide is ready. Review it below, then save a hunt package or download it.', 'success')
 
@@ -163,8 +107,28 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
     def download(format: str) -> None:
         if not ws.authorized() or guide is None:
             return
-        target = f'/api/hunt-guides/{guide.kind}/{quote(guide.ref, safe="")}?format={format}'
-        ui.navigate.to(target, new_tab=True)
+        public = ws.public
+        if not public and not ws.allowed(Permission.READ):
+            return
+        limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+        try:
+            with ws.read() if public else ws.write(Permission.READ) as db:
+                current = services.hunt_guide(db, guide.kind, guide.ref, max_tlp=limit)
+                content = to_pdf(current) if format == 'pdf' else to_markdown(current).encode('utf-8')
+                if not public:
+                    services.audit(
+                        db, 'hunt.guide', current.ref, f'{current.kind}; {format}; TLP:{current.tlp}'
+                    )
+        except (LookupError, ValueError):
+            invalidate()
+            tell('This focus is no longer available. Choose another one.', 'error')
+            return
+        name = re.sub(r'[^a-zA-Z0-9_-]', '-', f'hunt-guide-{current.kind}-{current.ref}')
+        ui.download.content(
+            content,
+            f'{name}.{format}',
+            'application/pdf' if format == 'pdf' else 'text/markdown',
+        )
 
     heading('2. Build your guide', 2, 'subsection-title')
     ui.label(
@@ -173,14 +137,16 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
     ).classes('prose')
     build = ui.button('Build guide', icon='description', on_click=build_guide).mark('hunt-guide-build')
     build.disable()
-    # A visitor to the public view can neither save nor download (downloads go through the API).
     step = ui.column().classes('w-full gap-3 p-0')
-    step.set_visibility(not ws.public)
     with step:
-        heading('3. Save or download your hunt', 2, 'subsection-title')
+        heading(
+            '3. Download your hunt' if ws.public else '3. Save or download your hunt', 2, 'subsection-title'
+        )
         ui.label(
-            'Save this selection and its guide as a draft hunt package to review and keep in Insight. '
-            'Or download Markdown or PDF to use outside Insight. Downloads open in a new tab.'
+            'Download PDF or Markdown to use with your hunting tools.'
+            if ws.public
+            else 'Save this selection and its guide as a draft hunt package to review and keep in Insight. '
+            'Or download PDF or Markdown to use with your hunting tools.'
         ).classes('prose')
     with step, ui.row().classes('w-full gap-3'):
         save_package = (
@@ -190,13 +156,13 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
         )
         markdown = (
             ui.button('Download Markdown', icon='download', on_click=lambda: download('md'))
-            .props('outline aria-label="Download Markdown (opens in a new tab)"')
+            .props('outline')
             .classes('flex-1 sm:flex-none')
             .mark('hunt-guide-markdown')
         )
         pdf = (
             ui.button('Download PDF', icon='download', on_click=lambda: download('pdf'))
-            .props('outline aria-label="Download PDF (opens in a new tab)"')
+            .props('outline')
             .classes('flex-1 sm:flex-none')
             .mark('hunt-guide-pdf')
         )
@@ -205,14 +171,20 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
     save_package.disable()
     save_package.set_visibility(ws.can(Permission.HUNTING))
     preview()
-    focus.on_value_change(choose_kind)
-    subject.on_value_change(invalidate)
-    search.on_click(find_choices)
-    query.on('keydown.enter', find_choices)
+
+    def start_hunt(ref: str) -> None:
+        if not ws.authorized():
+            return
+        if picker.select_actor(ref):
+            ws.show_section('cases')
+        else:
+            tell('This group is no longer available. Choose another one.', 'error')
+
+    ws.start_hunt = start_hunt
 
     def refresh() -> None:
         if ws.authorized():
-            find_choices()
+            picker.find_choices()
 
     ws.on_refresh(refresh)
 
