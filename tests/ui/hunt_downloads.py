@@ -3,6 +3,7 @@
 from io import BytesIO
 
 import pytest
+from nicegui import ui
 from nicegui.testing.user import User
 from pypdf import PdfReader
 
@@ -13,10 +14,12 @@ def record_downloads(user: User, monkeypatch: pytest.MonkeyPatch) -> list[Downlo
     downloads: list[Download] = []
 
     def content(payload: bytes | str, filename: str | None = None, media_type: str = '') -> None:
+        assert ui.context.client is user.client
         assert isinstance(payload, bytes)
         downloads.append((payload, filename, media_type))
 
-    monkeypatch.setattr(user.download, 'content', content)
+    # The public call stays stable when NiceGUI changes how its test user simulates downloads.
+    monkeypatch.setattr(ui.download, 'content', content)
     return downloads
 
 
