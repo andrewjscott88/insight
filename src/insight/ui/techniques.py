@@ -34,6 +34,10 @@ PIVOT_PAGE: Final = 25
 DIALOG_TITLE: Final = 'Add an ATT&CK technique'
 
 
+def _reader_limit(ws: Workspace) -> str | None:
+    return services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+
+
 def since(days: int) -> str | None:
     """The earliest ``created_at`` in a period of ``days`` days (``None``: all time)."""
     return services.stamp(datetime.now(UTC) - timedelta(days=days)) if days else None
@@ -68,7 +72,7 @@ def _render_tag(
             return
         try:
             with ws.write(Permission.NOTES_AND_LINKS) as db:
-                services.untag_technique(db, doc_id, tag.technique_id, max_tlp=ws.reader_limit)
+                services.untag_technique(db, doc_id, tag.technique_id, max_tlp=_reader_limit(ws))
         except LookupError:
             tell('This item no longer exists.', 'warning')
             return
@@ -128,7 +132,7 @@ def open_technique_dialog(ws: Workspace, doc_id: str, on_saved: Callable[[], Any
                 return
             try:
                 with ws.write(Permission.NOTES_AND_LINKS) as db:
-                    services.tag_technique(db, doc_id, technique_id, max_tlp=ws.app.state.settings.max_tlp)
+                    services.tag_technique(db, doc_id, technique_id, max_tlp=_reader_limit(ws))
             except LookupError:
                 dialog.close()
                 tell('This item no longer exists.', 'warning')
@@ -178,7 +182,7 @@ def build_techniques(ws: Workspace) -> None:
                 since=since(ws.state.technique_days),
                 offset=offset,
                 limit=PIVOT_PAGE,
-                max_tlp=ws.app.state.settings.max_tlp,
+                max_tlp=_reader_limit(ws),
             )
             rows = [(d.id, d.title, d.tlp, d.created_at) for d in docs]
         with container:
@@ -224,7 +228,10 @@ def build_techniques(ws: Workspace) -> None:
         days = ws.state.technique_days
         with ws.read() as db:
             counts = services.technique_summary(
-                db, since=since(days), domain=selected_domain, max_tlp=ws.app.state.settings.max_tlp
+                db,
+                since=since(days),
+                domain=selected_domain,
+                max_tlp=_reader_limit(ws),
             )
         download_link(
             ws,

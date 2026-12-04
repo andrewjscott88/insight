@@ -25,8 +25,8 @@ __all__ = ['browser']  # the fixture is used by name
 pytestmark = pytest.mark.e2e
 
 PAGE_BACKGROUND = {'light': 'rgb(241, 245, 247)', 'dark': 'rgb(8, 12, 16)'}
-SECTIONS = ('Intel Brief', 'Triage', 'Investigate', 'Threat Hunt', 'Share', 'Settings')
-INVESTIGATE = ('Indicators', 'CVEs', 'ATT&CK techniques', 'Threat groups')
+SECTIONS = ('Intel Brief', 'Investigate', 'Threat Hunt', 'Share', 'Settings')
+INVESTIGATE = ('Reports', 'Threat groups', 'Vulnerabilities', 'Indicators', 'Techniques')
 DEMO_TITLE = 'Training scenario: edge appliance activity'
 #: Playwright's descriptors for these phones (pinned: a second Playwright instance cannot run beside the
 #: shared browser fixture's). Viewport, touch and pixel ratio are what matter for layout.
@@ -110,7 +110,7 @@ READER_AT_TOP = """() => {
 
 
 def load_demo(page: Any) -> None:
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     page.get_by_role('button', name='Load demo').click()
     expect(page.get_by_text('Synthetic demo loaded').first).to_be_visible()
     expect(page.get_by_role('button', name=DEMO_TITLE).first).to_be_visible()
@@ -261,7 +261,7 @@ def test_phone_workspace_fits_every_tab_and_dialog(phone: Any) -> None:
     sign_in(page)
     load_demo(page)
     assert overflow(page) <= 0
-    for section in (*SECTIONS[2:], *SECTIONS[:2]):  # Ends on Triage.
+    for section in (*SECTIONS[2:], *SECTIONS[:2]):  # Ends on Investigate.
         tab = page.locator('.side-tabs').get_by_role('tab', name=section, exact=True)
         expect(tab).to_be_visible()
         tab.click()
@@ -271,7 +271,7 @@ def test_phone_workspace_fits_every_tab_and_dialog(phone: Any) -> None:
     for label in INVESTIGATE:
         show(page, 'Investigate', label)
         assert overflow(page) <= 0, f'Investigate · {label} overflows'
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     for button, close in (('Import Intel', 'Cancel'), ('Export IOCs', 'Cancel')):
         page.get_by_role('button', name=button).click()
         dialog = page.locator('.q-dialog .dialog-card')

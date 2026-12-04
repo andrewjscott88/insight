@@ -24,6 +24,9 @@ def build_inbox(ws: Workspace) -> None:
     """Render the inbox tab: a filterable list on the left and the document reader on the right."""
     state = ws.state
 
+    def reader_limit() -> str | None:
+        return services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+
     def choose(document_id: str) -> None:
         state.selected = document_id
         document_list.refresh()
@@ -36,7 +39,7 @@ def build_inbox(ws: Workspace) -> None:
         if not ws.allowed(Permission.REVIEW) or status not in DOCUMENT_STATUSES:
             return
         with ws.write(Permission.REVIEW) as db:
-            found = services.set_document_status(db, doc_id, status, max_tlp=ws.reader_limit) is not None
+            found = services.set_document_status(db, doc_id, status, max_tlp=reader_limit()) is not None
         if not found:
             tell('This item no longer exists.', 'warning')
             return
@@ -46,19 +49,20 @@ def build_inbox(ws: Workspace) -> None:
         if not ws.allowed(Permission.REVIEW):
             return
         with ws.write(Permission.REVIEW) as db:
-            found = services.set_observation_status(db, obs_id, status, max_tlp=ws.reader_limit) is not None
+            found = services.set_observation_status(db, obs_id, status, max_tlp=reader_limit()) is not None
         if not found:
             tell('This item no longer exists.', 'warning')
             return
         ws.refresh_all()
 
     def current_query() -> services.DocumentQuery:
+        reviewing_new = state.needs_review and ws.can(Permission.REVIEW)
         return services.DocumentQuery(
-            max_tlp=ws.reader_limit,
+            max_tlp=reader_limit(),
             q=state.q,
-            status=None if state.status == ALL_STATUSES else state.status,
+            status='new' if reviewing_new else None if state.status == ALL_STATUSES else state.status,
             tlp=None if state.tlp == ALL_TLP else state.tlp,
-            include_superseded=state.include_superseded,
+            include_superseded=False if reviewing_new else state.include_superseded,
             limit=services.MAX_PAGE_SIZE,
         )
 
@@ -77,7 +81,7 @@ def build_inbox(ws: Workspace) -> None:
                     tlp=query.tlp,
                     include_superseded=query.include_superseded,
                     limit=services.MAX_PAGE_SIZE,
-                    max_tlp=ws.reader_limit,
+                    max_tlp=query.max_tlp,
                 )
                 docs = [hit.document for hit in page.hits]
                 snippets = {hit.document.id: hit.snippet for hit in page.hits}
@@ -86,7 +90,7 @@ def build_inbox(ws: Workspace) -> None:
             else:
                 docs = services.search_documents(db, current_query())
                 shown = f'{len(docs)} sources shown · newest first'
-            terms = [t.term for t in services.list_watch_terms(db)]
+            terms = [] if ws.public else [t.term for t in services.list_watch_terms(db)]
             rows: list[dict[str, Any]] = [
                 {
                     **row,
@@ -95,11 +99,19 @@ def build_inbox(ws: Workspace) -> None:
                 }
                 for row, doc in zip(services.summaries(db, docs), docs, strict=True)
             ]
+        if state.needs_review and ws.can(Permission.REVIEW):
+            with ui.row().classes('items-center gap-2'):
+                ui.label('New reports awaiting review').classes('font-semibold')
+                ui.badge(f'{len(rows)} shown').props('outline').mark('needs-review-count')
+            ui.label('Accepting a value does not mark the report as reviewed.').classes('muted text-sm')
         ui.label(shown).classes('muted text-sm')
         if not rows:
-            ui.label('No reports match. Add a report, or load the demo to try Insight.').classes(
-                'muted p-2 prose'
+            empty = (
+                'No new reports match these filters.'
+                if state.needs_review
+                else 'No reports match these filters.'
             )
+            ui.label(empty).classes('muted p-2 prose')
         for row in rows:
             selected = ' source-selected' if row['id'] == state.selected else ''
             with ui.column().classes('source-card gap-2' + selected):
@@ -121,16 +133,15 @@ def build_inbox(ws: Workspace) -> None:
     def document_detail() -> None:
         if not ws.authorized():
             return
+        limit = reader_limit()
         with ws.read() as db:
-            doc = (
-                services.get_document(db, state.selected, max_tlp=ws.reader_limit) if state.selected else None
-            )
-            data = services.detail(db, doc, max_tlp=ws.reader_limit) if doc else None
+            doc = services.get_document(db, state.selected, max_tlp=limit) if state.selected else None
+            data = services.detail(db, doc, max_tlp=limit) if doc else None
             if data:
                 data['verdicts'] = load_verdicts(
-                    db, (o['entity_id'] for o in data['observations']), max_tlp=ws.reader_limit
+                    db, (o['entity_id'] for o in data['observations']), max_tlp=limit
                 )
-                data['techniques'] = services.document_techniques(db, data['id'], max_tlp=ws.reader_limit)
+                data['techniques'] = services.document_techniques(db, data['id'], max_tlp=limit)
                 cves = [o['value'] for o in data['observations'] if o['kind'] == 'cve']
                 data['cve_scores'] = {c: summary(s) for c, s in services.cve_scores(db, cves).items()}
                 data['exploit_signals'] = services.document_exploit_signals(db, data['id'])
@@ -156,7 +167,7 @@ def build_inbox(ws: Workspace) -> None:
             return
         with ws.write(Permission.DEMO) as db:
             added = seed(db, max_tlp=ws.app.state.settings.max_tlp)
-            newest = services.search_documents(db, services.DocumentQuery(limit=1, max_tlp=ws.reader_limit))
+            newest = services.search_documents(db, services.DocumentQuery(limit=1, max_tlp=reader_limit()))
             state.selected = newest[0].id if newest else None
         ws.refresh_all()
         tell(
@@ -170,6 +181,14 @@ def build_inbox(ws: Workspace) -> None:
     def search_reports(text: str) -> None:
         search_box.set_value(text)  # Changing the value filters the list, as typing does.
 
+    def choose_view(needs_review: bool) -> None:
+        if not ws.authorized():
+            return
+        state.needs_review = needs_review and ws.can(Permission.REVIEW)
+        status_filter.set_enabled(not state.needs_review)
+        revisions.set_enabled(not state.needs_review)
+        document_list.refresh()
+
     with ui.row().classes('w-full items-start gap-5 flex-wrap lg:flex-nowrap'):
         list_pane = 'panel document-list-pane p-3 sm:p-4 w-full lg:w-[22rem] lg:shrink-0 gap-3'
         with ui.column().classes(list_pane):
@@ -181,20 +200,30 @@ def build_inbox(ws: Workspace) -> None:
                 'outlined debounce=300 clearable'
             )
             search_box.classes('w-full')
+            if ws.can(Permission.REVIEW):
+                ui.toggle(
+                    {False: 'All reports', True: 'Needs review'},
+                    value=False,
+                    on_change=lambda e: choose_view(bool(e.value)),
+                ).props('no-caps').classes('w-full').mark('report-review-view')
             with ui.column().classes('w-full gap-3'):
-                ui.select(
-                    [ALL_STATUSES, *DOCUMENT_STATUSES],
-                    value=ALL_STATUSES,
-                    label='Status',
-                    on_change=lambda e: set_filter(status=e.value),
-                ).props('outlined').classes('w-full')
+                status_filter = (
+                    ui.select(
+                        [ALL_STATUSES, *DOCUMENT_STATUSES],
+                        value=ALL_STATUSES,
+                        label='Status',
+                        on_change=lambda e: set_filter(status=e.value),
+                    )
+                    .props('outlined')
+                    .classes('w-full')
+                )
                 ui.select(
                     [ALL_TLP, *TLP_LEVELS],
                     value=ALL_TLP,
                     label='TLP label',
                     on_change=lambda e: set_filter(tlp=e.value),
                 ).props('outlined').classes('w-full')
-            ui.switch(
+            revisions = ui.switch(
                 'Include superseded revisions',
                 on_change=lambda e: set_filter(include_superseded=bool(e.value)),
             )

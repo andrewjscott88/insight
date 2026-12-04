@@ -60,7 +60,7 @@ def sign_in(page: Any, password: str = PASSWORD) -> None:
 
 
 def show(page: Any, section: str, tab: str | None = None) -> None:
-    """Open a section of the side menu (Intel Brief, Triage...) and, in Investigate, one of its tabs."""
+    """Open a section of the side menu (Intel Brief, Investigate...) and, in Investigate, one of its tabs."""
     page.locator('.side-tabs').get_by_role('tab', name=section, exact=True).click()
     if tab:
         page.locator('.evidence-tabs').get_by_role('tab', name=tab, exact=True).click()
@@ -112,7 +112,7 @@ def test_security_headers_reach_the_browser(context: Any) -> None:
 def test_demo_loads(context: Any) -> None:
     page = context.new_page()
     sign_in(page)
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     page.get_by_role('button', name='Load demo').click()
     expect(page.get_by_text('Synthetic demo loaded')).to_be_visible()
     expect(
@@ -224,7 +224,7 @@ def test_analyst_workflow(context: Any) -> None:
 def test_search_filters_the_inbox(context: Any) -> None:
     page = context.new_page()
     sign_in(page)
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     page.get_by_role('button', name='Load demo').click()
     page.get_by_label('Search intelligence').fill('malware')
     expect(page.get_by_text(re.compile(r'^1 sources shown'))).to_be_visible()
@@ -240,7 +240,7 @@ def test_sign_out_revokes_other_tabs(context: Any) -> None:
     other.get_by_role('button', name='Sign out', exact=True).click()
     expect(other).to_have_url(re.compile(r'/login$'))
     # The first tab is still open; its next action must be refused and bounce to the sign-in page.
-    show(workspace, 'Triage')
+    show(workspace, 'Investigate', 'Reports')
     workspace.get_by_role('button', name='Load demo').click()
     expect(workspace).to_have_url(re.compile(r'/login'))
 
@@ -261,7 +261,7 @@ def test_sign_out_everywhere_reaches_another_browser(browser: Any, context: Any)
         expect(page).to_have_url(re.compile(r'/login$'))
     finally:
         other_device.close()
-    show(workspace, 'Triage')
+    show(workspace, 'Investigate', 'Reports')
     workspace.get_by_role('button', name='Load demo').click()
     expect(workspace).to_have_url(re.compile(r'/login'))
 
