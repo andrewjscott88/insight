@@ -13,10 +13,12 @@ from sqlalchemy.orm import Session
 
 from ..models import SessionFactory
 from ..permissions import NOT_PERMITTED, Permission
+from ..ratelimit import PUBLIC_GUIDE
 from .messages import tell
 
 ALL_STATUSES: Final = 'All statuses'
 ALL_TLP: Final = 'All TLP levels'
+TOO_MANY_REQUESTS: Final = 'You have made a lot of requests. Wait a minute, then try again.'
 
 
 @dataclass(slots=True)
@@ -28,6 +30,9 @@ class WorkspaceState:
     status: str = ALL_STATUSES
     tlp: str = ALL_TLP
     include_superseded: bool = False
+    needs_review: bool = False
+    #: The results view that opened Reports; its filters remain in their existing controls.
+    report_origin: tuple[str, str | None] | None = None
     entity_q: str = ''
     #: The period of the threat landscape, in days.
     landscape_days: int = 30
@@ -84,11 +89,14 @@ class Workspace:
     refreshers: list[Callable[[], Any]] = field(default_factory=list)
     open_document: Callable[[str], None] = _noop
     show_inbox: Callable[[], None] = _noop
+    #: Return from Reports to the view that opened it, without rebuilding that view.
+    back_to_results: Callable[[], None] = _noop
+    refresh_report_navigation: Callable[[], Any] = _noop
     #: Look up one indicator in the entity explorer (set by the entities panel).
     find_entity: Callable[[str], None] = _noop
     #: Switch to the entity explorer and look up one indicator (set by the page).
     show_entity: Callable[[str], None] = _noop
-    #: Switch the side menu to a section (``triage``...) and Investigate to a tab (set by the page).
+    #: Switch section and Investigate view; legacy ``triage`` opens Reports (set by the page).
     show_section: Callable[..., None] = _noop
     #: Open one requirement's dialog in the Requirements section (set by that section).
     show_requirement: Callable[[str], None] = _noop
@@ -96,6 +104,8 @@ class Workspace:
     search_reports: Callable[[str], None] = _noop
     #: Open a group's threat guide by its ATT&CK ID or actor ID (set by the industry threats tab).
     open_guide: Callable[[str], None] = _noop
+    #: Select a visible group in the hunt builder without building or saving (set by Threat Hunt).
+    start_hunt: Callable[[str], None] = _noop
 
     def authorized(self) -> bool:
         """Re-checked on every callback: signing out in another tab revokes this page immediately."""
@@ -111,8 +121,8 @@ class Workspace:
 
     @property
     def public(self) -> bool:
-        """A visitor reading the public view: no writes, no downloads (those go through the API) and no
-        settings."""
+        """A visitor reading the public view: no writes, API access or settings. Bounded CLEAR hunt-guide
+        files may be delivered directly to this browser (ADR 0048)."""
         caller = self._caller()
         return caller is not None and caller.kind == 'public'
 
@@ -146,6 +156,19 @@ class Workspace:
             tell(NOT_PERMITTED, 'warning')
             return False
         return True
+
+    def within_public_budget(self) -> bool:
+        """A visitor's guide builds, query copies and downloads share a per-address budget (ADR 0048).
+
+        Page loads are counted separately; these callbacks are not. Signed-in people always pass.
+        """
+        if not self.public:
+            return True
+        client = self.request.client.host if self.request.client else 'unknown'
+        if self.app.state.rate_limiter.hit(f'public:{client}', PUBLIC_GUIDE).allowed:
+            return True
+        tell(TOO_MANY_REQUESTS, 'warning')
+        return False
 
     def actor(self, permission: Permission) -> str:
         """Who audit events name for ``permission`` done outside :meth:`write` (an outside lookup, a sync).

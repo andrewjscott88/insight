@@ -4,15 +4,26 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from .ioc_export import defang_text
-from .pdf_writer import BOLD, Block, heading, paragraph, printable, render
+from .pdf_writer import BOLD, Block, code, heading, paragraph, printable, render
+
+
+@dataclass(frozen=True, slots=True)
+class GuideQuery:
+    """A reviewed static example, never built from report text or interpolated indicators."""
+
+    title: str
+    language: Literal['kql', 'spl', 'elastic-eql', 'security-onion']
+    text: str
 
 
 @dataclass(frozen=True, slots=True)
 class GuideSection:
     title: str
     lines: tuple[str, ...]
+    queries: tuple[GuideQuery, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +41,8 @@ def bounded(guide: HuntGuide) -> HuntGuide:
     """Cap all feed-derived text and the full plan; keep the label even when evidence is shortened."""
     remaining, shortened = 40_000, False
     sections = []
+    query_count = 0
+    query_sections = 0
     for section in guide.sections[:24]:
         lines = []
         for line in section.lines[:150]:
@@ -40,7 +53,19 @@ def bounded(guide: HuntGuide) -> HuntGuide:
                 lines.append(capped)
                 remaining -= len(capped)
         shortened |= len(section.lines) > 150
-        sections.append(GuideSection(section.title[:120], tuple(lines)))
+        queries = []
+        omitted = len(section.queries) > 4
+        for query in section.queries[:4]:
+            if query_sections == 4 or query_count == 16 or not _valid_query(query):
+                omitted = True
+            else:
+                queries.append(query)
+                query_count += 1
+        if queries:
+            query_sections += 1
+        if omitted:
+            lines.insert(0, 'An example query was omitted because it exceeds the supported size or format.')
+        sections.append(GuideSection(section.title[:120], tuple(lines), tuple(queries)))
     shortened |= len(guide.sections) > 24 or len(guide.title) > 300 or len(guide.summary) > 1_200
     if shortened:
         sections.append(
@@ -55,6 +80,19 @@ def bounded(guide: HuntGuide) -> HuntGuide:
     return replace(guide, title=guide.title[:300], summary=guide.summary[:1_200], sections=tuple(sections))
 
 
+def _valid_query(query: GuideQuery) -> bool:
+    """Bound code without rewriting whitespace, string literals or operators into different queries."""
+    return (
+        query.language in ('kql', 'spl', 'elastic-eql', 'security-onion')
+        and 0 < len(query.title) <= 120
+        and 0 < len(query.text) <= 2_500
+        and bool(query.text.strip())
+        and all(char == '\n' or ' ' <= char <= '~' for char in query.text)
+        and len(query.text.split('\n')) <= 40
+        and all(len(line) <= 100 for line in query.text.split('\n'))
+    )
+
+
 def _markdown(text: str) -> str:
     # User and feed text stays text: it cannot add HTML, links or Markdown sections.
     escaped = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
@@ -62,6 +100,7 @@ def _markdown(text: str) -> str:
 
 
 def to_markdown(guide: HuntGuide) -> str:
+    guide = bounded(guide)
     lines = [
         f'# {_markdown(defang_text(guide.title))}',
         '',
@@ -72,17 +111,29 @@ def to_markdown(guide: HuntGuide) -> str:
     for section in guide.sections:
         lines += ['', f'## {_markdown(defang_text(section.title))}', '']
         lines += [f'- {_markdown(defang_text(line))}' for line in section.lines]
+        for query in section.queries:
+            fence = '`' * max(3, 1 + max((len(run) for run in re.findall(r'`+', query.text)), default=0))
+            lines += [
+                '',
+                f'### {_markdown(query.title)}',
+                '',
+                fence + query.language,
+                query.text,
+                fence,
+            ]
     lines += ['', 'Built by Insight from saved intelligence and fixed guidance. No AI wrote this guide.', '']
     return '\n'.join(lines)
 
 
 def to_pdf(guide: HuntGuide) -> bytes:
+    guide = bounded(guide)
     blocks = [
         Block('H1', [(BOLD, defang_text(guide.title))], size=18, leading=23, before=0),
         paragraph(f'Created: {guide.created_at} | TLP:{guide.tlp}', grey=True),
         paragraph(defang_text(guide.summary)),
         paragraph(
-            'Network indicators use [.] and hxxp so they are not opened by mistake. '
+            'Evidence indicators use [.] and hxxp so they are not opened by mistake. '
+            'Example queries keep their original syntax. '
             'Built by Insight from saved intelligence and fixed guidance. No AI wrote this guide.',
             size=9,
             leading=12,
@@ -93,6 +144,16 @@ def to_pdf(guide: HuntGuide) -> bytes:
     for section in guide.sections:
         blocks.append(heading(defang_text(section.title)))
         blocks += [paragraph(defang_text(line), before=4, leading=14) for line in section.lines]
+        for query in section.queries:
+            example = code(query.text)
+            blocks.append(
+                paragraph(
+                    f'{query.title} ({query.language.upper()})',
+                    before=8,
+                    keep_with_next=example.before + len(query.text.split('\n')) * example.leading,
+                )
+            )
+            blocks.append(example)
     if not all(printable(text) for block in blocks for _, text in block.runs):
         blocks.insert(
             4,

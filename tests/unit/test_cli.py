@@ -595,7 +595,7 @@ def test_schedule_lists_and_sets_schedules(sqlite_env: Path, capsys: pytest.Capt
     ('argv', 'message'),
     [
         (['schedule', 'nope', '--every', '6h'], "unknown source 'nope'"),
-        (['schedule', 'ncsc'], 'say how often: --every off|1h|6h|24h'),
+        (['schedule', 'ncsc'], 'say how often: --every off|1h|2h|6h|24h'),
     ],
 )
 def test_schedule_usage_errors(

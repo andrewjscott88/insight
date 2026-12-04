@@ -223,14 +223,17 @@ What a visitor gets:
   techniques and threat groups;
 - nothing above TLP:CLEAR, even reports stored before the limit was lowered: every workspace read is limited
   to CLEAR for them;
-- no changes of any kind (not even audit events), no outside lookups or provider context, and no downloads:
-  downloads go through the API, which still needs a sign-in or a key;
+- no changes of any kind (not even audit events), no outside lookups or provider context;
+- PDF and Markdown downloads for built TLP:CLEAR hunt guides, delivered directly to the current browser
+  after rechecking visible evidence. Other downloads use the API, which still needs a sign-in or a key;
 - no Settings or Share, and none of the team's working material: analyst notes, watch terms, intelligence
   requirements, hunt records, saved hunt packages and products.
 
 Page loads are rate-limited by address (300 a minute). Behind a reverse proxy, set `INSIGHT_TRUSTED_PROXIES`
-(see "Reverse proxy"); otherwise every visitor shares the proxy's address and so one budget. Interactive clicks
-are not counted separately, so on a public site also rate-limit at the reverse proxy. People who sign in (the operator, and anyone with a
+(see "Reverse proxy"); otherwise every visitor shares the proxy's address and so one budget. A visitor's
+Threat Hunt clicks (build guide, copy query, download PDF or Markdown) share a second budget of 20 a minute
+per address; a refused click asks them to wait. Other interactive clicks are not counted separately, so on a
+public site also rate-limit at the reverse proxy. People who sign in (the operator, and anyone with a
 role who signs in through the identity provider) get the full workspace for their role; the sign-in page links back to the public view.
 
 **Move a public site from open access to the public view:**
@@ -573,8 +576,8 @@ and limits future exports of those reports to metadata. A source inside your pri
 `INSIGHT_SOURCES_PRIVATE_NETWORK=on` on the host.
 
 **Schedules** ([ADR 0018](adr/0018-opt-in-scheduled-syncs.md)) make a source sync by itself: *Off* (default),
-*Every hour*, *Every 6 hours* or *Every day*, per source or for all at once, in Settings › Sources (which also
-shows the next sync), or on the host with `insight schedule SOURCE|all --every off|1h|6h|24h` (`insight
+*Every hour*, *Every two hours*, *Every 6 hours* or *Every day*, per source or for all at once, in Settings › Sources (which also
+shows the next sync), or on the host with `insight schedule SOURCE|all --every off|1h|2h|6h|24h` (`insight
 schedule` alone lists them). API keys may read schedules (`GET /api/schedules`) but not change them. A schedule
 you turn on syncs within a minute, then every interval, unless you choose a start time: **Start at** in the
 Settings › Sources, or `--at HH:MM` (for example `insight schedule all --every 24h --at 00:00` syncs everything daily
@@ -583,6 +586,24 @@ daily sync stays on its hour. Changing **Start at** moves the schedules that are
 `INSIGHT_RUN_JOBS` is on (the default); the start-up log names every enabled schedule. A failed scheduled sync
 is tried again after 5, then 10 minutes, and each attempt appears in *Recent sync activity*. `GET /api/jobs`
 lists recent jobs.
+
+If reports stop arriving, first check the enabled schedules and their next sync time. An enabled source
+with a successful manual sync still needs its own recurring schedule. If schedules are empty, the worker
+has nothing to collect. If a due schedule exists, check `INSIGHT_RUN_JOBS`, then Recent sync activity for
+retries or missing publisher credentials. A successful run with no new reports can mean the feed is unchanged.
+
+For two-hour landing-page updates, select **Every two hours (UTC)** for both digests in
+**Settings → Digest publication**, and set the enabled source schedules to **Every two hours**, starting at
+**00:00 UTC**. Slots are 00:00, 02:00, 04:00, and so on. Both editions wait for the shared collection and
+enabled EPSS checks. Their reporting windows remain the latest 24 hours and seven days, ending when collection
+finishes. A failed prerequisite keeps the previous edition; an overdue slot is skipped rather than publishing
+stale work. Migration `0035` adds this option without enabling or changing existing schedules. Downgrading to
+`0034` disables two-hour digest calendars and two-hour source schedules because the older controls cannot
+represent them. Other intervals keep their settings.
+
+The digest's collection status lists unconfigured keyed providers separately. They are excluded from failed
+check counts; configured providers with failed checks remain failures. Saved editions retain their original
+collection status, so use **Latest edition** to inspect the current publication.
 
 Public GET feeds use the publisher's cache validators (`If-None-Match`, `If-Modified-Since`). These feeds and the abuse.ch feeds compare the
 response bytes with the last successful import. An unchanged feed records `Unchanged since the last
@@ -650,7 +671,7 @@ free access. [OTX DirectConnect and keys](https://otx.alienvault.com/api) ·
 after agreeing to the request. **Automatic lookups** ([ADR 0023](adr/0023-automatic-cve-lookups.md)) are off
 until you switch a provider on under *Automatic CVE lookups* in Settings › Sources (audited as `lookup.on` and
 `lookup.off`). Then the job runner looks up each CVE that a current TLP:CLEAR or GREEN report mentions and that
-has no recent answer (EPSS after 7 days, NVD after 30), newest reports first, as `lookup` jobs (in
+has no recent answer (EPSS after 1 day, NVD after 30), newest reports first, as `lookup` jobs (in
 `GET /api/jobs` and the start-up log). CVEs seen only in AMBER or RED reports are never looked up by
 themselves. Settings › Sources shows how many CVEs are waiting. One throttle per provider is shared by people,
 the API and the job runner: NVD gets one request every 6.5 s, EPSS one a second. Without a key NVD gets

@@ -11,6 +11,7 @@ from nicegui import ui
 from nicegui.testing.user import User
 from tests.conftest import add_person, sign_in_as
 from tests.ui.conftest import sign_in
+from tests.ui.test_landscape import explore_intelligence
 
 from insight import services
 from insight.permissions import NOT_PERMITTED
@@ -26,6 +27,7 @@ async def open_as(ui_env: SimpleNamespace, role: str) -> User:
         sign_in_as(ui_env.app, ui_env.client, add_person(ui_env.app, role, email=f'{role}@example.org'))
     user = User(ui_env.client)
     await user.open('/')
+    await explore_intelligence(user)
     await user.should_see('Public sources')
     return user
 

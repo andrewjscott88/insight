@@ -1,6 +1,6 @@
 """Page assembly: authentication gate, the side menu and its sections.
 
-The workspace follows an analyst's day (Intel Brief, Triage, Investigate, Threat Hunt, Share, Settings).
+The workspace follows an analyst's day (Intel Brief, Investigate, Threat Hunt, Share, Settings).
 The side menu is a vertical tab list, so keyboard and screen-reader users get the usual tab semantics; on a
 phone it wraps into rows above the content.
 """
@@ -28,21 +28,19 @@ from ..permissions import Permission
 from ..ratelimit import READ
 from .appearance import TextSizeSwitch, ThemeSwitch
 from .confidence import build_source_ratings
-from .cves import build_cves
-from .entities import build_entities
+from .digest_settings import build_digest_settings
+from .digests import build_digests
 from .glossary import open_glossary
-from .inbox import build_inbox
 from .ingest import build_ingest_dialog
+from .investigate import INVESTIGATE as INVESTIGATE
+from .investigate import build_investigate, connect_navigation
 from .ioc_export import open_ioc_export_dialog
-from .landscape import build_landscape
 from .people import build_people
 from .requirements import build_requirements
 from .share import build_share
 from .sources import build_sources
-from .techniques import build_techniques
 from .theme import apply_theme
 from .threat_hunt import build_threat_hunt
-from .threats import build_threats
 from .typography import heading
 from .watch_terms import build_watch_terms
 from .workspace import Workspace
@@ -52,7 +50,6 @@ TAGLINE: Final = 'Cyber Threat Intelligence Platform'
 #: The side menu, in the order of an analyst's day: (name, label).
 SECTIONS: Final = (
     ('today', 'Intel Brief'),
-    ('triage', 'Triage'),
     ('investigate', 'Investigate'),
     ('cases', 'Threat Hunt'),
     ('share', 'Share'),
@@ -60,13 +57,6 @@ SECTIONS: Final = (
 )
 #: Sections a visitor to the public view does not see: settings, and sharing (keys, exports, TAXII).
 PRIVATE_SECTIONS: Final = frozenset({'settings', 'share'})
-#: Investigate's own tabs: (name, label).
-INVESTIGATE: Final = (
-    ('indicators', 'Indicators'),
-    ('cves', 'CVEs'),
-    ('techniques', 'ATT&CK techniques'),
-    ('groups', 'Threat groups'),
-)
 
 
 def _brand() -> None:
@@ -75,22 +65,6 @@ def _brand() -> None:
         with ui.column().classes('gap-0'):
             ui.label('Insight').classes('text-2xl font-medium')
             ui.label(TAGLINE).classes('brand-description muted')
-
-
-def _investigate(ws: Workspace) -> ui.tabs:
-    with ui.tabs().props('align=left no-caps').classes('evidence-tabs w-full') as tabs:
-        for name, label in INVESTIGATE:
-            ui.tab(name, label)
-    with ui.tab_panels(tabs, value='indicators').classes('w-full bg-transparent p-0 pt-4'):
-        for name, build in (
-            ('indicators', build_entities),
-            ('cves', build_cves),
-            ('techniques', build_techniques),
-            ('groups', build_threats),
-        ):
-            with ui.tab_panel(name).classes('panel p-4 sm:p-5'):
-                build(ws)
-    return tabs
 
 
 def _toolbar(app: FastAPI, ws: Workspace, ingest_dialog: ui.dialog, dark: ui.dark_mode, theme: Theme) -> None:
@@ -139,6 +113,8 @@ def _too_many_page_loads(app: FastAPI, request: Request) -> Response | None:
 def _settings(ws: Workspace) -> ui.expansion:
     """The Settings section; returns the advanced intelligence questions, which other links open."""
     heading('Settings', 1)
+    with ui.column().classes('panel w-full p-4 sm:p-5'):
+        build_digest_settings(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):
         build_sources(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):
@@ -195,14 +171,11 @@ def register_ui(app: FastAPI, session_factory: SessionFactory) -> None:
                         ).classes('prose')
                 with ui.tab_panels(menu, value='today').classes('w-full bg-transparent p-0'):
                     with ui.tab_panel('today').classes('p-0 flex flex-col gap-6'):
-                        build_landscape(ws)
+                        build_digests(ws)
                     # Only the open section is in the page, so each has an h1 (axe: page-has-heading-one).
-                    with ui.tab_panel('triage').classes('p-0 flex flex-col gap-4'):
-                        heading('Triage', 1)
-                        build_inbox(ws)
                     with ui.tab_panel('investigate').classes('p-0 flex flex-col gap-4'):
                         heading('Investigate', 1)
-                        investigate = _investigate(ws)
+                        investigate = build_investigate(ws)
                     with ui.tab_panel('cases').classes('panel p-4 sm:p-5'):
                         build_threat_hunt(ws)
                     if not public:
@@ -212,35 +185,7 @@ def register_ui(app: FastAPI, session_factory: SessionFactory) -> None:
                         with ui.tab_panel('settings').classes('p-0 flex flex-col gap-6'):
                             questions = _settings(ws)
 
-        def show_section(name: str, tab: str | None = None) -> None:
-            # Existing question and gap links keep working without a main-menu tab (not for visitors).
-            if name == 'requirements' and questions is None:
-                return
-            menu.set_value('settings' if name == 'requirements' else name)
-            if questions is not None and name == 'requirements':
-                questions.open()
-            if tab:
-                investigate.set_value(tab)
-
-        def show_entity(value: str) -> None:
-            show_section('investigate', 'indicators')
-            ws.find_entity(value)
-
-        ws.show_section = show_section
-        open_requirement = ws.show_requirement  # The advanced questions section's dialog.
-
-        def show_requirement(requirement_id: str) -> None:
-            show_section('requirements')
-            open_requirement(requirement_id)
-
-        ws.show_requirement = show_requirement
-        ws.show_inbox = lambda: show_section('triage')
-        ws.show_entity = show_entity
-        # Alerts link to /?report=<id> (ADR 0022). An unknown ID opens nothing, as a deleted report would.
-        report = request.query_params.get('report', '')
-        if 0 < len(report) <= 36:
-            ws.show_inbox()
-            ws.open_document(report)
+        connect_navigation(ws, menu, investigate, questions, request.query_params.get('report', ''))
         return None
 
     ui.run_with(

@@ -26,9 +26,11 @@ from .workspace import Workspace
 
 
 def load_guide(ws: Workspace, ref: str) -> ThreatGuide | None:
+    if not ws.authorized():
+        return None
     with ws.read() as db:
         try:
-            data = services.guide_data(db, ref, max_tlp=ws.app.state.settings.max_tlp, now=datetime.now(UTC))
+            data = services.guide_data(db, ref, max_tlp=ws.reader_limit, now=datetime.now(UTC))
         except LookupError:
             return None
     return compose(data, library())
@@ -44,9 +46,17 @@ def open_guide_dialog(ws: Workspace, ref: str, on_changed: Callable[[], Any]) ->
         ui.dialog().props('maximized') as dialog,
         ui.card().classes('panel dialog-card w-full p-4 sm:p-6 gap-3'),
     ):
+
+        def start_hunt() -> None:
+            if ws.authorized():
+                dialog.close()
+                ws.start_hunt(guide.data.subject.ref)
+
         with ui.row().classes('w-full items-center justify-between'):
             heading(title, 2)
-            ui.button('Close', on_click=dialog.close).props('flat no-caps')
+            with ui.row().classes('items-center gap-2'):
+                ui.button('Start a hunt', icon='search', on_click=start_hunt).mark('group-start-hunt')
+                ui.button('Close', on_click=dialog.close).props('flat no-caps')
         # A prop value, never formatted into a props string: a quote in an actor's name cannot escape it.
         dialog.props['aria-label'] = title
 

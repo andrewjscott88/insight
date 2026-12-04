@@ -64,6 +64,11 @@ def _hypothesis(guide: HuntGuide, items: list[HuntPackageItemInput]) -> str:
         'This is a draft plan. No search or rule has run. A match is a lead, not proof of an attack.',
         f'{len(items)} evidence items are attached. Review them before publishing this package.',
     ]
+    if any(section.queries for section in guide.sections):
+        lines.append(
+            'Starter queries are not stored in this package. Open the live guide or download its '
+            'Markdown or PDF for complete query blocks. Rebuilt guides use current evidence.'
+        )
     for section in guide.sections:
         # The attached items carry these identities. Keep the limited hypothesis field for guidance,
         # not duplicate lists of indicators and report metadata; no text is parsed back into evidence.

@@ -55,7 +55,7 @@ def test_long_feed_text_fits_a_320px_phone_with_larger_text(context: Any, theme:
     assert page.locator('.brief-evidence .block').evaluate_all(
         'elements => elements.length > 0 && elements.every(e => e.scrollWidth <= e.clientWidth)'
     )
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     card = page.locator('.source-card').filter(has=page.get_by_role('button', name=long_url, exact=True))
     expect(card).to_be_visible()
     # The inbox is a scroller: root width alone misses clipped titles and summaries inside its cards.

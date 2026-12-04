@@ -38,6 +38,8 @@ ORM_CLASSES |= {'ThreatActor', 'ActorDocument', 'IndustryClaim', 'DetectionRule'
 ORM_CLASSES |= {'Hunt', 'HuntCheck', 'ExploitSignal', 'Case', 'CaseItem'}
 ORM_CLASSES |= {'Requirement', 'RequirementCriterion', 'RequirementEvidence'}
 ORM_CLASSES |= {'User', 'OperatorSession'}
+ORM_CLASSES |= {'DigestEdition', 'DigestSchedule'}
+ORM_CLASSES |= {'DigestCollectionBatch', 'DigestCollectionSource', 'DigestRun'}
 
 
 def imports(path: Path) -> list[tuple[str, str]]:
@@ -131,6 +133,8 @@ def test_ui_does_not_depend_on_the_api_module(path: Path) -> None:
 #: Service functions that read or change reports. Every call from the API must pass the caller's TLP limit
 #: (``max_tlp=``), or a TLP-limited API key could see reports above its limit (ADR 0014).
 TLP_AWARE_SERVICES = {
+    'digest_preview', 'preview_digest_edition', 'publish_digest_edition',
+    'get_digest_edition', 'list_digest_editions', 'withdraw_digest_edition', 'digest_archive_page',
     'cached_censys_context', 'eligible_censys_ip', 'store_censys_context',
     'hunt_guide', 'hunt_guide_choices',
     'actor_timeline', 'actor_campaigns', 'link_actor_campaign', 'unlink_actor_campaign',
@@ -167,10 +171,13 @@ TLP_AWARE_SERVICES = {
 
 
 def test_api_routes_pass_the_callers_tlp_limit_to_services() -> None:
+    # Digests add a workspace-only publication boundary. Check it and its composer call too;
+    # this does not add an anonymous API exception or relax the existing API sweep.
+    digest_boundaries = [PACKAGE / 'ui' / 'digests.py', PACKAGE / 'services' / 'digest_editions.py']
     tree = ast.Module(
         body=[
             node
-            for p in [*WEB_MODULES, PACKAGE / 'pivots.py', PACKAGE / 'censys.py']
+            for p in [*WEB_MODULES, PACKAGE / 'pivots.py', PACKAGE / 'censys.py', *digest_boundaries]
             for node in ast.parse(p.read_text()).body
         ],
         type_ignores=[],
@@ -179,16 +186,26 @@ def test_api_routes_pass_the_callers_tlp_limit_to_services() -> None:
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and isinstance(node.func.value, ast.Name)
-        and node.func.value.id == 'services'
-        and node.func.attr in TLP_AWARE_SERVICES
+        and (
+            (
+                isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == 'services'
+                and node.func.attr in TLP_AWARE_SERVICES
+            )
+            or (isinstance(node.func, ast.Name) and node.func.id == 'digest_preview')
+        )
     ]
-    assert {call.func.attr for call in calls if isinstance(call.func, ast.Attribute)} == TLP_AWARE_SERVICES
-    missing = [
-        f'services.{call.func.attr} (line {call.lineno})'
+    names = {
+        call.func.attr if isinstance(call.func, ast.Attribute) else call.func.id
         for call in calls
-        if isinstance(call.func, ast.Attribute) and not any(kw.arg == 'max_tlp' for kw in call.keywords)
+        if isinstance(call.func, (ast.Attribute, ast.Name))
+    }
+    assert names == TLP_AWARE_SERVICES
+    missing = [
+        f'{ast.unparse(call.func)} (line {call.lineno})'
+        for call in calls
+        if not any(kw.arg == 'max_tlp' for kw in call.keywords)
     ]
     assert missing == [], f'pass max_tlp=reader_limit(request): {missing}'
     lookups = [

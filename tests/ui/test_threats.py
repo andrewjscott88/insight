@@ -38,6 +38,14 @@ def actions(env: SimpleNamespace, prefix: str) -> list[str]:
         return sorted(db.scalars(select(AuditEvent.action).where(AuditEvent.action.like(f'{prefix}%'))))
 
 
+def save_dialog(user: User) -> None:
+    # Match the dialog's Save action exactly, not the page's Save digest schedule buttons.
+    save = user.find(kind=ui.button, content='Save')
+    save.elements = {button for button in save.elements if button.text == 'Save'}
+    assert len(save.elements) == 1
+    save.click()
+
+
 async def open_guide(user: User, ref: str, name: str) -> None:
     user.find(kind=ui.expansion, content='Find any group by name').elements.pop().open()
     user.find(kind=ui.input, content='Group name or ID').type(ref)
@@ -93,7 +101,7 @@ async def test_a_guide_opens_with_its_hunt_plan_and_records_a_hunt(
     guides = [d for d in dialogs if d.props.get('aria-label') == 'Threat guide: APT29']
     assert len(guides) == 1  # review L1: the label is a prop value, not formatted into a props string
     await user.should_see('Indicators to search for (0)')
-    user.find(kind=ui.button, content='Start a hunt').click()
+    user.find(kind=ui.button, content='Create hunt record').click()
     await user.should_see('Name of the hunt')
     user.find(marker='start-hunt').click()
     await user.should_see('Hunt started. Record each check as you go.')
@@ -114,11 +122,11 @@ async def test_an_analyst_adds_an_industry_with_a_citation(user: User, ui_env: S
     await open_guide(user, 'G0016', 'APT29')
     user.find(kind=ui.button, content='Add or remove an industry').click()
     user.find(kind=ui.select, marker='claim-industry').elements.pop().set_value('energy')
-    user.find(kind=ui.button, content='Save').click()
+    save_dialog(user)
     await user.should_see('Give the link or the report that says this group targets the industry.')
     user.find(kind=ui.input, content='Web page that says so').type('https://example.org/energy')
     user.find(kind=ui.textarea, content='Why').type('Vendor report on power companies')
-    user.find(kind=ui.button, content='Save').click()
+    save_dialog(user)
     await user.should_see('Saved. The industry lists use it now.')
     with ui_env.app.state.session_factory() as db:
         claim = db.scalars(select(IndustryClaim)).one()
@@ -130,7 +138,7 @@ async def test_an_analyst_tracks_an_actor_and_links_a_report(user: User, ui_env:
     await user.open('/')
     user.find(kind=ui.button, content='Track your own actor').click()
     user.find(kind=ui.input, content='Name').type('Copper Fox')
-    user.find(kind=ui.button, content='Save').click()
+    save_dialog(user)
     await user.should_see('Threat guide: Copper Fox')
     with ui_env.app.state.session_factory() as db:
         actor = db.scalars(select(ThreatActor)).one()
@@ -151,7 +159,7 @@ async def test_a_rule_is_saved_and_shown_as_text(user: User, ui_env: SimpleNames
     user.find(kind=ui.input, content='Name').type('Encoded PowerShell')
     user.find(kind=ui.textarea, content='Rule text').type(SIGMA)
     user.find(kind=ui.input, content='Technique ID').type('T1059.001')
-    user.find(kind=ui.button, content='Save').click()
+    save_dialog(user)
     await user.should_see('Rule saved and linked.')
     await user.should_see('Detection rules (1)')
     assert actions(ui_env, 'rule.') == ['rule.add', 'rule.link', 'rule.link']

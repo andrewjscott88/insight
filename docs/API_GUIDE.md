@@ -589,6 +589,11 @@ curl -fsS -X DELETE "$INSIGHT_URL/api/hunt-packages/$PKG_ID" -H "Authorization: 
 
 ### Hunt guide previews and downloads
 
+Actor guides include up to four evidence-backed playbooks and static Defender KQL, Splunk SPL, Elastic EQL
+and Security Onion Hunt examples. JSON sections add a `queries` array; both file formats preserve the code.
+Choose dates, indexes and required log mappings in your own tool before using an example. For a catalog
+actor, use a returned reference such as `actor/G1054` with the same `format=json`, `md` or `pdf` routes below.
+
 These reads work with a session or any valid key that has read access. They respect both the key and instance
 sharing ceilings. The guide uses saved metadata and fixed advice; it neither contacts a source nor runs a
 hunt. It is not saved as a product or package. Each successful generation records `hunt.guide` in the audit.

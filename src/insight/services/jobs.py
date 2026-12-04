@@ -20,7 +20,7 @@ from .audit import DEFAULT_ACTOR, audit
 from .common import stamp
 
 #: Choices for how often a source syncs by itself, in minutes (0: never, the default).
-SCHEDULE_INTERVALS: Final = (0, 60, 360, 1440)
+SCHEDULE_INTERVALS: Final = (0, 60, 120, 360, 1440)
 
 JOB_BACKOFF: Final = timedelta(minutes=5)
 
@@ -93,11 +93,20 @@ def set_schedule(
     return schedule
 
 
-def enqueue_job(db: Session, kind: str, key: str, *, at: datetime, actor: str = '') -> Job:
+def enqueue_job(
+    db: Session, kind: str, key: str, *, at: datetime, actor: str = '', scheduled_for: datetime | None = None
+) -> Job:
     """Queue ``kind`` for ``key`` to run now, or return the job already queued or running for it."""
     if (active := _active_job(db, kind, key)) is not None:
         return active
-    job = Job(kind=kind, key=key, status='queued', run_after=stamp(at), actor=actor)
+    job = Job(
+        kind=kind,
+        key=key,
+        status='queued',
+        run_after=stamp(at),
+        actor=actor,
+        scheduled_for=stamp(scheduled_for) if scheduled_for is not None else None,
+    )
     try:
         with db.begin_nested():
             db.add(job)
@@ -141,11 +150,15 @@ def enqueue_due_schedules(db: Session, *, at: datetime) -> list[Job]:
             if fresh is None or not fresh.enabled or not fresh.next_run_at or fresh.next_run_at > stamp(at):
                 continue
             schedule = fresh
-        jobs.append(enqueue_job(db, SOURCE_SYNC, schedule.source_key, at=at, actor='schedule'))
         interval = timedelta(minutes=schedule.interval_minutes)
         slot = datetime.fromisoformat(schedule.next_run_at or stamp(at))
         # The first slot strictly after `at`: due now and run, so the next one is at least one interval away.
-        schedule.next_run_at = stamp(_next_slot(slot + interval, interval, at + timedelta(microseconds=1)))
+        following = _next_slot(slot + interval, interval, at + timedelta(microseconds=1))
+        job = enqueue_job(
+            db, SOURCE_SYNC, schedule.source_key, at=at, actor='schedule', scheduled_for=following - interval
+        )
+        jobs.append(job)
+        schedule.next_run_at = stamp(following)
     return jobs
 
 

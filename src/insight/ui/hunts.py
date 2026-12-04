@@ -84,7 +84,7 @@ def _hunts(ws: Workspace, guide: ThreatGuide, refresh: Callable[[], Any]) -> Non
         'muted prose'
     )
     if ws.can(Permission.HUNTING):
-        ui.button('Start a hunt', icon='add', on_click=lambda: _start_dialog(ws, guide, refresh)).props(
+        ui.button('Create hunt record', icon='add', on_click=lambda: _start_dialog(ws, guide, refresh)).props(
             'outline no-caps'
         )
     techniques = [h.technique_id for h in guide.hypotheses[:SHOWN_HYPOTHESES]]
@@ -190,10 +190,10 @@ def _start_dialog(ws: Workspace, guide: ThreatGuide, refresh: Callable[[], Any])
         return
     limit = ws.app.state.settings.max_tlp
     with (
-        ui.dialog().props('aria-label="Start a hunt"') as dialog,
+        ui.dialog().props('aria-label="Create hunt record"') as dialog,
         ui.card().classes('panel dialog-card p-6 gap-3'),
     ):
-        heading('Start a hunt', 2)
+        heading('Create hunt record', 2)
         title = ui.input('Name of the hunt', value=f'{guide.name} hunt').props(
             'outlined maxlength=200 autofocus'
         )

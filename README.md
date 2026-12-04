@@ -24,8 +24,30 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   optional read-only public view lets anyone read an instance's TLP:CLEAR intelligence without signing in.
   [Set-up](docs/RUNBOOK.md#identity-provider-sign-in) · [Public view](docs/RUNBOOK.md#public-view)
 
-- **Focused intelligence briefs:** search the top of **Intel Brief** by **Sector / Industry** or any of
-  the other Threat Hunt types, select a match and choose **Show brief**. The landing page starts with
+- **Daily and weekly digests:** Intel Brief opens with a short, cited view of the broader threat landscape
+  in your collected reports. Specific evidence, supported changes and recurring themes guide the lead;
+  CISA exploitation and ransomware facts and dated EPSS forecasts supply separate context. Publish a public
+  edition to keep an immutable archive, or enable a calendar in **Settings → Digest publication**. Both
+  schedules start off. Choose **Every two hours (UTC)** for either or both digests, or retain the calendar
+  defaults of 00:00 UTC, daily or Monday. Refresh frequency does not change the reporting window.
+  Set matching source schedules; each
+  edition waits for that collection and enabled EPSS checks, then includes reports just collected. A failed
+  required check blocks publication. Daily editions retain 24 hours and weekly editions seven days,
+  with a separate count of arrivals since the last edition and a dated continuing watch on quiet days.
+  Up to five complete stories mix current technical feed findings with advisories, each with a topic,
+  evidence, implications and a concrete check. Collection and publisher details expand below the stories. Journalism,
+  opinion, commentary and ambiguous items are excluded from new stories, priorities and trends. Source
+  roles and publisher shares make coverage visible, while shared origins are grouped without claiming
+  independent confirmation.
+  Reading never fetches sources or writes an edition.
+  The weekly edition has its own seven-day synthesis: up to three themes with evidence and practical
+  checks, followed by expandable report details. It describes recurring reporting and supported changes;
+  it does not reuse the daily headline or claim trends from incomplete coverage.
+  [Digest behavior](docs/EXECUTIVE_BRIEF.md) ·
+  [Design](docs/adr/0047-published-digests.md)
+
+- **Focused intelligence briefs:** choose **Explore intelligence**, then search by **Sector / Industry** or
+  any of the other Threat Hunt types, select a match and choose **Show brief**. Exploration starts with
   **Last 30 days**; **Last 7 days** remains available. Read concise takeaways and open supporting reports.
   Sector briefs separate sourced group background, reports mentioning the sector and reports linked to
   those groups. The period controls keep the chosen focus; **All intelligence** returns to the overview.
@@ -33,9 +55,13 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 
 - **Guided threat hunting:** choose a sector/industry, threat type, actor, flaw, report, exploit activity,
   malware/tool, indicator or campaign in **Threat Hunt**, then download a plan as Markdown or PDF, or choose
-  **Save as hunt package** to keep an editable draft. It uses saved metadata and fixed guidance, with source
-  references and TLP limits. Saving is audited; publication is separate. It never runs a hunt or calls
-  an AI service. **Saved hunt packages** and **Advanced: intelligence reports** hold the existing workflows.
+  **Save as hunt package** to keep an editable draft. Search matches update as you type across the full
+  catalog. **Start a hunt** on a group guide selects that group in the builder. Plans use saved metadata
+  and fixed guidance, with source references and TLP limits. Saving is audited; publication is separate.
+  Every built guide offers both file formats. Public visitors can download TLP:CLEAR guides directly
+  from the page; saving packages still requires sign-in. Downloads recheck current evidence and access.
+  It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
+  hold the existing workflows.
   [Workflow and limits](docs/THREAT_HUNT.md)
 
 - **Read-only MCP for agents:** Search reports and indicators, read report summaries, check indicator verdicts
@@ -70,7 +96,7 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 - **MITRE ATT&CK® techniques** ([ADR 0019](docs/adr/0019-attack-techniques.md)). Reports are tagged with the
   technique IDs written in them (`T1059.001`), checked against bundled Enterprise, Mobile and industrial
   control systems (ICS) ATT&CK catalogs; analysts add
-  and remove the rest in the reader, and new revisions keep those decisions. **Investigate › ATT&CK techniques** groups
+  and remove the rest in the reader, and new revisions keep those decisions. **Investigate › Techniques** groups
   the techniques in your reports by tactic over a period you choose, opens the reports behind each one, and
   downloads a layer for ATT&CK Navigator. Never guessed from prose; no attribution. `make attack-backfill` tags
   reports stored before 0.7.0. STIX exports link each included report to its current catalog-backed tags,
@@ -78,6 +104,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   API: `/api/attack/*` and `/api/documents/{id}/techniques`.
   Select a domain to browse its offline catalog or export a matching Navigator layer. Existing API calls
   default to Enterprise. [Domain catalogs](docs/adr/0042-mobile-and-ics-attack-catalogs.md)
+- **Actionable actor hunts** ([docs/THREAT_HUNT.md](docs/THREAT_HUNT.md#actor-playbooks)): up to four
+  evidence-backed playbooks with concrete steps, log needs, benign causes and follow-up checks. Each offers
+  Defender KQL, Splunk SPL, Elastic EQL and Security Onion Hunt examples, preserved in PDF and Markdown.
+  Security Onion also has conditional alert, network, packet and host pivots. Insight never runs the queries.
 - **Industry threats and threat guides** ([docs/THREAT_GUIDES.md](docs/THREAT_GUIDES.md),
   [ADR 0025](docs/adr/0025-threat-guides.md)): pick an industry and see up to ten threat groups that a cited
   source (MITRE ATT&CK or the MISP galaxy) says target it, each with the quoted evidence. Open one for a threat
@@ -115,13 +145,13 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   ThreatFox, and file hashes from MalwareBazaar. Set `INSIGHT_ABUSECH_AUTH_KEY` and enable the feeds you use.
   Each entry links to its record at the publisher. The connector reads only the provider's metadata API.
 - Curated connectors: CISA KEV, CISA security advisories (CISA's machine-readable CSAF files), SANS ISC and UK
-  NCSC feeds. **Sync now** per source, **Sync all sources** beside Intel Brief, and **opt-in
+  NCSC feeds. **Sync now** per source, **Sync all sources** in Explore intelligence, and **opt-in
   schedules** (off by default; every hour, 6 hours or day, per source or for all, from a time of day you choose,
   in UTC) so the feeds and the brief stay fresh by themselves. An unchanged feed is not downloaded again (`ETag` / `Last-Modified`). See
   [ADR 0018](docs/adr/0018-opt-in-scheduled-syncs.md).
 - **OTX subscriptions** import public CLEAR/WHITE pulses as reports with their indicators and source links.
   Set your own `INSIGHT_OTX_API_KEY` and turn on the source in the workspace. [Runbook](docs/RUNBOOK.md#8-sources-enrichment-and-their-failures)
-- **Intel Brief** opens the workspace ([ADR 0020](docs/adr/0020-threat-landscape.md),
+- **Explore intelligence** retains the wider overview ([ADR 0020](docs/adr/0020-threat-landscape.md),
   [ADR 0041](docs/adr/0041-guided-threat-hunt-workspace.md)): a plain-English
   executive summary of the last 7 or 30 days, compared with the 4 weeks or months before. Which kinds of threat
   are **rising**, **new** or **quieter** (ransomware, phishing, data theft, supply chain, zero-days and 8 more,
@@ -131,10 +161,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   report-volume context. The most restrictive contributing TLP stays attached; **Download as a briefing
   to share** saves Markdown.
   `GET /api/landscape`, `GET /api/landscape/briefing`.
-- **Evidence behind the brief** ([docs/EXECUTIVE_BRIEF.md](docs/EXECUTIVE_BRIEF.md)): what the period adds up to,
+- **Exploration and brief API evidence** ([docs/EXECUTIVE_BRIEF.md](docs/EXECUTIVE_BRIEF.md)): what the period adds up to,
   built from your reports (no AI). **What needs attention** gives plain findings (known exploitation, a recurring
   topic, the highest severity and your watch terms), each with a conditional **next step** and
-  its evidence. **About this brief** says what the data covers and how fresh each source is. There is no
+  its evidence. Coverage metadata says what the data covers and how fresh each source is. There is no
   separate last-24-hour receipt card or attention highlight; the existing `recent_reports` API field remains.
   Then *Exploited now* (CISA KEV), *Most
   severe* (CVSS 9 or higher), *Your watch terms*, *Seen in several sources* and *Most-mentioned vendors*. Every
@@ -326,14 +356,22 @@ After changing dependencies in `pyproject.toml`, run `python scripts/lock.py` (r
 
 ## Daily workflow
 
-The side menu starts with **Intel Brief**, then **Triage** (reports and review), **Investigate** (indicators,
-CVEs, techniques and threat groups), **Threat Hunt** (guide builder, saved hunt packages and advanced
+The side menu starts with **Intel Brief**, then **Investigate** (Reports, Threat groups, Vulnerabilities,
+Indicators and Techniques), **Threat Hunt** (guide builder, saved hunt packages and advanced
 intelligence reports), **Share** (IOC export, TAXII, API access and MISP), and **Settings**. Requirements and
 requests for information remain in **Settings → Intelligence questions (advanced)**. Sources, lookups,
-watch terms and alerts remain in Settings too. On a phone the menu sits above the content.
+watch terms and alerts remain in Settings too. **Digest publication** controls the separate, opt-in daily
+and weekly edition calendars; source syncs keep their own schedules. On a phone the menu sits above the content.
+
+**Reports** combines reading and review. Analysts can choose **Needs review** to see current reports still
+marked `new`; reports already `reviewing` or `reviewed` stay accessible through **All reports** and its
+status filter. The badge counts matches shown, and accepting an extracted observation does not change the
+report's status. Evidence links open this same reader; **Back to results** restores the view you came from.
+Searches, date choices and unfinished notes remain in place. Public visitors and viewers get the read-only
+report list. [Navigation design](docs/adr/0050-unified-investigate-workspace.md).
 
 1. **Collect:** paste authorized text or explicitly sync a curated feed.
-2. **Read:** search/filter the inbox and read evidence in context.
+2. **Read:** search/filter **Investigate → Reports** and read evidence in context.
 3. **Review:** accepting a mention means the extraction is useful/accurate, **not that the entity is malicious**.
 4. **Correlate:** pivot to other documents that mention the same canonical entity.
 5. **Prioritize:** watch terms identify possible organizational relevance; CISA KEV signals observed exploitation, NVD supplies vulnerability metadata, and EPSS estimates exploitation probability. None proves that your assets are exposed.

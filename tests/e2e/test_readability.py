@@ -197,8 +197,8 @@ def screens(page: Any) -> Iterator[str]:
     for section, tab in (
         ('Intel Brief', None),
         ('Investigate', 'Indicators'),
-        ('Investigate', 'CVEs'),
-        ('Investigate', 'ATT&CK techniques'),
+        ('Investigate', 'Vulnerabilities'),
+        ('Investigate', 'Techniques'),
         ('Investigate', 'Threat groups'),
         ('Threat Hunt', None),
         ('Share', None),
@@ -209,7 +209,7 @@ def screens(page: Any) -> Iterator[str]:
             page.locator('.q-expansion-item').first.click()
         page.wait_for_timeout(400)
         yield f'{section} · {tab}' if tab else section
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
 
 
 def signed_in(browser: Any, device: dict[str, Any], scheme: str) -> tuple[Any, Any]:
@@ -217,7 +217,7 @@ def signed_in(browser: Any, device: dict[str, Any], scheme: str) -> tuple[Any, A
     context = new_context(browser, device, color_scheme=scheme, reduced_motion='reduce')
     page = context.new_page()
     sign_in(page)
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     page.get_by_role('button', name='Load demo').click()
     expect(page.get_by_text('Synthetic demo loaded').first).to_be_visible()
     page.get_by_role('button', name='Dismiss').click()
@@ -299,7 +299,7 @@ def test_messages_stay_until_they_are_dismissed(browser: Any) -> None:
     context = new_context(browser, DESKTOP, reduced_motion='reduce')
     page = context.new_page()
     sign_in(page)
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     page.get_by_role('button', name='Load demo').click()
     message = page.get_by_role('alert').filter(has_text='Synthetic demo loaded')
     expect(message).to_be_visible()

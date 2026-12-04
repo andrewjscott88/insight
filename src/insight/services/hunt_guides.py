@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from datetime import UTC, datetime
 
 from sqlalchemy import or_, select
@@ -10,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..hunt_guide import GuideSection, HuntGuide, bounded
 from ..hunt_guide_plan import planning_sections
+from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
 from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
 from ..schemas import most_restrictive
@@ -20,7 +20,7 @@ from .actors import actor_aliases, linked_reports, resolve_group
 from .assessments import visible_assessments
 from .common import fold, like_pattern
 from .techniques import TAGGED
-from .threat_guides import SWEEP_KINDS, GuideData, SweepEntry, sweep_list
+from .threat_guides import SWEEP_KINDS, SweepEntry, sweep_list
 from .tlp import _visible, visible_levels
 
 _KINDS = ('theme', 'actor', 'software', 'cve', 'document', 'exploit', 'indicator', 'campaign', 'industry')
@@ -203,41 +203,33 @@ def _evidence(
 
 
 def _actor(
-    db: Session, ref: str, max_tlp: str | None, now: datetime
-) -> tuple[str, str, str, list[str], list[ReportRef], tuple[str, ...]]:
+    db: Session, ref: str, max_tlp: str | None
+) -> tuple[str, str, str, list[str], list[ReportRef], ActorPlan]:
     # Compose the established actor plan with only current, explicit links. Named reports and unrelated
     # trends do not become attribution, evidence or labels in this focused product.
-    from ..threat_guide import compose
-
     subject = resolve_group(db, ref, max_tlp=max_tlp)
     reports = [
         ReportRef(d.id, d.title, most_restrictive(d.tlp, link.tlp), d.created_at, d.source_name, 'linked', '')
         for d, link in linked_reports(db, subject.ref, max_tlp=max_tlp, current_only=True)
     ][: _MAX_REPORTS + 1]
-    techniques = Counter(
-        db.scalars(
-            select(DocumentTechnique.technique_id).where(
-                DocumentTechnique.document_id.in_([r.document_id for r in reports[:_MAX_REPORTS]]),
-                DocumentTechnique.status == TAGGED,
-            )
+    techniques: dict[str, list[str]] = {}
+    for tid, document_id in db.execute(
+        select(DocumentTechnique.technique_id, DocumentTechnique.document_id).where(
+            DocumentTechnique.document_id.in_([r.document_id for r in reports[:_MAX_REPORTS]]),
+            DocumentTechnique.status == TAGGED,
         )
+    ):
+        techniques.setdefault(tid, []).append(document_id)
+    group = subject.catalog
+    plan = actor_plan(
+        group.techniques if group else (),
+        techniques,
+        attack_version=library().attack_version,
+        catalog_url=group.url if group else '',
+        catalog_modified=group.modified if group else '',
+        report_count=min(len(reports), _MAX_REPORTS),
+        reports_capped=len(reports) > _MAX_REPORTS,
     )
-    data = GuideData(
-        subject,
-        (),
-        (),
-        tuple(reports),
-        0,
-        dict(techniques),
-        {},
-        (),
-        False,
-        (),
-        (),
-        now.isoformat(),
-        max_tlp,
-    )
-    plan = compose(data, library())
     return (
         subject.ref,
         subject.name,
@@ -247,7 +239,7 @@ def _actor(
             'A shared method or indicator does not prove who is behind an event.'
         ],
         reports,
-        tuple(h.technique_id for h in plan.hypotheses),
+        plan,
     )
 
 
@@ -262,7 +254,9 @@ def _guide_parts(
         guide, reports, techniques, sweep = _industry_parts(db, ref, max_tlp=max_tlp, now=when)
         return bounded(guide), reports, techniques, sweep
     if kind == 'actor':
-        ref, name, label, why, reports, techniques = _actor(db, ref, max_tlp, when)
+        ref, name, label, why, reports, plan = _actor(db, ref, max_tlp)
+        techniques = plan.techniques
+        planning = (*plan.sections, planning_sections(techniques)[-1])
     elif kind == 'theme':
         theme = THEMES_BY_KEY.get(ref)
         if theme is None:
@@ -274,6 +268,7 @@ def _guide_parts(
             'A match is context to review; it is not proof of an attack or who caused it.'
         )
         reports, techniques = _theme_reports(db, theme, max_tlp), theme.techniques
+        planning = planning_sections(techniques)
     elif kind == 'software':
         item = library().software.get(ref.strip().upper())
         if item is None:
@@ -284,6 +279,7 @@ def _guide_parts(
             'Only reports an analyst linked to this software are used. A match does not identify an actor.'
         ]
         reports, techniques = _software_reports(db, ref, max_tlp), item.techniques
+        planning = planning_sections(techniques)
     elif kind in _KINDS:
         from .hunt_guide_subjects import _subject_parts
 
@@ -294,7 +290,7 @@ def _guide_parts(
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, when)
     sections = (
         GuideSection('Why this hunt matters', tuple(_text(line) for line in why)),
-        *planning_sections(techniques),
+        *planning,
         *evidence,
         GuideSection(
             'Gaps and limits',

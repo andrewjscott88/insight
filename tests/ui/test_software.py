@@ -17,7 +17,7 @@ pytestmark = pytest.mark.ui
 
 
 async def test_software_candidate_and_explicit_link(user: User, ui_env: SimpleNamespace) -> None:
-    """Regression: software dialogs need names, and opening evidence must reveal the correct Triage report."""
+    """Regression: software dialogs need names, and opening evidence must reveal the correct report."""
     add_report(ui_env, 'Synthetic software note', 'Cobalt Strike used 192.0.2.81.')
     await user.open('/')
     menu, investigate = tabs(user)
@@ -53,5 +53,5 @@ async def test_software_candidate_and_explicit_link(user: User, ui_env: SimpleNa
     with user.scope(marker='document-detail'):
         await user.should_see('Synthetic software note')
         await user.should_see('Software links')
-    assert menu.value == 'triage'
+    assert (menu.value, investigate.value) == ('investigate', 'reports')
     assert not software_dialog.value

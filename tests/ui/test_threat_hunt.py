@@ -17,6 +17,7 @@ from insight.hunt_guide import GuideSection, HuntGuide
 from insight.models import AuditEvent, HuntPackage, OperatorSession
 from insight.ui.threat_hunt import KINDS
 
+from .hunt_downloads import download_text, eventually, record_downloads, wait_for_downloads
 from .test_landscape import add_report
 from .test_workspace import record_navigation
 
@@ -65,15 +66,17 @@ async def test_industry_focus_browses_builds_downloads_and_saves_a_sector_hunt(
         await user.should_see('Reports mentioning this sector')
         await user.should_see('Hospital security advisory')
         await user.should_not_see('Unrelated bulletin')
-    downloads = record_navigation(user, monkeypatch)
+    downloads = record_downloads(user, monkeypatch)
     await user.should_see(marker='hunt-guide-markdown')
     user.find(marker='hunt-guide-markdown').click()
     await user.should_see(marker='hunt-guide-pdf')
     user.find(marker='hunt-guide-pdf').click()
-    assert downloads == [
-        ('/api/hunt-guides/industry/healthcare?format=md', True),
-        ('/api/hunt-guides/industry/healthcare?format=pdf', True),
+    await wait_for_downloads(downloads, 2)
+    assert [item[1] for item in downloads] == [
+        'hunt-guide-industry-healthcare.md',
+        'hunt-guide-industry-healthcare.pdf',
     ]
+    assert all('Healthcare and pharmaceuticals' in download_text(item) for item in downloads)
     await user.should_see(marker='hunt-guide-save-package')
     user.find(marker='hunt-guide-save-package').click()
     await user.should_see('Saved as a draft hunt package.')
@@ -165,13 +168,15 @@ async def test_build_preview_download_and_invalidate_when_the_focus_changes(
             'theme; preview; TLP:CLEAR',
             'operator',
         )
-    downloads = record_navigation(user, monkeypatch)
+    downloads = record_downloads(user, monkeypatch)
     user.find(marker='hunt-guide-markdown').click()
     user.find(marker='hunt-guide-pdf').click()
-    assert downloads == [
-        ('/api/hunt-guides/theme/ransomware?format=md', True),
-        ('/api/hunt-guides/theme/ransomware?format=pdf', True),
+    await wait_for_downloads(downloads, 2)
+    assert [item[1] for item in downloads] == [
+        'hunt-guide-theme-ransomware.md',
+        'hunt-guide-theme-ransomware.pdf',
     ]
+    assert all('Threat hunt guide: Ransomware' in download_text(item) for item in downloads)
 
     await choose(user, 'hunt-guide-subject', 'phishing')
     await user.should_see('Choose a focus, then build your guide to see it here.')
@@ -187,10 +192,10 @@ async def test_build_preview_download_and_invalidate_when_the_focus_changes(
 async def test_each_starting_point_searches_the_service_and_builds_only_on_request(
     user: User, ui_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    """Search reaches saved items beyond the initial list, and every read carries the instance limit."""
+    """Search reaches saved items beyond the initial list, and every read carries the caller's limit."""
     calls: list[tuple[str, str, str | None]] = []
     builds: list[tuple[str, str, str | None]] = []
-    reference = 'choice/with space'
+    reference = 'G0016' if kind == 'actor' else 'choice/with space'
 
     def choices(
         db: Session, *, max_tlp: str | None = None, kind: str | None = None, q: str = ''
@@ -223,7 +228,7 @@ async def test_each_starting_point_searches_the_service_and_builds_only_on_reque
     subject = user.find(marker='hunt-guide-subject').elements.pop()
     assert isinstance(subject, ui.select)
     assert subject.options == {reference: 'Matching saved intelligence'}
-    assert calls[-1] == (kind, 'needle', ui_env.app.state.settings.max_tlp)
+    assert calls[-1] == (kind, 'needle', None)  # The signed-in operator may read every sharing label.
     assert builds == []
     await choose(user, 'hunt-guide-subject', reference)
     assert builds == []
@@ -231,11 +236,20 @@ async def test_each_starting_point_searches_the_service_and_builds_only_on_reque
     user.find(marker='hunt-guide-build').click()
     await user.should_see('A focused hunt guide')
     await user.should_see('Review <script> as text, not code.')
-    assert builds == [(kind, reference, ui_env.app.state.settings.max_tlp)]
-    downloads = record_navigation(user, monkeypatch)
+    assert builds == [(kind, reference, 'AMBER+STRICT')]
+    downloads = record_downloads(user, monkeypatch)
     await user.should_see(marker='hunt-guide-markdown')
     user.find(marker='hunt-guide-markdown').click()
-    assert downloads == [(f'/api/hunt-guides/{kind}/choice%2Fwith%20space?format=md', True)]
+    await user.should_see(marker='hunt-guide-pdf')
+    user.find(marker='hunt-guide-pdf').click()
+    await wait_for_downloads(downloads, 2)
+    filename = 'G0016' if kind == 'actor' else 'choice-with-space'
+    assert [item[1] for item in downloads] == [
+        f'hunt-guide-{kind}-{filename}.md',
+        f'hunt-guide-{kind}-{filename}.pdf',
+    ]
+    assert all('A focused hunt guide' in download_text(item) for item in downloads)
+    assert builds[-2:] == [(kind, reference, 'AMBER+STRICT')] * 2
 
 
 async def test_removed_or_hidden_focus_clears_preview_and_cannot_download(
@@ -274,8 +288,30 @@ async def test_a_revoked_session_cannot_build_or_download_a_guide(
     await user.should_see(marker='hunt-guide-pdf')
     user.find(marker='hunt-guide-pdf').click()
     user.find(marker='hunt-guide-build').click()
-    assert downloads
+    await eventually(lambda: len(downloads) == 2, 'both refused clicks to redirect')
     assert {target for target, _ in downloads} == {'/login'}
+
+
+async def test_a_revoked_session_cannot_search_or_select_a_stale_actor_result(
+    user: User, ui_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: live search and its result buttons must recheck access on every callback."""
+    await choose(user, 'hunt-guide-kind', 'actor')
+    await user.should_see(marker='hunt-guide-query')
+    user.find(marker='hunt-guide-query').type('MirrorFace')
+    await user.should_see(marker='hunt-guide-match-G1054')
+    stale = user.find(marker='hunt-guide-match-G1054')
+    navigation = record_navigation(user, monkeypatch)
+    with ui_env.app.state.session_factory.begin() as db:
+        services.end_all_operator_sessions(db)
+    user.find(marker='hunt-guide-query').type('x')
+    stale.click()
+    assert navigation
+    assert {target for target, _ in navigation} == {'/login'}
+    await user.should_see(marker='hunt-guide-build')
+    build = user.find(marker='hunt-guide-build').elements.pop()
+    assert isinstance(build, ui.button)
+    assert not build.enabled
 
 
 @pytest.mark.parametrize('change', ['expired', 'disabled'])

@@ -31,6 +31,7 @@ FOOTER_BOX: Final = 30
 LABEL_SIZE: Final = 12  # TLP 2.0: 12-point type or greater
 REGULAR: Final = 'F1'
 BOLD: Final = 'F2'
+MONO: Final = 'F3'
 
 #: TLP 2.0 label colours (RGB), shown on black.
 TLP_COLOURS: Final = {
@@ -63,7 +64,7 @@ def _decode(table: str) -> list[int]:
     return [int(table[i : i + 2], 32) for i in range(0, len(table), 2)]
 
 
-WIDTHS: Final = {REGULAR: _decode(_HELVETICA), BOLD: _decode(_HELVETICA_BOLD)}
+WIDTHS: Final = {REGULAR: _decode(_HELVETICA), BOLD: _decode(_HELVETICA_BOLD), MONO: [600] * 224}
 
 Run = tuple[str, str]  # a font and some text
 
@@ -90,7 +91,8 @@ def printable(text: str) -> bool:
 
 def width_of(text: str, font: str, size: float) -> float:
     table = WIDTHS[font]
-    return sum(table[code - 32] for code in _encode(_clean(text)) if code >= 32) * size / 1000
+    value = text if font == MONO else _clean(text)
+    return sum(table[code - 32] for code in _encode(value) if code >= 32) * size / 1000
 
 
 def _append(line: list[Run], font: str, text: str) -> None:
@@ -162,6 +164,8 @@ class Block:
     indent: float = 0.0
     grey: bool = False
     group: int = 0  # the items of one list share it
+    preformatted: bool = False
+    keep_with_next: float = 0.0
 
 
 def paragraph(text: str, **style: Any) -> Block:
@@ -171,6 +175,13 @@ def paragraph(text: str, **style: Any) -> Block:
 def heading(text: str) -> Block:
     """A section heading, which also gets a bookmark."""
     return Block('H2', [(BOLD, text)], size=13, leading=18, before=14)
+
+
+def code(text: str) -> Block:
+    """Preserve bounded ASCII example code exactly, with a readable monospaced font and no reflow."""
+    longest = max((len(line) for line in text.split('\n')), default=1)
+    size = min(9.5, WIDTH / (max(longest, 1) * 0.6))
+    return Block('Code', [(MONO, text)], size=size, leading=12, before=6, preformatted=True)
 
 
 def items(entries: list[tuple[str, list[Run]]], group: int) -> list[Block]:
@@ -183,8 +194,8 @@ def _num(value: float) -> bytes:
     return (f'{value:.3f}'.rstrip('0').rstrip('.') or '0').encode()
 
 
-def _string(text: str) -> bytes:
-    raw = _encode(_clean(text))
+def _string(text: str, *, literal: bool = False) -> bytes:
+    raw = _encode(text if literal else _clean(text))
     return b'(' + raw.replace(b'\\', b'\\\\').replace(b'(', b'\\(').replace(b')', b'\\)') + b')'
 
 
@@ -236,23 +247,39 @@ class _Layout:
             self.list = (block.group, self._element('L', 0))
         return self._element('LBody', self._element('LI', self.list[1]))
 
-    def _mark(self, owner: int) -> None:
+    def _mark(self, owner: int, actual_text: str | None = None) -> None:
         page = self.pages[-1]
         self.elements[owner].kids.append((len(self.pages) - 1, len(page.owners)))
-        page.ops.append(b'/%s <</MCID %d>> BDC' % (self.elements[owner].tag.encode(), len(page.owners)))
+        actual = (
+            b' /ActualText <FEFF' + actual_text.encode('utf-16-be').hex().upper().encode() + b'>'
+            if actual_text is not None
+            else b''
+        )
+        page.ops.append(
+            b'/%s <</MCID %d%s>> BDC' % (self.elements[owner].tag.encode(), len(page.owners), actual)
+        )
         page.owners.append(owner)
 
     def place(self, block: Block) -> None:
         owner = self._owner(block)
-        lines = wrap(block.runs, block.size, WIDTH - block.indent)
+        raw_code = ''.join(text for _, text in block.runs) if block.preformatted else None
+        lines = (
+            [[(MONO, line)] for line in raw_code.split('\n')]
+            if raw_code is not None
+            else wrap(block.runs, block.size, WIDTH - block.indent)
+        )
         if self.y < TOP:
             self.y -= block.before
-        if block.tag == 'H2' and self.y - block.leading - 2 * 14.5 < BOTTOM:  # keep it with what follows
+        keep = max(block.keep_with_next, 2 * 14.5 if block.tag == 'H2' else 0)
+        if keep and self.y - len(lines) * block.leading - keep < BOTTOM:
+            self.pages.append(_Page())
+            self.y = float(TOP)
+        if block.preformatted and self.y - (len(lines) - 1) * block.leading < BOTTOM:
             self.pages.append(_Page())
             self.y = float(TOP)
         if block.tag == 'H2':
             self.bookmarks.append((block.runs[0][1], len(self.pages) - 1, self.y + block.size))
-        self._mark(owner)
+        self._mark(owner, raw_code)
         for number, line in enumerate(lines):
             if self.y < BOTTOM:
                 self.pages[-1].ops.append(b'EMC')
@@ -265,7 +292,9 @@ class _Layout:
             if block.indent:
                 ops.append(b'%s 0 Td' % _num(block.indent))
             ops += [
-                b'/%s %s Tf %s Tj' % (font.encode(), _num(block.size), _string(text)) for font, text in line
+                b'/%s %s Tf %s Tj'
+                % (font.encode(), _num(block.size), _string(text, literal=block.preformatted))
+                for font, text in line
             ]
             self.pages[-1].ops.append(b' '.join([*ops, b'ET']))
             self.y -= block.leading
@@ -331,6 +360,7 @@ def render(blocks: list[Block], *, title: str, subject: str, tlp: str, when: Any
     first_element = 8
     first_bookmark = first_element + len(layout.elements)
     first_page = first_bookmark + len(layout.bookmarks)
+    mono_object = first_page + 2 * total if any(block.preformatted for block in blocks) else None
 
     def page(index: int) -> int:
         return first_page + 2 * index
@@ -380,11 +410,14 @@ def render(blocks: list[Block], *, title: str, subject: str, tlp: str, when: Any
     for i, contents in enumerate(layout.pages):
         stream = zlib.compress(_furniture(i + 1, total, tlp, header) + b'\n' + b'\n'.join(contents.ops), 9)
         objects.append(
-            b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 3 0 R /F2 4 0 R '
+            b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources '
+            b'<< /Font << /F1 3 0 R /F2 4 0 R %s'
             b'>> >> /Contents %d 0 R /StructParents %d /Tabs /S >>'
-            % (PAGE_WIDTH, PAGE_HEIGHT, page(i) + 1, i)
+            % (PAGE_WIDTH, PAGE_HEIGHT, b'/F3 %d 0 R ' % mono_object if mono_object else b'', page(i) + 1, i)
         )
         objects.append(
             b'<< /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream' % (len(stream), stream)
         )
+    if mono_object is not None:
+        objects.append(_font(b'Courier', MONO))
     return _assemble(objects)

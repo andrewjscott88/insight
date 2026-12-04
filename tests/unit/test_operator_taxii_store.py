@@ -2,10 +2,11 @@
 
 from dataclasses import asdict
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import create_engine, inspect, select, text
+from sqlalchemy import MetaData, Table, create_engine, inspect, select, text
 from sqlalchemy.orm import Session
 
 from insight import migrations, services
@@ -124,6 +125,9 @@ def test_0032_rollback_preserves_sticky_restrictions_and_current_rss_config(empt
     try:
         migrations.upgrade(engine, '0031')
         migrations.upgrade(engine, '0032')
+        # Seed the historical table, not today's Job ORM (which includes scheduled_for from 0034).
+        jobs = Table('jobs', MetaData(), autoload_with=engine)
+        at = AT if engine.dialect.name == 'postgresql' else services.stamp(AT)
         with Session(engine) as db, db.begin():
             taxii = services.create_operator_source(
                 db, TAXII.model_copy(update={'credential_env': None, 'reuse': 'public'})
@@ -135,7 +139,22 @@ def test_0032_rollback_preserves_sticky_restrictions_and_current_rss_config(empt
                 services.set_operator_source_enabled(db, key, True)
                 services.set_schedule(db, key, 60, at=AT)
                 services.save_fetch_cursor(db, key, 'cursor')
-                services.enqueue_job(db, services.SOURCE_SYNC, key, at=AT)
+                job_id = str(uuid4())
+                assert len(job_id) == 36  # Historical jobs.id is VARCHAR(36); SQLite ignores the width.
+                db.execute(
+                    jobs.insert().values(
+                        id=job_id,
+                        kind=services.SOURCE_SYNC,
+                        key=key,
+                        status='queued',
+                        attempts=0,
+                        max_attempts=3,
+                        run_after=at,
+                        created_at=at,
+                        message='',
+                        actor='',
+                    )
+                )
             for source, ref, title, restricted in (
                 (taxii, 'one', 'Removed collection', False),
                 (taxii, 'two', 'Restricted collection report', True),

@@ -24,9 +24,9 @@ __all__ = ['browser']  # the fixture is used by name
 
 pytestmark = pytest.mark.e2e
 
-PAGE_BACKGROUND = {'light': 'rgb(241, 245, 247)', 'dark': 'rgb(8, 12, 16)'}
-SECTIONS = ('Intel Brief', 'Triage', 'Investigate', 'Threat Hunt', 'Share', 'Settings')
-INVESTIGATE = ('Indicators', 'CVEs', 'ATT&CK techniques', 'Threat groups')
+PAGE_BACKGROUND = {'light': 'rgb(245, 246, 249)', 'dark': 'rgb(17, 19, 24)'}
+SECTIONS = ('Intel Brief', 'Investigate', 'Threat Hunt', 'Share', 'Settings')
+INVESTIGATE = ('Reports', 'Threat groups', 'Vulnerabilities', 'Indicators', 'Techniques')
 DEMO_TITLE = 'Training scenario: edge appliance activity'
 #: Playwright's descriptors for these phones (pinned: a second Playwright instance cannot run beside the
 #: shared browser fixture's). Viewport, touch and pixel ratio are what matter for layout.
@@ -110,7 +110,7 @@ READER_AT_TOP = """() => {
 
 
 def load_demo(page: Any) -> None:
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     page.get_by_role('button', name='Load demo').click()
     expect(page.get_by_text('Synthetic demo loaded').first).to_be_visible()
     expect(page.get_by_role('button', name=DEMO_TITLE).first).to_be_visible()
@@ -143,7 +143,7 @@ def test_a_theme_choice_applies_at_once_and_is_remembered_on_this_device_only(br
     page.get_by_role('button', name='Light theme').click()
     expect(page.locator('body.body--light')).to_have_count(1)
     assert background(page) == PAGE_BACKGROUND['light']
-    assert page.eval_on_selector('meta[name=theme-color]', 'm => m.content') == '#f1f5f7'
+    assert page.eval_on_selector('meta[name=theme-color]', 'm => m.content') == '#f5f6f9'
     cookie = next(c for c in context.cookies() if c['name'] == 'insight_theme')
     assert (cookie['value'], cookie['sameSite'], cookie['path']) == ('light', 'Lax', '/')
 
@@ -261,7 +261,7 @@ def test_phone_workspace_fits_every_tab_and_dialog(phone: Any) -> None:
     sign_in(page)
     load_demo(page)
     assert overflow(page) <= 0
-    for section in (*SECTIONS[2:], *SECTIONS[:2]):  # Ends on Triage.
+    for section in (*SECTIONS[2:], *SECTIONS[:2]):  # Ends on Investigate.
         tab = page.locator('.side-tabs').get_by_role('tab', name=section, exact=True)
         expect(tab).to_be_visible()
         tab.click()
@@ -271,7 +271,7 @@ def test_phone_workspace_fits_every_tab_and_dialog(phone: Any) -> None:
     for label in INVESTIGATE:
         show(page, 'Investigate', label)
         assert overflow(page) <= 0, f'Investigate · {label} overflows'
-    show(page, 'Triage')
+    show(page, 'Investigate', 'Reports')
     for button, close in (('Import Intel', 'Cancel'), ('Export IOCs', 'Cancel')):
         page.get_by_role('button', name=button).click()
         dialog = page.locator('.q-dialog .dialog-card')
@@ -306,21 +306,27 @@ def test_phone_hunt_guide_can_be_built_read_and_changed(phone: Any) -> None:
     sign_in(page)
     show(page, 'Threat Hunt')
     build = page.get_by_role('button', name='Build guide', exact=True)
-    download = page.get_by_role('button', name='Download PDF (opens in a new tab)', exact=True)
+    downloads = [
+        page.get_by_role('button', name=name, exact=True) for name in ('Download PDF', 'Download Markdown')
+    ]
     expect(build).to_be_disabled()
-    expect(download).to_be_disabled()
+    for download in downloads:
+        expect(download).to_be_disabled()
     # Quasar's read-only input delegates taps to its field; its own pointer events are disabled.
     page.locator('.q-field').filter(has=page.get_by_label('Threat type', exact=True)).click()
     page.get_by_role('option', name='Ransomware', exact=True).click()
     build.click()
     expect(page.get_by_role('heading', name='Threat hunt guide: Ransomware', exact=True)).to_be_visible()
-    expect(download).to_be_enabled()
+    for download in downloads:
+        expect(download).to_be_enabled()
     assert overflow(page) <= 0
-    for name in ('Build guide', 'Search', 'Download PDF (opens in a new tab)'):
+    for name in ('Build guide', 'Search', 'Download PDF', 'Download Markdown'):
         assert page.get_by_role('button', name=name, exact=True).bounding_box()['height'] >= 40
     page.locator('.q-field').filter(has=page.get_by_label('Start from', exact=True)).click()
     page.get_by_role('option', name='Report or advisory', exact=True).click()
-    expect(download).to_be_disabled()
+    expect(build).to_be_disabled()
+    for download in downloads:
+        expect(download).to_be_disabled()
     expect(page.get_by_role('heading', name='Threat hunt guide: Ransomware', exact=True)).to_have_count(0)
     assert overflow(page) <= 0
 

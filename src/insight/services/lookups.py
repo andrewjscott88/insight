@@ -3,7 +3,7 @@
 Automatic lookups are off until the operator switches a provider on. Then each job-runner tick queues a
 lookup job when a CVE is due: one that a current report labelled **TLP:CLEAR or GREEN** mentions (an
 indicator the analyst has not rejected), with no answer cached from that provider, or an old one (EPSS after
-7 days, NVD after 30). Newest reporting first. CVEs seen only in AMBER or RED reports are never looked up by
+1 day, NVD after 30). Newest reporting first. CVEs seen only in AMBER or RED reports are never looked up by
 themselves: a lookup tells the provider that someone is interested in the CVE. Only the CVE number is sent.
 """
 
@@ -30,7 +30,7 @@ LOOKUP_PROVIDERS: Final = ('epss', 'nvd', 'vulncheck')
 PUBLIC_TLPS: Final = ('CLEAR', 'GREEN')
 #: An answer older than this is looked up again.
 STALE_AFTER: Final[dict[str, timedelta]] = {
-    'epss': timedelta(days=7),
+    'epss': timedelta(days=1),
     'nvd': timedelta(days=30),
     'vulncheck': timedelta(days=7),
 }

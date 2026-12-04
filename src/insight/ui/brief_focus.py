@@ -87,9 +87,7 @@ def build_brief_focus(ws: Workspace, changed: Callable[[tuple[str, str] | None],
             hint.set_text('Enter a name or keyword, or choose Sector / Industry or Threat type to browse.')
             return
         with ws.read() as db:
-            results = services.hunt_guide_choices(
-                db, kind=selected_kind, q=text, max_tlp=ws.app.state.settings.max_tlp
-            )
+            results = services.hunt_guide_choices(db, kind=selected_kind, q=text, max_tlp=ws.reader_limit)
         options: dict[str, str] = {}
         for key, label in FOCUS_KINDS.items():
             for ref, name in results.get(key, [])[: 5 if selected_kind is None else 50]:

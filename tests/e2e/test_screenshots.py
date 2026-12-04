@@ -61,9 +61,9 @@ def test_screenshot_every_section(browser: Any, device_id: str, device: dict[str
         for number, tab in enumerate(INVESTIGATE, start=1):
             show(page, 'Investigate', tab)
             snap(page, f'{prefix}-{investigate}{number}-investigate-{tab.split()[0].lower()}')
-        show(page, 'Triage')
+        show(page, 'Investigate', 'Reports')
         open_document(page, DEMO_TITLE)
         expect(page.locator('.document-reader')).to_be_visible()
-        snap(page, f'{prefix}-{SECTIONS.index("Triage") + 1}1-reader')
+        snap(page, f'{prefix}-{SECTIONS.index("Investigate") + 1}1-reader')
     finally:
         context.close()

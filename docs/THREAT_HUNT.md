@@ -20,17 +20,24 @@ It does not use AI to write the guide.
 | Campaign | `campaign` | The campaign's explicit report and technique links. |
 
 1. Open **Threat Hunt** and choose **Start from**.
-2. Use **Search this list**, then **Search**, to find a name, alias, ID or report. Select a match.
+2. Type a name, alias, ID or report in **Search this list**. Matches appear as you type. Select a match.
 3. Choose **Build guide**. Read why it matters, the proposed steps, logs to gather, source links and gaps.
 4. To keep the plan in Insight, choose **Save as hunt package**. It creates an editable draft with the
    selected focus, guidance and eligible facts. The draft editor opens; the button then becomes **Open
    saved package** for that built guide. Saving does not publish the package or run a hunt.
 5. Choose **Download Markdown** to edit the plan outside Insight, or **Download PDF** to read and share it.
-   Each download opens a new tab and rebuilds the guide from the evidence visible at that time.
+   Both buttons are available for every built guide, including TLP:CLEAR guides in the public view.
+   Files download from this page without opening a new tab. Each click rechecks access and rebuilds the
+   guide from the evidence visible at that time. Sign in to save a hunt package.
 6. Set the scope and dates in your hunt tool. Check that you have the right logs before running any checks.
 
-Choices are limited to 50 per kind. Search is applied before this cap; use a narrower query to reach a
-choice outside the first list. Searches are at most 120 characters. Report searches use the existing title,
+From **Investigate → Threat groups**, open a group's guide and choose **Start a hunt**. Threat Hunt opens
+with that exact group selected, ready for **Build guide**. This works for catalog groups and actors you
+track. It clears the previous guide and does not build, save or run anything. **Create hunt record** in
+the group guide remains the separate action for recording a hunt.
+
+Choices are limited to 50 per kind. Search covers the full catalog before this cap; use a narrower query to
+reach a choice outside the first list. Searches are at most 120 characters. Report searches use the existing title,
 source and body search. An FBI bulletin, for example, must first be added as an authorized report or imported
 through a configured source. This feature adds no FBI feed and does not fetch a bulletin on demand.
 
@@ -49,6 +56,56 @@ Sector plans scan at most 500 recent visible reports, retain up to 100 matches a
 They show up to five cited groups, with recent explicitly linked reports first. Reports may link to other
 groups in the full cited sector profile. Tagged methods from included reports precede catalog methods
 from the groups shown; the existing 12-technique limit applies. Caps and missing evidence are stated.
+
+## Actor playbooks
+
+Actor guides choose up to four concrete Windows hunts. Each has a hypothesis, its exact evidence basis,
+required logs, numbered steps, likely benign matches and follow-up checks. The initial catalog covers
+encoded PowerShell, possible LSASS dump commands, password-filter registry changes, scheduled tasks,
+Run/RunOnce keys, WMI child processes, DLL loads from user/data folders and archive tools. It is a reviewed
+starter set, not complete technique coverage.
+
+Selection considers the actor's whole direct technique list in the pinned ATT&CK catalog, plus exact tags
+on current, visible reports explicitly linked to the actor. Linked-report matches come first, followed by
+a fixed priority; at most one playbook from each behavior family is selected. The plan explains supported
+and unselected methods. It never fills empty slots with unrelated checks. Software or campaign methods,
+parent techniques and reports that only name an actor do not supply missing actor evidence. Catalog history
+does not mean recent actor activity; a current report is its current revision, not proof of a recent attack.
+
+Open the platform panel for the tool you use, then choose **Copy query**. Copy rechecks current access and
+requires the example to remain in the rebuilt guide. Both downloads include all supported formats:
+
+| Example | Where to use it and what it needs |
+| --- | --- |
+| Microsoft Defender KQL | Defender XDR advanced hunting; the named process, registry or image-load table and fields. This is Kusto, not Kibana KQL. |
+| Splunk SPL | Mapped CIM Endpoint process/registry data. The DLL example instead needs raw Sysmon event 7, its named fields and the index/source adapted to your deployment. |
+| Elastic EQL | An EQL-capable Elastic search surface with ECS endpoint events and the named process, registry or library fields. Set its index, dates and result limit. |
+| Security Onion Hunt | The 2.4 SOC Hunt search box using OQL's Lucene base syntax. It needs the matching ECS endpoint logs, correct time range and result controls. A network-only sensor cannot answer these host checks. |
+
+Defender and Splunk examples include a seven-day window and show up to 200 rows or grouped results. Narrow
+dates and systems or adapt the caps for a full review. Elastic and Security Onion use their own time/result
+controls. Check field mappings and that expected benign events appear before interpreting an empty result.
+Examples were checked against official documentation and offline fixtures; they have not run against your
+telemetry. They are leads, not attribution or proof that a technique succeeded.
+
+The Security Onion workflow also explains conditional pivots from Alerts/Hunt to Zeek or Suricata network
+logs, packet capture, CyberChef, Cases and host checks with Elastic Agent/osquery. Use the candidate's host,
+address, process and time to scope follow-ups. Packet capture depends on sensor visibility and retention;
+encrypted traffic may hide content. Live host state does not reconstruct past activity. These are steps
+for the analyst's own tools, not connections or jobs that Insight runs.
+
+Code is kept separate from report text. There are at most sixteen examples, four per playbook, each up to
+2,500 characters, 40 lines and 100 columns. Unsupported/oversized code is omitted whole with a notice,
+never shortened into a different query. Markdown fences and PDF monospaced blocks preserve the syntax.
+Saved package hypotheses keep bounded prose and selected methods, with an explicit notice to use the live
+guide or full Markdown/PDF for query code. The package's 10,000-character text limit does not truncate code.
+
+Primary schema and workflow references: [Defender tables](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables),
+[Splunk CIM Endpoint](https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint),
+[Elastic ECS](https://www.elastic.co/docs/reference/ecs),
+[Security Onion Hunt](https://docs.securityonion.net/en/2.4/hunt.html) and
+[Security Onion analyst workflow](https://docs.securityonion.net/en/2.4/introduction.html).
+Each playbook also links its technique and product sources. [Design decision](adr/0049-actionable-actor-hunts.md).
 
 ## Read the plan as a starting point
 
@@ -96,9 +153,11 @@ Report titles, source names, dates, identifiers and references let the reader op
 Insight. **Public · TLP:CLEAR** means the sharing label allows public disclosure; copyright and source terms
 still apply. A restricted label remains restricted. No stored report is relabelled by this workflow.
 
-Building a preview or requesting a download records `hunt.guide`, with the caller, subject, output format and
-sharing label. These actions create no saved package; their audit entry is the only write. **Save as hunt
-package** is a separate, explicit write: it creates an audited draft using the selected focus and eligible
+For signed-in readers, building a preview or requesting a download records `hunt.guide`, with the caller,
+subject, output format and sharing label. Public previews and file downloads are read-only and create no
+audit event. They use only current TLP:CLEAR evidence and never grant API access. Files are sent directly to
+the current browser, without a server file or reusable download link. These actions create no saved package.
+**Save as hunt package** is a separate, explicit write: it creates an audited draft using the focus and eligible
 evidence, within the caller's and instance's sharing limits. Existing package creation/item audit entries
 record the write; `hunt_package.from_guide` records the starting kind and reference. The draft retains its
 handling label. Review and edit it before using the existing **Publish** action. Neither building nor saving

@@ -251,19 +251,42 @@ def test_only_cves_in_current_clear_or_green_reports_are_due_newest_first(
         assert services.cves_to_look_up(db, 'nvd', at=NOW, limit=1) == ['CVE-2024-2222']
 
 
-def test_cached_answers_are_fresh_for_a_week_at_epss_and_a_month_at_nvd(
-    session_factory: sessionmaker[Session],
+@pytest.mark.parametrize(('provider', 'days'), [('epss', 1), ('nvd', 30), ('vulncheck', 7)])
+def test_cached_answers_expire_after_each_providers_refresh_interval(
+    session_factory: sessionmaker[Session], provider: str, days: int
 ) -> None:
+    """Regression: weekly EPSS refresh left daily digests without a current score for five days."""
     report(session_factory, 'CVE-2024-1111')
-    cache(session_factory, 'CVE-2024-1111', 'epss', {}, NOW - timedelta(days=6))
-    cache(session_factory, 'CVE-2024-1111', 'nvd', {}, NOW - timedelta(days=29))
+    cache(session_factory, 'CVE-2024-1111', provider, {}, NOW)
+    boundary = NOW + timedelta(days=days)
     with session_factory() as db:
-        assert services.cves_to_look_up(db, 'epss', at=NOW, limit=10) == []
-        assert services.cves_to_look_up(db, 'nvd', at=NOW, limit=10) == []
-        later = NOW + timedelta(days=2)
-        assert services.cves_to_look_up(db, 'epss', at=later, limit=10) == ['CVE-2024-1111']
-        assert services.cves_to_look_up(db, 'nvd', at=later, limit=10) == ['CVE-2024-1111']
-        assert services.lookup_backlog(db, at=later) == {'epss': 1, 'nvd': 1, 'vulncheck': 1}
+        for at in (boundary - timedelta(microseconds=1), boundary):
+            assert services.cves_to_look_up(db, provider, at=at, limit=10) == []
+            assert services.lookup_backlog(db, at=at)[provider] == 0
+        after = boundary + timedelta(microseconds=1)
+        assert services.cves_to_look_up(db, provider, at=after, limit=10) == ['CVE-2024-1111']
+        assert services.lookup_backlog(db, at=after)[provider] == 1
+
+
+@pytest.mark.parametrize('has_score', [True, False])
+def test_daily_epss_refresh_queues_scored_and_unscored_cves_only_after_opt_in(
+    session_factory: sessionmaker[Session], has_score: bool
+) -> None:
+    """Regression: a cached EPSS answer, including no score, must be retried daily after opt-in."""
+    cve = 'CVE-2024-1111'
+    report(session_factory, cve)
+    payload = {'data': [{'cve': cve, 'epss': '0.04'}] if has_score else []}
+    for provider in ('epss', 'nvd', 'vulncheck'):
+        cache(session_factory, cve, provider, payload if provider == 'epss' else {}, NOW)
+    due = NOW + timedelta(days=1, seconds=1)
+    with session_factory.begin() as db:
+        assert services.enqueue_due_lookups(db, at=due) == []
+    switch_on(session_factory, 'epss', 'nvd', 'vulncheck')
+    with session_factory.begin() as db:
+        assert services.enqueue_due_lookups(db, at=NOW + timedelta(days=1)) == []
+        assert services.enqueue_due_lookups(db, at=due) == ['epss']
+        assert services.enqueue_due_lookups(db, at=due) == ['epss']
+        assert [(job.kind, job.key) for job in db.scalars(select(Job))] == [(CVE_LOOKUP, 'epss')]
 
 
 def test_switches_start_off_are_audited_and_refuse_unknown_providers(

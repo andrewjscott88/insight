@@ -271,10 +271,12 @@ def scores(cve: str, cached: list[tuple[str, str, str]]) -> CveScores:
 
 
 def percent(probability: float) -> str:
-    """``0.0423`` -> ``4.2%``; tiny values do not round to a misleading 0%."""
+    """``0.0423`` -> ``4.2%``; rounding must not imply zero chance or certainty."""
     value = probability * 100
     if value < 0.1:
         return 'under 0.1%'
+    if 0.995 <= probability < 1:
+        return 'over 99.9%' if probability > 0.999 else f'{value:.1f}%'
     return f'{value:.1f}%' if value < 10 else f'{value:.0f}%'
 
 

@@ -91,7 +91,8 @@ jobs:
   test-postgres:
     name: Tests (Python 3.13, PostgreSQL 16)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # The full suite took 24 minutes; allow setup, cleanup and bounded concurrency checks as well.
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:16
@@ -111,12 +112,24 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install --require-hashes -r requirements-dev.lock && pip install --no-deps -e .
+      - name: Repeat simultaneous publication regression (20 passes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_file='tests/unit/test_digest_publication_atomicity.py'
+          test_name='test_parallel_same_slot_publishers_share_one_snapshot_and_audit'
+          for iteration in $(seq 1 20); do
+            printf 'PostgreSQL publication race pass %s/20\n' "$iteration"
+            pytest "${test_file}::${test_name}" -q --junitxml="junit-postgres-race-${iteration}.xml"
+          done
       - run: pytest -m "not slow" --junitxml=junit-postgres.xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-results-postgres
-          path: junit-postgres.xml
+          path: |
+            junit-postgres.xml
+            junit-postgres-race-*.xml
           retention-days: 90
 
   security:

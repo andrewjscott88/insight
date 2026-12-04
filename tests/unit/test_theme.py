@@ -252,6 +252,19 @@ def test_regression_white_labels_on_the_mint_primary_were_unreadable() -> None:
 
 
 @pytest.mark.parametrize('theme', ['dark', 'light'])
+def test_selected_digest_button_uses_readable_text_over_its_actual_surface(theme: str) -> None:
+    """Regression: the important Quasar override put dark on-accent text on the dark selected surface."""
+    assert re.search(
+        r'\.digest-navigation \.q-btn\.digest-active\s*\{\s*color:var\(--ins-text\) !important;',
+        QUASAR_OVERRIDES,
+    )
+    assert re.search(r'\.digest-navigation \.digest-active\s*\{\s*background:var\(--ins-selected\);', STYLE)
+    palette = PALETTES[theme]
+    assert contrast(palette['text'], palette['selected']) >= TEXT_AAA
+    assert abs(apca(palette['text'], palette['selected'])) >= APCA_MIN
+
+
+@pytest.mark.parametrize('theme', ['dark', 'light'])
 def test_field_borders_and_the_focus_outline_are_visible(theme: str) -> None:
     """Regression: light-theme field borders were 1.78:1, so the search box and fields were hard to see."""
     palette = PALETTES[theme]
@@ -276,18 +289,18 @@ def test_regression_quasars_dark_surface_is_only_remapped_in_the_dark_theme() ->
 def test_theme_head_html_sets_the_first_paint_and_the_text_size() -> None:
     system = theme_head_html('system')
     assert system.count('<meta name="theme-color"') == 2
-    assert 'media="(prefers-color-scheme: light)" content="#f1f5f7"' in system
-    assert 'media="(prefers-color-scheme: dark)" content="#080c10"' in system
+    assert 'media="(prefers-color-scheme: light)" content="#f5f6f9"' in system
+    assert 'media="(prefers-color-scheme: dark)" content="#111318"' in system
     light = theme_head_html('light', 'large')
     assert light.count('<meta name="theme-color"') == 1
-    assert 'content="#f1f5f7"' in light
+    assert 'content="#f5f6f9"' in light
     assert 'prefers-color-scheme' not in light
     assert 'document.documentElement.dataset.text = "large";' in light
 
 
 def test_theme_color_script_replaces_the_address_bar_colour() -> None:
     assert theme_color_script('dark').count("name: 'theme-color'") == 1
-    assert "content: '#080c10'" in theme_color_script('dark')
+    assert "content: '#111318'" in theme_color_script('dark')
     assert theme_color_script('system').count('prefers-color-scheme') == 2
 
 

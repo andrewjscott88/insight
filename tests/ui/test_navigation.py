@@ -25,9 +25,15 @@ def tabs(user: User) -> tuple[ui.tabs, ui.tabs]:
 
 
 def test_the_sections_follow_an_analysts_day() -> None:
-    labels = ['Intel Brief', 'Triage', 'Investigate', 'Threat Hunt', 'Share', 'Settings']
+    labels = ['Intel Brief', 'Investigate', 'Threat Hunt', 'Share', 'Settings']
     assert [label for _, label in SECTIONS] == labels
-    assert [label for _, label in INVESTIGATE] == ['Indicators', 'CVEs', 'ATT&CK techniques', 'Threat groups']
+    assert [label for _, label in INVESTIGATE] == [
+        'Reports',
+        'Threat groups',
+        'Vulnerabilities',
+        'Indicators',
+        'Techniques',
+    ]
 
 
 async def test_the_workspace_opens_on_intel_brief_with_every_section_in_the_menu(user: User) -> None:
@@ -36,7 +42,7 @@ async def test_the_workspace_opens_on_intel_brief_with_every_section_in_the_menu
     for _, label in SECTIONS:
         await user.should_see(label)
     menu, investigate = tabs(user)
-    assert (menu.value, investigate.value) == ('today', 'indicators')
+    assert (menu.value, investigate.value) == ('today', 'reports')
     await user.should_see('Cyber Threat Intelligence Platform')
 
 
@@ -51,8 +57,8 @@ async def test_removed_counters_do_not_hide_the_main_navigation(user: User, ui_e
     investigate.set_value('indicators')
     menu.set_value('investigate')
     assert (menu.value, investigate.value) == ('investigate', 'indicators')
-    menu.set_value('triage')
-    assert menu.value == 'triage'
+    investigate.set_value('reports')
+    assert menu.value == 'investigate'
     with user.scope(marker='document-list'):
         await user.should_see('Gateway advisory')
 

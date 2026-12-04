@@ -38,14 +38,20 @@ def test_restricted_sharing_label_wraps_at_phone_widths(context: Any) -> None:
     for width in (320, 390, 1280):
         page.set_viewport_size({'width': width, 'height': 844})
         page.reload()
+        page.get_by_role('button', name='Explore intelligence', exact=True).click()
         # The aggregate must retain the strictest label, including reports from other browser tests.
         expect(page.locator('.intel-brief .tlp-badge')).to_have_text('Named recipients only · TLP:RED')
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         expect(page.get_by_text('Received in the last 24 hours', exact=True)).to_have_count(0)
         expect(page.locator('.brief-context')).to_have_count(0)
         expect(page.get_by_text('About this brief', exact=True)).to_have_count(0)
-        summary = page.locator('.summary-box').bounding_box()
-        available = page.locator('.brief-overview').bounding_box()
+        # The label text exists in the hidden explorer before its socket update makes it visible.
+        overview = page.locator('.brief-overview')
+        summary_card = overview.locator('.summary-box')
+        expect(overview).to_be_visible()
+        expect(summary_card).to_be_visible()
+        summary = summary_card.bounding_box()
+        available = overview.bounding_box()
         assert summary is not None
         assert available is not None
         assert abs(summary['width'] - available['width']) <= 1
@@ -90,6 +96,7 @@ def test_summary_links_to_its_source_report_on_phone_and_desktop(context: Any) -
     evidence = recurring['evidence'][0]
     page.set_viewport_size({'width': 390, 'height': 844})
     page.reload()
+    page.get_by_role('button', name='Explore intelligence', exact=True).click()
     expect(page.get_by_role('heading', name='Executive summary', exact=True)).to_be_visible()
     expect(page.get_by_role('heading', name='A recurring topic in the reports', exact=True)).to_be_visible()
     expect(page.get_by_role('heading', name='Exploited now', exact=True)).to_be_visible()
@@ -105,6 +112,7 @@ def test_summary_links_to_its_source_report_on_phone_and_desktop(context: Any) -
     expect(reader).to_be_in_viewport()
     page.set_viewport_size({'width': 1280, 'height': 900})
     page.reload()
+    page.get_by_role('button', name='Explore intelligence', exact=True).click()
     card.get_by_role('button', name=f'View evidence: {evidence["text"]}', exact=True).click()
     expect(reader).to_be_visible()
     expect(reader).to_be_in_viewport()

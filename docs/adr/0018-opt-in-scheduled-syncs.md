@@ -15,7 +15,7 @@ Two constraints shape the answer:
 - **No surprise traffic.** An instance that someone upgrades must not start contacting publishers on its own.
 
 ## Decision
-1. **Schedules are off by default and opt-in per source.** The operator chooses *Off*, *Every hour*, *Every 6
+1. **Schedules are off by default and opt-in per source.** The operator chooses *Off*, *Every hour*, *Every two hours*, *Every 6
    hours* or *Every day* in the Sources tab, with `insight schedule` on the host, or with `PUT
    /api/schedules/{key}` from a browser session. API keys may read schedules but never change them: how often
    Insight goes online by itself is the operator's decision, not a script's. Changes are audited

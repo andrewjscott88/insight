@@ -64,6 +64,63 @@ body.body--dark, body.body--light { background:var(--ins-bg);color:var(--ins-tex
 .brief-evidence { color:var(--ins-link); }
 .brief-evidence .q-btn__content { min-width:0;max-width:100%; }
 .brief-evidence .block { min-width:0;max-width:100%; }
+.digest-navigation { border-top:1px solid var(--ins-line);border-bottom:1px solid var(--ins-line);
+  padding:0.75rem 0; }
+.digest-navigation .digest-active { background:var(--ins-selected);color:var(--ins-text);
+  box-shadow:inset 0 -2px 0 var(--ins-accent); }
+.digest-edition { padding:1.25rem 0; }
+.digest-window { margin:0.5rem 0 0.25rem; }
+.digest-lead { padding:1.75rem 0 1.5rem; }
+.digest-headline { font-family:Georgia,"Times New Roman",serif;font-size:clamp(2rem,3.4vw,3.25rem);
+  font-weight:500;line-height:1.18;max-width:28ch; }
+.digest-summary { font-size:1.125rem;line-height:1.7;max-width:76ch; }
+.digest-status-strip { display:grid;grid-template-columns:1.2fr 1fr 1fr;
+  border-block:1px solid var(--ins-line);padding:1rem 0;margin:0.25rem 0 1rem;gap:1.25rem; }
+.digest-status-cell { min-width:0;line-height:1.5;overflow-wrap:anywhere; }
+.digest-status-cell + .digest-status-cell { border-left:1px solid var(--ins-line);padding-left:1.25rem; }
+.digest-small-heading { font-size:1rem;font-weight:600;color:var(--ins-text); }
+.digest-section-heading { margin-top:1.5rem !important;margin-bottom:0.75rem !important; }
+.digest-at-a-glance { padding-bottom:0.5rem;font-variant-numeric:tabular-nums; }
+.digest-topic { color:var(--ins-accent); }
+.digest-priority { border-top:1px solid var(--ins-line);padding:1.75rem 0; }
+.digest-priority-title { font-family:Georgia,"Times New Roman",serif;font-size:1.5rem;line-height:1.35;
+  font-weight:600; }
+.digest-priority-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem; }
+.digest-weekly-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem; }
+.digest-weekly-actions h4 { font-size:1rem;font-weight:600;line-height:1.5;margin:0; }
+.digest-priority-grid h4 { font-size:1rem;font-weight:600;line-height:1.5;margin:0; }
+.digest-next-step { border-left:2px solid var(--ins-line);padding-left:1rem; }
+.digest-timing { color:var(--ins-muted);font-size:1rem;font-weight:600; }
+.digest-priority-evidence { border-left:2px solid var(--ins-line);padding-left:1rem; }
+.digest-reference .q-btn { padding-left:0;padding-right:0; }
+.digest-reference-date { padding:0 0 0.375rem; }
+.digest-themes { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));
+  gap:1.5rem;margin:1.25rem 0; }
+.digest-theme { padding:1rem 0;border-top:1px solid var(--ins-line); }
+.digest-theme-count { font-variant-numeric:tabular-nums; }
+.digest-theme-bars { display:flex;flex-direction:column;gap:0.375rem; }
+.digest-bar-current { height:0.625rem;background:var(--ins-accent); }
+.digest-bar-previous { height:0.375rem;background:var(--ins-muted); }
+.digest-coverage { border-top:1px solid var(--ins-line);margin-top:1rem;padding-top:1rem; }
+.digest-source-entry { border-top:1px solid var(--ins-line);padding:1rem 0; }
+.digest-evidence .q-expansion-item__content { padding:0.5rem 0.75rem; }
+.digest-calendars { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));
+  gap:1.5rem; }
+.digest-calendar { border-top:1px solid var(--ins-line);padding-top:1rem; }
+.digest-publish { border-top:1px solid var(--ins-line);padding-top:1rem; }
+@media(max-width:599.98px) {
+  .digest-headline { font-size:2rem; }
+  .digest-summary { font-size:1rem; }
+  .digest-lead { padding:1.25rem 0; }
+}
+@media(max-width:1099px) {
+  .digest-priority-grid,.digest-weekly-actions { grid-template-columns:minmax(0,1fr);gap:1rem; }
+}
+@media(max-width:699px) {
+  .digest-status-strip { grid-template-columns:minmax(0,1fr);gap:1rem; }
+  .digest-status-cell + .digest-status-cell { border-left:0;border-top:1px solid var(--ins-line);
+    padding-left:0;padding-top:1rem; }
+}
 /* The side menu (sections of the analyst's day) beside the content; on narrow screens it wraps above it. */
 .app-shell { display:flex;flex-wrap:wrap;min-height:100vh;width:100%; }
 .side-nav { flex:0 0 15rem;display:flex;flex-direction:column;gap:1.5rem;padding:28px 12px;
@@ -184,7 +241,8 @@ html[data-text="large"] .source-body { line-height:1.9; }
 #: Overrides of Quasar ``!important`` rules. Important declarations in earlier cascade layers win, so these
 #: live in NiceGUI's first layer.
 QUASAR_OVERRIDES: Final = """@layer theme {
-  /* Filled primary buttons: Quasar paints their label .text-white (1.6:1 on the dark theme's mint). */
+  .digest-navigation .q-btn.digest-active { color:var(--ins-text) !important; }
+  /* Filled primary buttons: Quasar's white labels lack contrast on the dark theme's pale accent. */
   .q-btn.bg-primary.text-white { color:var(--ins-on-accent) !important; }
   /* Keyboard focus: a 3 px outline in a 7:1 colour, instead of Quasar's faint tint (WCAG 2.4.13). */
   .q-btn:focus-visible, .q-tab:focus-visible, .q-item:focus-visible, .q-checkbox:focus-visible,
