@@ -44,6 +44,8 @@ calendars off by default. **Explore intelligence** keeps the seven- and 30-day f
 no external digest delivery, changes no API contract and closes no additional milestone, including 0.1.
 The [current story policy](adr/0051-technical-digest-stories.md) combines technical feed findings and
 advisories in up to five complete cards, with evidence and local checks before source statistics.
+The [weekly synthesis](adr/0052-weekly-landscape-synthesis.md) adds a separate seven-day overview with up to
+three evidence-linked topics. It changes no schema or schedule and closes no additional milestone.
 
 ## 1. Current state versus premium TIPs
 

@@ -4,6 +4,9 @@
 
 ### Added
 
+- Weekly digests now synthesize the full seven-day technical reporting into up to three evidence-linked
+  themes, with practical checks and clear limits on week-to-week comparisons. Daily digests keep their
+  specific 24-hour lead. Weekly report details expand beneath the synthesis; old editions remain unchanged.
 - Landing briefs now bring eligible technical feed findings into up to five complete, cited story cards.
   Each adds a topic, supported finding, general implications and a concrete local check. Narrow summary
   checks admit more substantive research while rejecting uncertain or negated claims. Stories precede
@@ -62,9 +65,10 @@
 - Digest source health separates feeds that are not configured from failed checks. Missing credentials do
   not count as a failed source or reduce the configured-source success rate; the detail view still shows
   which feeds need configuration.
-- Digests use **Threat updates** for concrete technical findings from recognized intelligence feeds.
+- Digests use concrete technical findings from recognized intelligence feeds.
   Article-level checks exclude journalism, opinion, commentary, newsletters, podcasts and ambiguous items
-  from priorities, themes and updates. Updates do not repeat priority reports; empty sections stay hidden.
+  from priorities, themes and updates. New editions use complete story cards; earlier **Threat updates**
+  sections remain readable in saved editions.
   Earlier saved **News context** remains historical content. Source-role labels, publisher
   shares and conservative origin groups expose concentration and repeated coverage without claiming
   independent confirmation. Older saved editions retain their original content and show a historical notice.
@@ -87,8 +91,8 @@
 - Automatic FIRST EPSS lookups refresh daily once enabled, instead of waiting seven days. Digests still
   check the returned score date and fetch time; old or missing scores remain labelled. NVD and VulnCheck
   refresh intervals stay unchanged.
-- Public-view visitors can build and read Threat Hunt guides from TLP:CLEAR intelligence. Guide previews
-  do not save packages or audit events; downloads and the API still require sign-in. The completion message
+- Public-view visitors can build, read and download PDF or Markdown Threat Hunt guides from TLP:CLEAR
+  intelligence. Public guide reads and downloads save no packages or audit events; the API requires sign-in. The completion message
   offers only the actions available to a visitor.
 
 ## 1.1.0 - 2026-11-27

@@ -11,6 +11,7 @@ from .digest_eligibility import article_eligibility
 from .digest_facts import DigestData, _context_documents, _documents, _evidence, _known_date, _vulnerabilities
 from .digest_provenance import evidence_groups, source_profile
 from .digest_types import Cadence, Digest, DigestSourceCoverage, DigestTheme, Trend
+from .digest_weekly import weekly_synthesis
 from .schemas import most_restrictive
 from .services.brief import BriefDocument
 from .themes import THEMES
@@ -155,9 +156,9 @@ def _coverage(
             'The reading limit was reached. Counts and comparisons are partial; '
             'no rising or falling claim is made and the since-last count is unavailable.'
         )
-    elif not periods:
+    elif cadence == 'daily' and not periods:
         notes.append('There is not enough earlier reporting to compare this window with a baseline.')
-    elif periods < 4:
+    elif cadence == 'daily' and periods < 4:
         notes.append(f'The baseline covers only {periods:.1f} earlier windows, so the comparison is rough.')
     if end - start != timedelta(days=1 if cadence == 'daily' else 7):
         notes.append(
@@ -237,7 +238,7 @@ def compose(
         vulnerabilities = _vulnerabilities(data, watch_primary, watch_start, end)
     stories = _stories(
         story_docs,
-        story_themes,
+        story_themes if cadence == 'daily' else (),
         vulnerabilities,
         cadence,
         watch_start if continuing else start,
@@ -248,6 +249,9 @@ def compose(
     headline, summary, question = _overview(
         stories, cadence, len(current), len({_source(d) for d in current.values()})
     )
+    synthesis = None
+    if cadence == 'weekly':
+        synthesis, headline, summary, question = weekly_synthesis(data, start=start, end=end, periods=periods)
     previous = _time(data.previous_cutoff or '')
     since_docs = (
         {
@@ -277,7 +281,10 @@ def compose(
             'Shared publishers and repeated coverage do not establish independent confirmation.',
             'Distinct report topics and publishers supply detail; a quiet window uses dated '
             'continuing watch. Collection health and missing scores never become the threat headline.',
-            'Theme comparisons use up to four earlier windows of equal duration; extra watch or since-last '
+            'Weekly synthesis compares the prior seven days only when saved history, source checks, '
+            'publisher coverage and origin breadth support it; otherwise no direction is claimed.'
+            if cadence == 'weekly'
+            else 'Theme comparisons use up to four earlier windows; extra watch or since-last '
             'history and ineligible articles are kept out of that baseline.',
             'Up to five stories share technical findings without repeating report evidence. Journalism, '
             'opinion and commentary are excluded. Publisher assessments remain assessments; only saved '
@@ -286,8 +293,9 @@ def compose(
         stories=stories,
         source_mix=_source_mix(current),
         primary_report_count=len(primary),
-        evidence_policy='technical-stories-v1',
-        themes=themes,
+        evidence_policy='weekly-synthesis-v1' if cadence == 'weekly' else 'technical-stories-v1',
+        weekly_synthesis=synthesis,
+        themes=themes if cadence == 'daily' else (),
         vulnerabilities=vulnerabilities,
         coverage=_coverage(data, current, start, end, as_of, periods, cadence, len(catchup)),
         report_count=len(current),

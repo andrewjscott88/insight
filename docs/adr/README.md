@@ -56,3 +56,4 @@ superseded ones are marked, never deleted.
 | [0049](0049-actionable-actor-hunts.md) | Evidence-backed actor playbooks and four-platform query examples | Accepted |
 | [0050](0050-unified-investigate-workspace.md) | One Investigate workspace for report review and evidence exploration | Accepted |
 | [0051](0051-technical-digest-stories.md) | Complete technical findings and local checks in digest stories | Accepted |
+| [0052](0052-weekly-landscape-synthesis.md) | Separate synthesis of the full week's technical reporting | Accepted |

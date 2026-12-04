@@ -61,6 +61,10 @@ The narrower first release trades the research report's React, RabbitMQ/Celery, 
   stories. `digest_reporting.py` maps affirmative saved-summary clauses to reviewed behavior labels,
   general implications and local checks. New snapshots use up to five distinct full story cards under
   `technical-stories-v1` ([ADR 0051](adr/0051-technical-digest-stories.md)).
+  `digest_weekly.py` separately synthesizes the full eligible weekly set into up to three topics under
+  `weekly-synthesis-v1`, with deduplicated evidence, origin breadth and guarded comparisons
+  ([ADR 0052](adr/0052-weekly-landscape-synthesis.md)). Its optional typed snapshot field defaults to absent
+  for old editions. `ui/digest_weekly.py` presents that synthesis above expandable detail stories.
   Source mix still counts all current reports with TLP contributor checks; older news-context
   snapshots remain immutable. `ui/digest_sources.py` renders that source evidence.
 - `apikeys.py`: API key format, generation and hashing (pure functions). `totp.py`: RFC 6238 codes for the sign-in second factor (pure, standard library only). `ratelimit.py`: in-process per-caller token buckets and the API's policies ([ADR 0012](adr/0012-single-api-key-and-rate-limits.md)).

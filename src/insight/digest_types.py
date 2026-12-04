@@ -100,6 +100,46 @@ class DigestSourceCoverage(_View):
     share: float = Field(ge=0, le=1, allow_inf_nan=False)
 
 
+class DigestWeeklyTopic(_View):
+    key: str = Field(max_length=80)
+    name: str = Field(max_length=120)
+    reports: int = Field(ge=1)
+    publisher_families: int = Field(ge=1)
+    evidence_groups: int = Field(ge=1)
+    pattern: Literal['recurring', 'isolated']
+    change: Literal['more-reporting', 'less-reporting', 'not-established'] = 'not-established'
+    previous_reports: int | None = Field(default=None, ge=0)
+    body: str = Field(max_length=1_000)
+    why_matters: str = Field(max_length=800)
+    what_to_check: str = Field(max_length=600)
+    evidence: tuple[DigestEvidence, ...] = Field(min_length=1, max_length=5)
+
+    @model_validator(mode='after')
+    def _breadth(self) -> Self:
+        if self.publisher_families > self.reports:
+            raise ValueError('Weekly publishers cannot exceed distinct reports')
+        if self.evidence_groups > min(self.reports, self.publisher_families):
+            raise ValueError('Weekly origin breadth cannot exceed reports or publisher families')
+        if (self.pattern == 'recurring') != (self.evidence_groups >= 2):
+            raise ValueError('Recurring weekly reporting needs at least two grouped origins')
+        if self.change != 'not-established' and (self.previous_reports is None or self.evidence_groups < 2):
+            raise ValueError('Weekly comparisons need a baseline and more than one current origin')
+        if self.previous_reports is not None and (
+            (self.change == 'more-reporting' and self.reports <= self.previous_reports)
+            or (self.change == 'less-reporting' and self.reports >= self.previous_reports)
+        ):
+            raise ValueError('Weekly comparison direction must agree with report counts')
+        if len({item.document_id for item in self.evidence}) != len(self.evidence):
+            raise ValueError('Weekly topic evidence references must be distinct')
+        return self
+
+
+class DigestWeeklySynthesis(_View):
+    topics: tuple[DigestWeeklyTopic, ...] = Field(default=(), max_length=3)
+    basis: str = Field(max_length=1_000)
+    comparison_note: str = Field(max_length=800)
+
+
 class Digest(_View):
     format: Literal['insight-digest-1'] = 'insight-digest-1'
     cadence: Cadence
@@ -133,6 +173,7 @@ class Digest(_View):
     source_mix: tuple[DigestSourceCoverage, ...] = Field(default=(), max_length=100)
     primary_report_count: int = Field(default=0, ge=0)
     evidence_policy: str = Field(default='', max_length=80)
+    weekly_synthesis: DigestWeeklySynthesis | None = None
 
     @model_validator(mode='after')
     def _consistent(self) -> Self:
@@ -158,6 +199,17 @@ class Digest(_View):
         ]
         references += [item for theme in self.themes for item in theme.evidence]
         references += [item for kev in self.vulnerabilities.kev_items for item in kev.evidence]
+        if self.weekly_synthesis is not None:
+            if self.cadence != 'weekly':
+                raise ValueError('Weekly synthesis cannot appear in a daily digest')
+            topics = self.weekly_synthesis.topics
+            if len({topic.key for topic in topics}) != len(topics):
+                raise ValueError('Weekly synthesis topics must be distinct')
+            if sum(topic.reports for topic in topics) > self.primary_report_count:
+                raise ValueError('Weekly topic counts cannot exceed eligible reporting')
+            references += [item for topic in topics for item in topic.evidence]
+            if any(item.source_kind == 'News context' for topic in topics for item in topic.evidence):
+                raise ValueError('News context cannot establish a weekly topic')
         if any(item.document_id not in ids for item in references):
             raise ValueError('Digest evidence must be included among its contributing reports')
         if len({story.key for story in self.stories}) != len(self.stories):
@@ -168,7 +220,12 @@ class Digest(_View):
             raise ValueError('Digest threat updates must be distinct')
         if self.primary_report_count > self.report_count:
             raise ValueError('Priority report count cannot exceed all current reports')
-        if self.evidence_policy in ('source-aware-v1', 'threat-updates-v1', 'technical-stories-v1'):
+        if self.evidence_policy in (
+            'source-aware-v1',
+            'threat-updates-v1',
+            'technical-stories-v1',
+            'weekly-synthesis-v1',
+        ):
             mix_keys = [(item.publisher_family, item.source_kind) for item in self.source_mix]
             if len(set(mix_keys)) != len(mix_keys):
                 raise ValueError('Digest source coverage entries must be distinct')
@@ -189,7 +246,7 @@ class Digest(_View):
             priority += [item for kev in self.vulnerabilities.kev_items for item in kev.evidence]
             if any(item.source_kind == 'News context' for item in priority):
                 raise ValueError('News context cannot establish a priority, theme or exploitation claim')
-        if self.evidence_policy in ('threat-updates-v1', 'technical-stories-v1'):
+        if self.evidence_policy in ('threat-updates-v1', 'technical-stories-v1', 'weekly-synthesis-v1'):
             if self.context_stories:
                 raise ValueError('Threat-update editions cannot contain journalism context stories')
             stories = (*self.stories, *self.threat_updates)
@@ -206,7 +263,7 @@ class Digest(_View):
                 if evidence_ids & (priority_ids | update_ids) or len(evidence_ids) != len(update.evidence):
                     raise ValueError('Threat updates cannot repeat priority or update evidence')
                 update_ids.update(evidence_ids)
-        if self.evidence_policy == 'technical-stories-v1':
+        if self.evidence_policy in ('technical-stories-v1', 'weekly-synthesis-v1'):
             if self.threat_updates:
                 raise ValueError('Technical-story editions keep findings in one story list')
             used: set[str] = set()
@@ -217,4 +274,6 @@ class Digest(_View):
                 if not story.topic or not story.evidence_basis:
                     raise ValueError('Technical stories require a topic and evidence basis')
                 used.update(refs)
+        if self.evidence_policy == 'weekly-synthesis-v1' and self.weekly_synthesis is None:
+            raise ValueError('Weekly synthesis policy requires its saved synthesis')
         return self

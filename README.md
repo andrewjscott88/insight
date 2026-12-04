@@ -40,6 +40,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   roles and publisher shares make coverage visible, while shared origins are grouped without claiming
   independent confirmation.
   Reading never fetches sources or writes an edition.
+  The weekly edition has its own seven-day synthesis: up to three themes with evidence and practical
+  checks, followed by expandable report details. It describes recurring reporting and supported changes;
+  it does not reuse the daily headline or claim trends from incomplete coverage.
   [Digest behavior](docs/EXECUTIVE_BRIEF.md) ·
   [Design](docs/adr/0047-published-digests.md)
 

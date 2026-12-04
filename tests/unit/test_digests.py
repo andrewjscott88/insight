@@ -81,9 +81,15 @@ def _add(db: Session, title: str, age: float, *, tlp: str = 'CLEAR', body: str =
 def test_daily_and_weekly_priorities_follow_their_distinct_evidence() -> None:
     data = replace(
         _data(
-            replace(_doc('today', 0.2), source_key='talos'),
             replace(
-                _doc('week', 2), source_key='eset', source_url='https://www.welivesecurity.com/research/week'
+                _doc('today', 0.2),
+                source_key='talos',
+            ),
+            replace(
+                _doc('week', 2),
+                source_key='eset',
+                source_url='https://www.welivesecurity.com/research/week',
+                summary='Researchers observed ransomware deployed against test systems.',
             ),
             _doc('baseline', 8),
         ),
@@ -106,8 +112,10 @@ def test_daily_and_weekly_priorities_follow_their_distinct_evidence() -> None:
     assert CVE in daily.summary[0]
     assert 'ransomware' in weekly.summary[0]
     assert {story.key for story in daily.stories} == {'known-exploitation'}
-    assert weekly.stories[0].key == 'theme:ransomware'
-    assert 'prior window' in weekly.stories[0].body
+    assert weekly.stories[0].key == 'report:week'
+    assert weekly.themes == ()
+    assert weekly.weekly_synthesis is not None
+    assert all('prior window' not in story.body for story in weekly.stories)
     assert 'prior window' not in daily.stories[0].body
     assert weekly.vulnerabilities.ransomware == 1
     assert weekly.vulnerabilities.epss_items[0].probability == 0.31
@@ -412,6 +420,17 @@ def test_landscape_evidence_drives_the_lead_even_with_incidental_ransomware_kev(
         for i, source in enumerate(sources)
     ]
     other = next(key for key in ('credentials', 'phishing', 'supply-chain') if key != dominant)
+    findings = {
+        'credentials': 'Researchers observed credential theft by attackers.',
+        'phishing': 'Researchers observed phishing that delivered malware.',
+        'supply-chain': 'Researchers found malicious packages used by attackers.',
+        'ransomware': 'Researchers observed ransomware deployed against test systems.',
+        'data-theft': 'Researchers observed attackers who exfiltrated data.',
+    }
+    docs = [
+        replace(doc, summary=findings[dominant if i < 6 else other if i < 10 else 'data-theft'])
+        for i, doc in enumerate(docs)
+    ]
     themes = {
         dominant: {d.id for d in docs[:6]},
         other: {d.id for d in docs[6:10]},
@@ -432,20 +451,29 @@ def test_landscape_evidence_drives_the_lead_even_with_incidental_ransomware_kev(
         },
     )
     result = compose(data, cadence='weekly', start=NOW - timedelta(days=7), end=NOW, as_of=NOW)
-    assert result.themes[0].key == dominant
-    assert result.stories[0].key == 'theme:' + dominant
-    assert result.themes[0].name.lower() in result.headline.lower()
-    assert result.themes[0].name.lower() in result.summary[0]
+    daily = compose(data, cadence='daily', start=NOW - timedelta(days=1), end=NOW, as_of=NOW)
+    assert daily.themes[0].key == dominant
+    assert daily.stories[0].key == 'theme:' + dominant
+    assert result.themes == ()
+    topic_name = {
+        'credentials': 'passwords and sessions',
+        'phishing': 'mail and social lures',
+        'supply-chain': 'software supply chain',
+        'ransomware': 'ransomware',
+    }[dominant]
+    assert topic_name in result.headline.lower()
+    assert topic_name in result.summary[0]
     assert len(result.stories) == 5
-    assert sum(story.key.startswith('theme:') for story in result.stories) == 1
+    assert all(not story.key.startswith('theme:') for story in result.stories)
     assert any(story.key.startswith('report:') for story in result.stories)
     assert result.vulnerabilities.ransomware == 1
     assert result.vulnerabilities.epss_items[0].probability == 0.001
     assert result.stories[0].selection_basis
-    assert result.themes[0].report_share == result.themes[0].reports / len(docs)
+    assert daily.themes[0].report_share == daily.themes[0].reports / len(docs)
 
 
-def test_supported_change_leads_a_larger_but_steady_theme() -> None:
+def test_weekly_does_not_leak_legacy_theme_directions_into_its_detail_cards() -> None:
+    """Regression: old four-window comparisons cannot contradict the guarded weekly synthesis."""
     docs = [_doc(str(i), 0.1) for i in range(12)] + [_doc('before' + str(i), 8) for i in range(8)]
     publishers = ('talos', 'eset', 'securelist')
     docs = [
@@ -463,13 +491,14 @@ def test_supported_change_leads_a_larger_but_steady_theme() -> None:
         },
     )
     result = compose(data, cadence='weekly', start=NOW - timedelta(days=7), end=NOW, as_of=NOW)
-    assert result.stories[0].key == 'theme:supply-chain'
-    assert result.stories[1].key.startswith('report:')
-    assert sum(story.key.startswith('theme:') for story in result.stories) == 1
-    assert 'at least two conservatively grouped origins' in result.stories[0].selection_basis
+    assert result.themes == ()
+    assert all(story.key.startswith('report:') for story in result.stories)
+    assert result.weekly_synthesis is not None
+    assert all(topic.change == 'not-established' for topic in result.weekly_synthesis.topics)
+    assert all('prior window' not in story.body for story in result.stories)
     assert result.vulnerabilities.known_exploited == 0
     assert result.vulnerabilities.epss_items == ()
-    assert 'supply' in result.stories[0].body
+    assert all('four earlier' not in text for text in result.selection_basis)
 
 
 def test_no_theme_can_fall_back_to_specific_known_exploitation_evidence() -> None:
@@ -515,7 +544,7 @@ def test_current_estimates_remain_supporting_context_without_displacing_reportin
         end=NOW,
         as_of=NOW,
     )
-    assert 'malware analysis' in result.summary[0]
+    assert ('malware analysis' if cadence == 'daily' else 'malware tradecraft') in result.summary[0]
     score = result.vulnerabilities.epss_items[0]
     assert score.probability == 0.04
     assert score.cve == cves[1]

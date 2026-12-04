@@ -45,7 +45,7 @@ busy publisher's influence visible. The saved feed metadata cannot reconstruct a
 independence is explicitly unverified. Existing editions remain unchanged and show when they predate
 these source checks. Earlier editions keep their original News context under a historical notice;
 Earlier technical editions keep their separate **Threat updates** section. New editions use
-`technical-stories-v1`, with distinct report evidence in complete story cards. Excluded reports remain
+`technical-stories-v1` for daily stories and `weekly-synthesis-v1` for the weekly landscape. Excluded reports remain
 searchable in the collection.
 
 Story details come from reviewed rules applied to affirmative saved-summary clauses and explicit stored
@@ -55,6 +55,24 @@ exposure. This is fixed wording, not model-generated prose, and it does not copy
 the public brief. Each card links to its saved report and explains its evidence basis. Distinct origins
 and topics guide the remaining selection after the lead; a lone broad theme does not replace its report's
 specific findings. Stories come before the expandable source mix, collection health and detailed limits.
+
+### How the weekly digest differs
+
+The daily digest asks what deserves attention in the last 24 hours. The weekly digest asks what picture
+emerged across seven days. It synthesizes the full set of eligible technical reports into up to three
+topics, rather than inheriting its first article's title and summary. Each topic gives its evidence breadth,
+why it matters and a practical check. Full selected-report cards expand under **Selected reports in detail**.
+
+Recurring reporting needs at least two conservatively grouped origins. A lone origin remains useful but
+is labelled **Limited reporting**. Counts remove matching report copies, and each report has one main
+topic in the synthesis. These counts describe collected reporting, not attacks or independent confirmation. Missing
+publisher dates stay visible. Known exploitation and EPSS forecasts keep their separate meaning.
+
+A weekly comparison needs a complete prior window and comparable publisher coverage. Partial history,
+changed coverage, failed checks or weak origin breadth prevent a directional claim. The weekly digest
+can therefore explain the week's themes without claiming that attacks increased or decreased. Sparse
+weeks retain honest evidence limits. Old weekly editions keep their saved presentation; they do not gain
+a synthesis when read. [ADR 0052](adr/0052-weekly-landscape-synthesis.md) records the rules and compatibility.
 
 ## Exploitation facts and forecasts
 

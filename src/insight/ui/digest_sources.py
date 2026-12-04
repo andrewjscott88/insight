@@ -66,7 +66,12 @@ def _mix_row(source: DigestSourceCoverage) -> None:
 def render_source_summary(digest: Digest) -> None:
     with ui.column().classes('digest-coverage w-full gap-2').mark('digest-source-summary'):
         heading('Sources behind this edition', 3)
-        if digest.evidence_policy not in ('source-aware-v1', 'threat-updates-v1', 'technical-stories-v1'):
+        if digest.evidence_policy not in (
+            'source-aware-v1',
+            'threat-updates-v1',
+            'technical-stories-v1',
+            'weekly-synthesis-v1',
+        ):
             ui.label('Saved before source checks were added.').classes('muted').mark('digest-legacy-sources')
             ui.label('Source types and publisher groups were not recorded in this edition.').classes('muted')
             return
@@ -74,10 +79,10 @@ def render_source_summary(digest: Digest) -> None:
             f'{count_of(digest.primary_report_count, "report")} eligible for priorities '
             f'out of {count_of(digest.report_count, "current report")}.'
         ).mark('digest-priority-report-count')
-        if digest.evidence_policy in ('threat-updates-v1', 'technical-stories-v1'):
+        if digest.evidence_policy in ('threat-updates-v1', 'technical-stories-v1', 'weekly-synthesis-v1'):
             ui.label(
                 'We use reports with clear technical findings. They shape the selected stories and themes.'
-                if digest.evidence_policy == 'technical-stories-v1'
+                if digest.evidence_policy in ('technical-stories-v1', 'weekly-synthesis-v1')
                 else 'We use reports with clear technical findings. '
                 'They shape priorities, themes and threat updates.'
             ).classes('muted')

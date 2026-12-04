@@ -22,6 +22,8 @@ checks. Daily and weekly calendars are opt-in, use the existing job runner and s
 **Explore intelligence** keeps the seven- and 30-day overview and focused subject briefs.
 Technical feed findings share the main story list, with up to five distinct, cited cards and local checks.
 The [story policy](docs/adr/0051-technical-digest-stories.md) keeps journalism excluded and preserves old editions.
+The [weekly synthesis](docs/adr/0052-weekly-landscape-synthesis.md) uses the full eligible seven-day set,
+with up to three evidence-linked themes and comparison limits, while daily leads remain specific.
 [Behavior and limits](docs/EXECUTIVE_BRIEF.md) · [ADR 0047](docs/adr/0047-published-digests.md).
 
 This is a workspace enhancement with migration `0034`, not an additional TIP milestone or deployment

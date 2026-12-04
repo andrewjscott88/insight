@@ -86,6 +86,8 @@ body.body--dark, body.body--light { background:var(--ins-bg);color:var(--ins-tex
 .digest-priority-title { font-family:Georgia,"Times New Roman",serif;font-size:1.5rem;line-height:1.35;
   font-weight:600; }
 .digest-priority-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem; }
+.digest-weekly-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem; }
+.digest-weekly-actions h4 { font-size:1rem;font-weight:600;line-height:1.5;margin:0; }
 .digest-priority-grid h4 { font-size:1rem;font-weight:600;line-height:1.5;margin:0; }
 .digest-next-step { border-left:2px solid var(--ins-line);padding-left:1rem; }
 .digest-timing { color:var(--ins-muted);font-size:1rem;font-weight:600; }
@@ -112,7 +114,7 @@ body.body--dark, body.body--light { background:var(--ins-bg);color:var(--ins-tex
   .digest-lead { padding:1.25rem 0; }
 }
 @media(max-width:1099px) {
-  .digest-priority-grid { grid-template-columns:minmax(0,1fr);gap:1rem; }
+  .digest-priority-grid,.digest-weekly-actions { grid-template-columns:minmax(0,1fr);gap:1rem; }
 }
 @media(max-width:699px) {
   .digest-status-strip { grid-template-columns:minmax(0,1fr);gap:1rem; }

@@ -16,6 +16,7 @@ from .digest_sources import (
     render_source_summary,
     render_threat_updates,
 )
+from .digest_weekly import render_weekly_synthesis
 from .theme import tlp_badge
 from .typography import heading
 from .workspace import Workspace
@@ -170,12 +171,16 @@ def render_digest(ws: Workspace, digest: Digest, *, timezone: str, published_at:
             heading(digest.headline, 2, 'digest-headline').mark('digest-headline')
             for line in digest.summary[:2]:
                 ui.label(line).classes('digest-summary prose').mark('digest-summary')
-        technical = digest.evidence_policy == 'technical-stories-v1'
+        technical = digest.evidence_policy in ('technical-stories-v1', 'weekly-synthesis-v1')
         if technical:
             ui.label(
                 f'{count_of(digest.report_count, "report")} from '
                 f'{count_of(digest.source_count, "source")} in this window · '
-                f'{count_of(len(digest.stories), "story", "stories")} selected'
+                + (
+                    f'{count_of(len(digest.weekly_synthesis.topics), "weekly theme")}'
+                    if digest.weekly_synthesis is not None
+                    else f'{count_of(len(digest.stories), "story", "stories")} selected'
+                )
             ).classes('muted digest-at-a-glance').mark('digest-at-a-glance')
             if digest.publication_date_unknown_count:
                 ui.label(
@@ -184,7 +189,17 @@ def render_digest(ws: Workspace, digest: Digest, *, timezone: str, published_at:
         else:
             render_overview_strip(digest)
             render_source_summary(digest)
-        if digest.stories:
+        if digest.weekly_synthesis is not None:
+            render_weekly_synthesis(ws, digest.weekly_synthesis)
+        if digest.stories and digest.weekly_synthesis is not None:
+            with (
+                ui.expansion('Selected reports in detail')
+                .classes('w-full digest-evidence')
+                .mark('weekly-detail-stories')
+            ):
+                for story in digest.stories:
+                    _priority(ws, story)
+        elif digest.stories:
             with ui.column().classes('w-full gap-0').mark('digest-priorities'):
                 heading('What deserves your attention' if technical else 'Priorities', 2).classes(
                     'digest-section-heading'
@@ -209,6 +224,7 @@ def render_digest(ws: Workspace, digest: Digest, *, timezone: str, published_at:
                 'source-aware-v1',
                 'threat-updates-v1',
                 'technical-stories-v1',
+                'weekly-synthesis-v1',
             )
             title = 'Themes in priority reporting' if source_aware else 'The landscape in your saved reports'
             with ui.expansion(title).classes('w-full digest-evidence'):
