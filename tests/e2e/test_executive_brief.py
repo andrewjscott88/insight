@@ -45,8 +45,13 @@ def test_restricted_sharing_label_wraps_at_phone_widths(context: Any) -> None:
         expect(page.get_by_text('Received in the last 24 hours', exact=True)).to_have_count(0)
         expect(page.locator('.brief-context')).to_have_count(0)
         expect(page.get_by_text('About this brief', exact=True)).to_have_count(0)
-        summary = page.locator('.summary-box').bounding_box()
-        available = page.locator('.brief-overview').bounding_box()
+        # The label text exists in the hidden explorer before its socket update makes it visible.
+        overview = page.locator('.brief-overview')
+        summary_card = overview.locator('.summary-box')
+        expect(overview).to_be_visible()
+        expect(summary_card).to_be_visible()
+        summary = summary_card.bounding_box()
+        available = overview.bounding_box()
         assert summary is not None
         assert available is not None
         assert abs(summary['width'] - available['width']) <= 1

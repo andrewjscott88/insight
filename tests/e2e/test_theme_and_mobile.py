@@ -24,7 +24,7 @@ __all__ = ['browser']  # the fixture is used by name
 
 pytestmark = pytest.mark.e2e
 
-PAGE_BACKGROUND = {'light': 'rgb(241, 245, 247)', 'dark': 'rgb(8, 12, 16)'}
+PAGE_BACKGROUND = {'light': 'rgb(245, 246, 249)', 'dark': 'rgb(17, 19, 24)'}
 SECTIONS = ('Intel Brief', 'Investigate', 'Threat Hunt', 'Share', 'Settings')
 INVESTIGATE = ('Reports', 'Threat groups', 'Vulnerabilities', 'Indicators', 'Techniques')
 DEMO_TITLE = 'Training scenario: edge appliance activity'
@@ -143,7 +143,7 @@ def test_a_theme_choice_applies_at_once_and_is_remembered_on_this_device_only(br
     page.get_by_role('button', name='Light theme').click()
     expect(page.locator('body.body--light')).to_have_count(1)
     assert background(page) == PAGE_BACKGROUND['light']
-    assert page.eval_on_selector('meta[name=theme-color]', 'm => m.content') == '#f1f5f7'
+    assert page.eval_on_selector('meta[name=theme-color]', 'm => m.content') == '#f5f6f9'
     cookie = next(c for c in context.cookies() if c['name'] == 'insight_theme')
     assert (cookie['value'], cookie['sameSite'], cookie['path']) == ('light', 'Lax', '/')
 
@@ -306,21 +306,27 @@ def test_phone_hunt_guide_can_be_built_read_and_changed(phone: Any) -> None:
     sign_in(page)
     show(page, 'Threat Hunt')
     build = page.get_by_role('button', name='Build guide', exact=True)
-    download = page.get_by_role('button', name='Download PDF (opens in a new tab)', exact=True)
+    downloads = [
+        page.get_by_role('button', name=name, exact=True) for name in ('Download PDF', 'Download Markdown')
+    ]
     expect(build).to_be_disabled()
-    expect(download).to_be_disabled()
+    for download in downloads:
+        expect(download).to_be_disabled()
     # Quasar's read-only input delegates taps to its field; its own pointer events are disabled.
     page.locator('.q-field').filter(has=page.get_by_label('Threat type', exact=True)).click()
     page.get_by_role('option', name='Ransomware', exact=True).click()
     build.click()
     expect(page.get_by_role('heading', name='Threat hunt guide: Ransomware', exact=True)).to_be_visible()
-    expect(download).to_be_enabled()
+    for download in downloads:
+        expect(download).to_be_enabled()
     assert overflow(page) <= 0
-    for name in ('Build guide', 'Search', 'Download PDF (opens in a new tab)'):
+    for name in ('Build guide', 'Search', 'Download PDF', 'Download Markdown'):
         assert page.get_by_role('button', name=name, exact=True).bounding_box()['height'] >= 40
     page.locator('.q-field').filter(has=page.get_by_label('Start from', exact=True)).click()
     page.get_by_role('option', name='Report or advisory', exact=True).click()
-    expect(download).to_be_disabled()
+    expect(build).to_be_disabled()
+    for download in downloads:
+        expect(download).to_be_disabled()
     expect(page.get_by_role('heading', name='Threat hunt guide: Ransomware', exact=True)).to_have_count(0)
     assert overflow(page) <= 0
 

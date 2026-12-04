@@ -72,7 +72,11 @@ def open_document(page: Any, title: str) -> None:
     Loading the demo auto-selects a document, so "Extracted observations" may already be visible for a
     different one; typing before the pane re-renders would target a textarea that is about to be replaced.
     """
-    page.get_by_role('button', name=title).first.click()
+    report = (
+        page.locator('.document-list-pane .source-card').get_by_role('button', name=title, exact=True).first
+    )
+    expect(report).to_be_visible()
+    report.click()
     expect(page.locator('.document-reader h2', has_text=title)).to_be_visible()
 
 
