@@ -1,9 +1,16 @@
 # Test suite design
 
-About 630 offline tests run in about two minutes per Python version (3.11–3.15), on SQLite and on PostgreSQL 16.
-Branch coverage is about 95% overall and 98–100% for every backend module; CI requires at least 90%. Separate
-suites cover real browsers (`tests/e2e`) and real publishers (`tests/live`). The pipeline's own scripts are
-tested too.
+Offline tests cover Python 3.11–3.15, SQLite and PostgreSQL 16. CI requires at least 90% branch coverage.
+Test counts and run times depend on parameters, platforms and dependency versions; use the current CI
+results rather than an estimated duration. Separate suites cover real browsers (`tests/e2e`) and real
+publishers (`tests/live`). The pipeline's own scripts are tested too.
+
+The PostgreSQL job repeats the concurrent same-slot publication regression 20 times before its normal
+suite. Each pass uses fresh test databases. Every concurrent pair must share one snapshot and one
+publication audit, whether its actual capture windows match or differ.
+The 35-minute job budget includes this stress check and the full existing non-slow suite; no tests are
+removed. SQLite's job budget remains 45 minutes. Historical migration fixtures seed the schema under test,
+rather than using current ORM columns that did not exist in that revision.
 
 ## Principles
 

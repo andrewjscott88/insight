@@ -182,25 +182,27 @@ def _publish_window(
         digest = Digest.model_validate(digest.model_copy(update={'coverage': (*digest.coverage, *coverage)}))
     insert = sqlite.insert if db.get_bind().dialect.name == 'sqlite' else postgresql.insert
     # A normal INSERT starts SQLite's outer transaction; a first SAVEPOINT can commit on RELEASE.
-    inserted = db.scalar(
-        insert(DigestEdition)
-        .values(
-            id=uid(),
-            cadence=calendar.cadence,
-            window_start=stamp(start),
-            window_end=stamp(end),
-            published_at=stamp(now),
-            timezone=calendar.timezone,
-            local_time=calendar.local_time,
-            status='published',
-            snapshot=digest.model_dump_json(),
-            actor=str(db.info.get('actor', DEFAULT_ACTOR)),
-            scheduled_for=stamp(scheduled_for or end),
-        )
-        .on_conflict_do_nothing(index_elements=['cadence', 'scheduled_for'])
-        .returning(DigestEdition.id)
+    statement = insert(DigestEdition).values(
+        id=uid(),
+        cadence=calendar.cadence,
+        window_start=stamp(start),
+        window_end=stamp(end),
+        published_at=stamp(now),
+        timezone=calendar.timezone,
+        local_time=calendar.local_time,
+        status='published',
+        snapshot=digest.model_dump_json(),
+        actor=str(db.info.get('actor', DEFAULT_ACTOR)),
+        scheduled_for=stamp(scheduled_for or end),
     )
-    row = db.scalars(query).one()
+    # Identical publishers can race on either the slot or the actual-window unique index.
+    inserted = db.scalar(statement.on_conflict_do_nothing().returning(DigestEdition.id))
+    row = db.scalar(query)
+    if row is None:
+        # An unrelated conflict (such as another slot owning this window) is not an idempotent retry.
+        # Let the database raise its original constraint error without suppressing that conflict.
+        inserted = db.scalar(statement.returning(DigestEdition.id))
+        row = db.scalars(query).one()
     if inserted is not None:
         audit(
             db, 'digest.publish', row.id, f'{row.cadence} {row.window_start} to {row.window_end}; TLP:CLEAR'

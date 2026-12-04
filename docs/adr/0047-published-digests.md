@@ -114,6 +114,14 @@ idempotent: retries and repeated publication return the original snapshot.
 Published content is never recomposed on read. Withdrawal changes visibility only, retains the snapshot
 and records the actor and reason. The same window cannot silently replace a withdrawn edition.
 
+Concurrent identical requests can collide with either unique index. The insert handles both constraints,
+then reloads only the exact cadence/logical-slot winner and rechecks its current visibility. It never
+substitutes an edition from another logical slot merely because the evidence window matches. That distinct
+collision remains an integrity error. Only the inserted winner adds a publication audit; retries return
+the unchanged snapshot. Insertion remains ordinary outer-transaction DML, rather than an initial SQLite
+savepoint whose release could commit before its caller. A caller failure rolls back the edition and audit
+together, including when publishing a daily/weekly pair.
+
 Migration `0035` adds the optional refresh interval to saved schedules. Its default of zero preserves
 existing calendars and does not enable any schedule. Refresh mode is part of the audited configuration;
 changing it invalidates pending work through the existing generation token. No snapshot rewrite is needed.

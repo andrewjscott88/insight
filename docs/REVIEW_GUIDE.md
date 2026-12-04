@@ -42,6 +42,9 @@ presentation.
 - Daily and weekly reporting spans remain 24 hours and seven days. Refresh frequency is separate from
   those spans. Publication waits for the exact source jobs and enabled enrichment prerequisites attached
   to its collection. Failed or invalidated work keeps the previous edition.
+- Concurrent publication must handle both unique indexes. Same-slot requests share the original snapshot
+  and one audit; a different slot cannot borrow an identical actual window. Caller rollback must remove
+  both the edition and its audit. The PostgreSQL job repeats the two-publisher regression before its suite.
 - New source-aware editions distinguish publisher role from verification. Journalism, commentary and
   ambiguous summaries do not establish technical findings. Origin groups do not prove independence.
   Unknown publication dates remain unknown; EPSS is a dated forecast, not observed exploitation.

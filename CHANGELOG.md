@@ -57,6 +57,9 @@
 
 ### Fixed
 
+- Concurrent digest publishers now resolve both the logical-slot and actual-window unique constraints.
+  Requests for the same slot share the original snapshot and its single audit event. A different slot
+  cannot reuse that window, and an outer transaction failure still rolls back publication and its audit.
 - Every built Threat Hunt guide offers PDF and Markdown downloads, including TLP:CLEAR guides in the
   public view. Files download from the current page without a new tab. Each click rechecks access and
   rebuilds current visible evidence; saving packages and API access still require sign-in.
