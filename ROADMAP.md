@@ -13,6 +13,42 @@ response and dark-web collection they sell.
 Background: [docs/CI_CD.md](docs/CI_CD.md) (pipeline), [docs/VALIDATION.md](docs/VALIDATION.md) (what is not yet
 verified) and the README's "Scope and known limits".
 
+## Workspace enhancement: agent-ready hunt guides (proposed)
+
+Proposed, not scheduled: from an evaluation of the Salt Typhoon actor hunt guide produced by the hunt-guide
+path of PR #137. Tracking issue: [#154](https://github.com/andrewjscott88/insight/issues/154). Today playbook
+matching is by exact technique ID against eight Windows templates, so 54 of 178 groups get no queries; actor
+guides drop the library's log sources and catalog references; and the printed 12 techniques are an alphabetical
+cut. The proposal is a machine-readable `insight-hunt-guide-2` document (hypotheses, data requirements,
+Sigma/SPL/KQL/ES|QL, outcome rules, silver/gold trust tiers, STIX and Shift mapping) so a human-approved,
+read-only agent can run hunts. [ADR 0049](docs/adr/0049-actionable-actor-hunts.md) (no runtime model content)
+stays in force. None of it adds telemetry execution inside Insight.
+
+**Quick wins** (hunt-guide path only, no new dependency)
+
+- [ ] [#138](https://github.com/andrewjscott88/insight/issues/138) Keep *Behaviours to check* and *Logs and data to gather* for actor guides (`services/hunt_guides.py`).
+- [ ] [#139](https://github.com/andrewjscott88/insight/issues/139) Describe queries only when playbooks exist; one structured epistemics block (`hunt_playbooks.py`, `hunt_guide.py`).
+- [ ] [#140](https://github.com/andrewjscott88/insight/issues/140) Rank techniques by corroboration, hunt-ability and distinctiveness instead of an alphabetical cut (`hunt_playbooks.py`, `hunt_guide_plan.py`).
+- [ ] [#141](https://github.com/andrewjscott88/insight/issues/141) *Why this hunt matters* from catalog description, industries, references and software, with source ids (`services/hunt_guides.py`, `data/actors.json`).
+- [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) Defang only indicators; URLs in code spans (`hunt_guide.py`, `ioc_export.py`).
+- [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) Guide id, version, content hash, `valid_until` and per-technique ATT&CK release (`hunt_guide.py`, `web/routes/hunt_guides.py`).
+- [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) Alias candidates from catalog text, analyst-approved, never a merge (`services/actors.py`, `scripts/update_attack.py`).
+
+**Next** (schema and verification; the pySigma step adds dependencies and needs an ADR)
+
+- [ ] [#145](https://github.com/andrewjscott88/insight/issues/145) Typed `insight-hunt-guide-2` model and published JSON Schema (new `hunt_guide_schema.py`).
+- [ ] [#146](https://github.com/andrewjscott88/insight/issues/146) Template catalog v2: data files, Sigma as source of truth, telemetry families, selection by ATT&CK data component (`hunt_queries.py`, `hunt_playbooks.py`).
+- [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) Convert Sigma to SPL, KQL, EQL and ES|QL with pySigma backends (new `hunt_convert.py`, lock files, new ADR).
+- [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) Verification harness with fixtures, positive controls and silver/gold tiers (`scripts/verify_hunt_templates.py`, `tests/unit/test_hunt_templates.py`).
+- [ ] [#149](https://github.com/andrewjscott88/insight/issues/149) Catalog references as unlinked public sources; ingest CISA's JSON IOC list (`services/hunt_guides.py`, `services/threat_guides.py`).
+
+**Larger** (API, migrations and the Shift repository)
+
+- [ ] [#150](https://github.com/andrewjscott88/insight/issues/150) Hunt results contract and endpoint: HIT, NULL_WITH_COVERAGE, INCONCLUSIVE, BLOCKED (`web/routes/sightings.py`, `schemas.py`, a migration after 0035).
+- [ ] [#151](https://github.com/andrewjscott88/insight/issues/151) Export guides as signed Shift knowledge packs and hypothesis candidate bundles (`services/hunt_package_stix.py` and neighbours). Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59), a network-device CLI, config-change and AAA accounting event class.
+- [ ] [#152](https://github.com/andrewjscott88/insight/issues/152) STIX: hypotheses, tiers and confidence; `spl`, `kql`, `esql`, `eql` pattern types (`hunt_package_stix.py`, `stix_validation.py`, `RuleKind`).
+- [ ] [#153](https://github.com/andrewjscott88/insight/issues/153) Currency agent that only proposes drafts into staging. **Blocked:** conflicts with the 26 November decision that took opt-in LLM proposals (TIP 3.6) off the roadmap; needs a maintainer decision first.
+
 ## Workspace enhancement: daily and weekly editions (unreleased)
 
 Intel Brief opens with daily and weekly digests of the broader collected threat landscape. The leading
