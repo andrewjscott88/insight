@@ -35,11 +35,34 @@ The narrower first release trades the research report's React, RabbitMQ/Celery, 
 - `ioc_export.py`: the cross-report IOC export format (`insight-ioc-v1`): grouping, TLP labelling and defanging. Pure functions, no SQL.
 - `connectors.py`: curated feed/KEV/CSAF/NVD/EPSS integration, one source at a time or all in turn (`sync_all`).
   Conditional fetching (`ETag` / `Last-Modified`, then a payload hash) skips unchanged feeds.
-- `jobs.py`: the in-process job runner for opt-in scheduled syncs ([ADR 0018](adr/0018-opt-in-scheduled-syncs.md)) and alert delivery.
+- `jobs.py`: the in-process job runner for opt-in scheduled syncs ([ADR 0018](adr/0018-opt-in-scheduled-syncs.md)),
+  alert delivery and digest publication. Digests reuse its general-purpose lane; no separate scheduler.
 - `alerts.py`: what an alert says under each TLP label, signed webhooks and e-mail ([ADR 0022](adr/0022-alerts.md)); `services/alerts.py` decides when alerts fire and queues them.
   No SQL: the queue, schedules and fetch state are service functions.
 - `brief.py`: the intel brief's wording (headline and sections) from facts that `services.brief_data` gathers.
   Pure functions, no SQL, no AI.
+- `digest.py`, `digest_editorial.py`, `digest_facts.py`, `digest_types.py`: deterministic daily and weekly stories, dated vulnerability
+  context and validated snapshots ([ADR 0047](adr/0047-published-digests.md)). `services/digests.py` reads bounded
+  evidence; `services/digest_editions.py` publishes immutable CLEAR snapshots and rechecks source visibility
+  on every archive read. `digest_calendar.py` supplies calendar slots, defaulting to midnight UTC, or
+  explicit two-hour slots anchored at 00:00 UTC (`refresh_minutes=120`);
+  `services/digest_schedules.py` coordinates an enabled calendar with its aligned, already-enabled source
+  schedules. Durable collection batches link exact source jobs and enabled EPSS work before publication.
+  Daily and weekly editions at the same slot share a collection, freeze its actual completion cutoff and retain a
+  separate logical slot for idempotency. Daily and weekly spans stay at 24 hours and seven days, with a
+  separate since-last collection count and dated continuing watch. Failed prerequisites keep the previous edition. Publication,
+  withdrawal and calendar changes are audited; previews and archive reads never write. Both calendars start
+  off. Migration `0034` adds edition, calendar, collection and run tables plus source-job slot identity.
+  Migration `0035` adds the refresh interval, defaulting to legacy calendar mode (`0`). Refresh cadence is
+  separate from the reporting span: a two-hour refresh still composes a full 24-hour or seven-day window.
+  `digest_provenance.py` classifies source roles and groups shared origins without asserting independence.
+  `digest_eligibility.py` selects concrete technical articles from bounded stored feed summaries and known
+  feed/host pairs. Journalism, commentary and ambiguous items do not drive priorities, themes or optional
+  stories. `digest_reporting.py` maps affirmative saved-summary clauses to reviewed behavior labels,
+  general implications and local checks. New snapshots use up to five distinct full story cards under
+  `technical-stories-v1` ([ADR 0051](adr/0051-technical-digest-stories.md)).
+  Source mix still counts all current reports with TLP contributor checks; older news-context
+  snapshots remain immutable. `ui/digest_sources.py` renders that source evidence.
 - `apikeys.py`: API key format, generation and hashing (pure functions). `totp.py`: RFC 6238 codes for the sign-in second factor (pure, standard library only). `ratelimit.py`: in-process per-caller token buckets and the API's policies ([ADR 0012](adr/0012-single-api-key-and-rate-limits.md)).
 - `web/`: the JSON API and the security boundary. `app.py` holds `create_app`, which only composes: state, middleware, then one `_register_*` function per route group. `boundary.py` is the ASGI boundary (body-size limit, authentication gate, CSRF, rate-limit policies, security headers); `auth.py` holds callers, sessions, API-key checks, the auth dependency and sign-in, and `route_permissions.py` each route's permission; `routes/` has one module per area (`pages`, `documents`, `triage`, `exports`, `entities`, `sources`, `workspace`, `threats`, `hunting`, and others). Shared pieces (`session_checker`, `auth_dependency`, `start_session`, `get_document_or_404`, `ioc_export_query`) are module-level so they can be tested alone (`tests/api/test_app_factory.py`). `main.py` remains as a compatibility module: `insight.main:create_app` still works.
 - `ui/`: NiceGUI workspace, one module per panel (`inbox`, `entities`, `watch_terms`, `sources`, `enrichment`, `ingest`, `ioc_export`, `stats`, `brief`, `schedules`; for threat guides `threats`, `threat_guide`, `hunts`, `rules`, `actors`), plus `workspace.py` (typed per-tab state and cross-panel hooks), `page.py` (layout), `reader.py` (the report reader), `theme.py` (light and dark colour tokens), `styles.py` (the style sheet: type scale, reading width, focus outline, phone rules), `typography.py` (real headings, new-tab links), `messages.py` (messages that stay until dismissed), `glossary.py` ("What the words mean"), `appearance.py` (the Light/Dark/System and "Larger text" buttons) and `mobile.py` (phone inbox navigation). Readability rules: [ADR 0017](adr/0017-readability-standard.md).
@@ -181,6 +204,20 @@ Actor activity is read through `services/actor_timeline.py`, with shared bounded
 Markdown export and narrow-screen UI share event DTOs. `software_navigator.py` is a pure projection and does
 not change direct group techniques or hunt hypotheses. Campaign label raises advance `updated_at` for TAXII.
 
+## Unified Investigate workspace
+
+`ui/investigate.py` composes one Reports reader beside the existing Threat groups, Vulnerabilities,
+Indicators and Techniques views ([ADR 0050](adr/0050-unified-investigate-workspace.md)). `ui/inbox.py`
+keeps review and evidence actions; its Needs review filter selects only current `new` reports and labels
+the bounded number shown. Observation review remains a separate decision. Public visitors and viewers
+do not receive the queue control or write actions.
+
+`WorkspaceState` retains the report filters, selected report, per-document note drafts and each explorer's
+own state. Navigation records the view that opened Reports, restores it through Back to results, and
+retains both `show_inbox()` and the legacy `triage` alias. Existing `/?report=<id>` links open the single
+reader directly. The merger adds no route or schema and preserves service-layer TLP filtering, lazy
+evidence loading and the separate Start a hunt handoff.
+
 ## Guided threat hunt workspace
 
 The opening **Intel Brief** and **Threat Hunt** navigation are a workflow enhancement
@@ -192,11 +229,25 @@ metadata for nine starting kinds. `hunt_guide_industries.py` shares the sector c
 with focused briefs and preserves source claims and match reasons. `hunt_guide_plan.py` supplies fixed
 planning steps and pinned ATT&CK references; `hunt_guide.py` bounds the DTO and renders Markdown/PDF
 with the existing writer.
+For actors, pure `hunt_playbooks.py` selects exact technique matches from `hunt_queries.py` before the
+12-technique reference cap. Current linked-report matches precede catalog-only matches; at most four
+distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_query_elastic.py` provide
+four platform examples per playbook without interpolating evidence. Structured `GuideQuery` blocks keep
+code separate from escaped/defanged prose. Whole-query bounds, raw Markdown fences and preformatted
+Courier PDF blocks preserve syntax; the shared writer's ordinary paragraph behavior stays in place.
+The UI shows collapsed platform examples and rechecks current scope and exact query membership on copy.
+Saved packages omit query code with a notice, retaining prose and selected techniques within their existing
+limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, coverage and schema requirements.
 `web/routes/hunt_guides.py` and `ui/threat_hunt.py` share those services. Reads use the stricter instance and
 caller ceiling. Hidden and absent subjects look the same; the aggregate label covers contributing evidence
 and cap metadata. Explicit links stay distinct from theme matches and never imply attribution.
 
-Previews and downloads audit `hunt.guide` with the actor but do not save a guide, product, package or finding.
+Signed-in previews and downloads audit `hunt.guide` with the actor but save no guide, package or finding.
+The public workspace can preview and download TLP:CLEAR hunt guides without writes or audit events
+([ADR 0048](adr/0048-public-hunt-guide-downloads.md)). Download callbacks rebuild with current access and
+the stricter caller/instance limit, then send bounded bytes to that browser. They expose no new route,
+server file or cached preview. Signed-in callbacks retain the attributed audit event; the authenticated
+API and package permissions are unchanged.
 No publisher bodies, summaries or analyst notes are included, and no external request, model call,
 telemetry query or rule execution occurs. There is no new dependency or migration. See
 [THREAT_HUNT](THREAT_HUNT.md) for bounds, attribution rules and the difference from saved products/packages.

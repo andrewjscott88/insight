@@ -768,7 +768,7 @@ payload hash), and its run says `Unchanged since the last sync.`
 **Automatic CVE lookups** ([ADR 0023](adr/0023-automatic-cve-lookups.md)) are switched on per provider in the
 workspace's *Sources* tab (off by default; there is no API for the switches). Then the job runner looks up, by
 itself, each CVE that a current TLP:CLEAR or GREEN report mentions and that has no recent answer (EPSS after
-7 days, NVD after 30), newest reports first, as `lookup` jobs in `GET /api/jobs` (key `epss` or `nvd`). CVEs
+1 day, NVD after 30), newest reports first, as `lookup` jobs in `GET /api/jobs` (key `epss` or `nvd`). CVEs
 seen only in AMBER or RED reports are never looked up by themselves. The answers fill
 `GET /api/cves/{cve}/scores`. This product uses the NVD API but is not endorsed or certified by the NVD.
 
@@ -856,10 +856,17 @@ reports added in the last 30 days. Sector mentions and explicit group links reta
 they create no attribution. Guide generation makes no source lookup.
 
 The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections}`. All fields except `sections` are
-strings; `created_at` is the generation time in UTC. A section is `{title, lines: [string]}`. Guides include
+strings; `created_at` is the generation time in UTC. A section is
+`{title, lines: [string], queries: [{title, language, text}]}`. `queries` is an empty array for sections
+without code. Actor playbooks use `kql` (Microsoft Kusto), `spl`, `elastic-eql` and `security-onion`
+(Hunt OQL/Lucene), with unchanged static query text. Up to four playbooks carry four queries each;
+each query is limited to 2,500 characters, 40 lines and 100 columns. Unsupported or oversized blocks are
+omitted whole with a notice. Markdown uses raw fenced code; PDF uses preformatted monospaced blocks.
+Guides include
 fixed planning steps, library source references and saved metadata, never publisher bodies, summaries or
 private analyst notes. The output retains its aggregate sharing label even if a list or text is shortened.
-PDF repeats TLP on each page. Markdown/PDF defang network indicators and escape untrusted text.
+PDF repeats TLP on each page. Markdown/PDF defang network indicators and escape untrusted prose;
+reviewed static query code keeps its original syntax. No query runs as part of these requests.
 
 Limits: 20 current reports, 100 eligible reviewed indicators and 12 techniques. Report plans consider up to
 12 CVE references; campaign plans inspect up to 200 visible links and note other indicator/software links

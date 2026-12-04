@@ -11,6 +11,15 @@ Existing project issues are cited where they already exist (`ROADMAP.md`). Sched
 
 ## Workspace enhancement under review
 
+The unreleased **Investigate** workspace now includes Reports, Threat groups, Vulnerabilities, Indicators
+and Techniques. Reviewers can filter new, current reports; evidence pivots return to their original results.
+Existing report links, read-only roles, note drafts and hunt handoffs remain in place
+([ADR 0050](adr/0050-unified-investigate-workspace.md)). This navigation change adds no migration or TIP milestone.
+
+The unreleased actor-playbook enhancement supplies concrete, evidence-backed hunt steps and examples for
+Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
+([ADR 0049](adr/0049-actionable-actor-hunts.md)). It adds no telemetry execution or new TIP milestone.
+
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
 plans from nine starting kinds. It also makes Intel Brief's meaning and next steps clearer, explains TLP
@@ -24,6 +33,17 @@ It separates catalog targeting history, reports mentioning sector terms and anal
 The seven-day option remains available ([ADR 0044](adr/0044-sector-intel-briefs.md)).
 The same sector categories also build Threat Hunt guides, Markdown/PDF downloads and audited draft
 packages ([ADR 0045](adr/0045-sector-threat-hunt-guides.md)).
+Public TLP:CLEAR guides also offer both file formats directly from the workspace, with current-access
+checks and no public API access ([ADR 0048](adr/0048-public-hunt-guide-downloads.md)).
+
+The unreleased [daily and weekly digests](EXECUTIVE_BRIEF.md) add a new opening view and immutable public
+editions ([ADR 0047](adr/0047-published-digests.md), migration `0034`). Theme selection follows the broader
+collected reporting and its earlier report-share baseline; CISA exploitation and ransomware records and
+dated EPSS forecasts remain separate context. Publication is explicit or scheduled by an admin, with both
+calendars off by default. **Explore intelligence** keeps the seven- and 30-day focused workflow. This adds
+no external digest delivery, changes no API contract and closes no additional milestone, including 0.1.
+The [current story policy](adr/0051-technical-digest-stories.md) combines technical feed findings and
+advisories in up to five complete cards, with evidence and local checks before source statistics.
 
 ## 1. Current state versus premium TIPs
 

@@ -2,8 +2,91 @@
 
 ## Unreleased
 
+### Added
+
+- Landing briefs now bring eligible technical feed findings into up to five complete, cited story cards.
+  Each adds a topic, supported finding, general implications and a concrete local check. Narrow summary
+  checks admit more substantive research while rejecting uncertain or negated claims. Stories precede
+  expandable collection and publisher details. Journalism stays excluded; old editions stay unchanged.
+- **Investigate** now brings Reports, Threat groups, Vulnerabilities, Indicators and Techniques into one
+  workspace. Reports keeps the existing reader and adds **Needs review** for current reports whose status
+  is `new`, with an explicit count of matches shown. Observation decisions remain separate. Evidence
+  links offer **Back to results**; report links, filters, draft notes, role limits and **Start a hunt**
+  remain available. Public visitors and viewers use the read-only report list. No migration is required.
+- Actor hunt guides now choose up to four concrete playbooks from exact actor methods and current,
+  visible linked-report tags. Each explains its evidence, steps, required logs, likely benign matches and
+  follow-up checks. Copyable examples cover Defender KQL, Splunk SPL, Elastic EQL and Security Onion Hunt;
+  conditional Security Onion steps cover alert, network, packet and host pivots. PDF and Markdown keep
+  query syntax intact. These are read-only examples to adapt in your tools, not executed searches.
+- Copy query rechecks current access and evidence, like the existing file downloads. Saved packages keep
+  the planning prose and selected methods, with a notice to use the full guide exports for query code.
+  No migration or new dependency is required. [Actor hunts](docs/THREAT_HUNT.md#actor-playbooks).
+- **Daily digest** and **Weekly digest** open Intel Brief with the broader threat landscape in the collected
+  reporting. Specific exploitation evidence, supported changes and recurring themes guide the lead.
+  Short, cited stories explain what changed, why it matters and what to check. CISA's
+  known exploitation and ransomware-use records and dated EPSS forecasts remain separate context.
+- Analysts and admins can publish an immutable TLP:CLEAR edition or withdraw it with an audited reason.
+  Archives keep stable links and recheck every contributing report's visibility on each read. Visitors in
+  the public view can read; publishing, settings and API access still require the existing permissions.
+- **Settings → Digest publication** adds opt-in daily and weekly calendars, both off by default: collection
+  starts at 00:00 UTC, daily or on Monday, with a configurable time zone, time and weekly day. Set matching
+  source schedules; publication waits for those sources and enabled EPSS checks, then includes the reports
+  just collected. Failed required checks block the new edition. The existing runner keeps the collection
+  state across restarts and saves one edition per scheduled slot. Reading never fetches or publishes.
+  **Explore intelligence** retains the seven- and 30-day overview and focused subject briefs.
+- Both digests can use **Every two hours (UTC)** in Settings. Collection starts on even UTC hours and
+  publication waits for the required sources and enabled EPSS checks. Daily still covers the past 24 hours;
+  Weekly still covers seven days. The calendar option and existing schedule settings remain available.
+
+### Upgrade notes
+
+- Migration `0035` adds the digest refresh interval. Existing schedules keep calendar mode (`0`); the new
+  two-hour option (`120` minutes) requires an explicit admin choice. Back up before upgrading. Source
+  schedules remain separately controlled and must match the collection slots. Downgrading `0035` disables
+  two-hour digest and source schedules and clears their next slot; older code cannot represent this mode.
+  Legacy calendars and source intervals stay unchanged.
+- Back up before upgrading (`make backup`, or `pg_dump --format=custom` on PostgreSQL). Migration `0034`
+  adds digest editions, calendars and collection-run records at start-up. Both publication schedules start
+  off; source sync schedules and existing API contracts stay in place. Downgrading below `0034` removes
+  saved editions, calendar settings and collection-run records.
+  [Digest behavior and limits](docs/EXECUTIVE_BRIEF.md) ·
+  [ADR 0047](docs/adr/0047-published-digests.md).
+
 ### Fixed
 
+- Every built Threat Hunt guide offers PDF and Markdown downloads, including TLP:CLEAR guides in the
+  public view. Files download from the current page without a new tab. Each click rechecks access and
+  rebuilds current visible evidence; saving packages and API access still require sign-in.
+- Digest publication now rolls back saved editions and their audit records together if the surrounding
+  transaction fails. Concurrent publication of the same slot still returns one unchanged edition.
+- Digest source health separates feeds that are not configured from failed checks. Missing credentials do
+  not count as a failed source or reduce the configured-source success rate; the detail view still shows
+  which feeds need configuration.
+- Digests use **Threat updates** for concrete technical findings from recognized intelligence feeds.
+  Article-level checks exclude journalism, opinion, commentary, newsletters, podcasts and ambiguous items
+  from priorities, themes and updates. Updates do not repeat priority reports; empty sections stay hidden.
+  Earlier saved **News context** remains historical content. Source-role labels, publisher
+  shares and conservative origin groups expose concentration and repeated coverage without claiming
+  independent confirmation. Older saved editions retain their original content and show a historical notice.
+- Threat Hunt searches the full catalog as you type, including actors beyond the initial 50 choices and
+  their aliases. Group guides include **Start a hunt**, which carries the group into the hunt builder
+  without creating a record. The existing record-creation action is labeled **Create hunt record**.
+- Daily editions retain a full 24-hour view and weekly editions seven days after collection finishes.
+  A manual edition no longer shortens the next scheduled briefing. Newly collected reports since the
+  previous visible edition are counted separately. Known publication or catalog dates guide inclusion;
+  unknown dates use collection time and late arrivals are labeled. Quiet periods retain a dated
+  continuing watch from recent evidence, and concrete reports can lead without a matching theme.
+- Dark mode uses charcoal and slate surfaces with a blue-violet accent. Digest priorities appear before
+  detailed charts; collection coverage and EPSS availability sit in a compact supporting strip.
+- Light mode uses neutral white and cool slate surfaces with deep blue-violet accents across the workspace
+  and sign-in pages. Text and controls retain the existing contrast targets.
+- Existing digest snapshots remain immutable and readable. Editorial refinements preserve enabled
+  collection and publication calendars; the optional refresh interval is added by migration `0035`.
+
+- EPSS probabilities just below one no longer round to a misleading 100% chance of exploitation.
+- Automatic FIRST EPSS lookups refresh daily once enabled, instead of waiting seven days. Digests still
+  check the returned score date and fetch time; old or missing scores remain labelled. NVD and VulnCheck
+  refresh intervals stay unchanged.
 - Public-view visitors can build and read Threat Hunt guides from TLP:CLEAR intelligence. Guide previews
   do not save packages or audit events; downloads and the API still require sign-in. The completion message
   offers only the actions available to a visitor.

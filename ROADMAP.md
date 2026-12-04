@@ -13,7 +13,30 @@ response and dark-web collection they sell.
 Background: [docs/CI_CD.md](docs/CI_CD.md) (pipeline), [docs/VALIDATION.md](docs/VALIDATION.md) (what is not yet
 verified) and the README's "Scope and known limits".
 
+## Workspace enhancement: daily and weekly editions (unreleased)
+
+Intel Brief opens with daily and weekly digests of the broader collected threat landscape. The leading
+theme comes from the reports; CISA exploitation and ransomware facts and dated EPSS forecasts stay separate
+context. Explicit publication saves immutable TLP:CLEAR editions with archives and live source-visibility
+checks. Daily and weekly calendars are opt-in, use the existing job runner and start off.
+**Explore intelligence** keeps the seven- and 30-day overview and focused subject briefs.
+Technical feed findings share the main story list, with up to five distinct, cited cards and local checks.
+The [story policy](docs/adr/0051-technical-digest-stories.md) keeps journalism excluded and preserves old editions.
+[Behavior and limits](docs/EXECUTIVE_BRIEF.md) · [ADR 0047](docs/adr/0047-published-digests.md).
+
+This is a workspace enhancement with migration `0034`, not an additional TIP milestone or deployment
+acceptance. TIP 0.1 remains a separate, unchecked operational task. It adds no digest email or webhook delivery.
+
 ## Workspace enhancements in 1.0.0
+
+The unreleased navigation merger brings report review and evidence exploration into **Investigate**,
+with a new-report review filter and return-to-results navigation
+([ADR 0050](docs/adr/0050-unified-investigate-workspace.md)). It preserves report links, review permissions
+and the separate Threat Hunt builder; it requires no migration and completes no additional TIP milestone.
+
+The unreleased actor-guide enhancement adds up to four evidence-backed playbooks, four-platform query
+examples and a Security Onion analyst workflow ([ADR 0049](docs/adr/0049-actionable-actor-hunts.md)).
+It improves plans and exports; it does not add telemetry execution or complete another TIP milestone.
 
 [ADR 0041](docs/adr/0041-guided-threat-hunt-workspace.md) adds a clearer Intel Brief, an on-demand
 [Threat Hunt guide builder](docs/THREAT_HUNT.md), and plain-language sharing audiences. It brings existing
@@ -26,6 +49,8 @@ workspace default. Sector mentions and explicit group links state why reports ma
 catalog targeting history ([ADR 0044](docs/adr/0044-sector-intel-briefs.md)).
 Threat Hunt offers the same categories for downloadable guides and saved draft packages
 ([ADR 0045](docs/adr/0045-sector-threat-hunt-guides.md)).
+Every built guide now offers PDF and Markdown files, including public TLP:CLEAR guides, while package
+saving and API access retain their permissions ([ADR 0048](docs/adr/0048-public-hunt-guide-downloads.md)).
 
 ## 0.7.0: hardened, with complete vulnerability intelligence
 
@@ -43,7 +68,8 @@ where the operator asked for it: ATT&CK techniques were brought forward from 0.9
       themes, and KEV ransomware use (TIP 1.1) and EPSS (TIP 1.2) in it.
 - [x] **TIP 1.4 Alerts** (#15, [ADR 0022](docs/adr/0022-alerts.md)), brought forward from 0.8.0: watch-term
       matches and new KEV entries to chat webhooks, signed JSON webhooks or e-mail, once each, within each
-      destination's TLP limit. CLI management is available with `insight notify`. Next: a daily landscape digest.
+      destination's TLP limit. CLI management is available with `insight notify`. The unreleased daily and
+      weekly workspace editions above are separate from alert delivery.
 - [x] **Threat-research sources** ([ADR 0021](docs/adr/0021-threat-research-sources.md)): Cisco Talos,
       Microsoft Threat Intelligence, The DFIR Report, ESET, Kaspersky Securelist and The Record, off until
       switched on, with per-source reuse rules (review J3, brought forward from 0.8.0).

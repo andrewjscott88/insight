@@ -211,7 +211,8 @@ Built before 3.4b, at Andrew's request, so a public demonstration site can leave
   and who writes nothing, not even an audit event (so a hunt guide preview is not audited for visitors). Only
   the workspace admits visitors; the API, MCP and TAXII refuse them as before. An architecture test fails
   when a workspace call to a service that filters by TLP passes no limit.
-- Downloads go through the API, so the public view offers none; the ADR's "no API access" decides.
+- Downloads originally went through the API, so the public view offered none. ADR 0048 adds only
+  direct PDF/Markdown downloads for current TLP:CLEAR hunt guides; visitors still have no API access.
 - "Not published intelligence" is read conservatively: besides Settings, watch terms and the audit log,
   visitors do not see Share, analyst notes, watch-term matches, intelligence requirements, hunt records,
   saved hunt packages, products, outside lookups or provider context (some of it is licensed).
