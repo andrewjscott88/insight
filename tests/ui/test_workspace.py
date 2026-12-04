@@ -21,6 +21,8 @@ from insight.models import AuditEvent, Document, Enrichment, Note, Observation, 
 from insight.schemas import INDICATOR_KINDS, DocumentInput
 from insight.services import SourceRef, ingest
 
+from .test_landscape import explore_intelligence
+
 pytestmark = pytest.mark.ui
 #: A sync runs in the background with several thread hops; the default 0.3 s ran out on busy CI runners.
 SYNC_RETRIES = 50  # 5 s
@@ -55,7 +57,7 @@ async def test_workspace_renders_empty_state(user: User) -> None:
     await user.should_see('Intel brief')
     await user.should_see('Cyber Threat Intelligence Platform')
     await user.should_not_see('Collect. Connect. Understand.')
-    await user.should_see('No reports match.')
+    await user.should_see('No reports match these filters.')
     await user.should_see('Choose a report from the list')
     await user.should_see('No watch terms yet.')
     await user.should_see('No source syncs yet.')
@@ -633,7 +635,8 @@ def add_report(env: SimpleNamespace, title: str, source: str, body: str) -> None
 async def test_intel_brief_starts_empty_and_keeps_low_value_panels_out(
     user: User, ui_env: SimpleNamespace
 ) -> None:
-    """Regression: the concise landing brief must not restore removed volume and watch panels."""
+    """Regression: the concise explorer brief must not restore removed volume and watch panels."""
+    await explore_intelligence(user)
     empty = 'No recent intelligence is available. Sync your sources and check their status in Settings.'
     with user.scope(marker='brief-summary'):
         await user.should_see(empty)
@@ -645,6 +648,7 @@ async def test_intel_brief_starts_empty_and_keeps_low_value_panels_out(
     add_report(ui_env, 'Scanning wave', 'SANS', 'Scanning from 198.51.100.23.')
     add_report(ui_env, 'Partner note', 'NCSC', 'We also saw 198.51.100.23.')
     await user.open('/')
+    await explore_intelligence(user)
     with user.scope(marker='brief-summary'):
         await user.should_see('No clear priority stands out in these reports.')
         await user.should_not_see('2 new reports came in from 2 sources.')
@@ -656,7 +660,7 @@ async def test_intel_brief_starts_empty_and_keeps_low_value_panels_out(
         await user.should_not_see(marker='brief-section-2')
         await user.should_not_see(marker='brief-section-3')
         await user.should_not_see(marker='brief-section-4')
-    # Removing the overview cards must not remove the underlying evidence from Triage.
+    # Removing the overview cards must not remove the underlying evidence from Reports.
     with user.scope(marker='document-list'):
         await user.should_see('Scanning wave')
         await user.should_see('Partner note')
@@ -668,6 +672,7 @@ async def test_brief_highlight_opens_its_report_and_explains_the_time_window(
     add_report(ui_env, 'Gateway check', 'Vendor', 'Check the fix for CVE-2026-12345.')
     add_report(ui_env, 'Partner assessment', 'Partner', 'Our report also covers CVE-2026-12345.')
     await user.open('/')
+    await explore_intelligence(user)
     await user.should_not_see(marker='brief-context')
     await user.should_not_see('About this brief')
     with user.scope(marker='brief-summary'):
@@ -697,6 +702,7 @@ async def test_sync_all_sources_names_the_ones_that_failed(
         return RSS_ITEM
 
     monkeypatch.setattr(connectors, 'download', download)
+    await explore_intelligence(user)
     user.find(kind=ui.button, content='Sync all sources').click()
     await user.should_see(
         '3 of 4 sources synced. Failed: CISA Security Advisories. The list below shows why.',
@@ -730,6 +736,7 @@ async def test_sync_all_sources_success_feeds_the_brief(user: User, monkeypatch:
         return RSS_ITEM
 
     monkeypatch.setattr(connectors, 'download', download)
+    await explore_intelligence(user)
     user.find(kind=ui.button, content='Sync all sources').click()
     await user.should_see(
         'All 4 sources synced. The list below shows what each one added.', retries=SYNC_RETRIES
@@ -748,6 +755,7 @@ async def test_sync_all_sources_success_feeds_the_brief(user: User, monkeypatch:
 
 
 async def test_sync_all_waits_for_a_running_sync(user: User, ui_env: SimpleNamespace) -> None:
+    await explore_intelligence(user)
     lock: asyncio.Lock = ui_env.app.state.sync_lock
     await lock.acquire()
     try:
