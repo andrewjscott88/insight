@@ -70,6 +70,22 @@ def test_choosing_the_same_interval_again_keeps_the_next_run(session_factory: se
         assert services.list_schedules(db)['ncsc'].next_run_at == services.stamp(T0)
 
 
+def test_two_hour_sources_stay_on_even_utc_slots_after_downtime(
+    session_factory: sessionmaker[Session],
+) -> None:
+    """Regression: two-hour collection must keep its UTC alignment and skip missed slots without a burst."""
+    with session_factory.begin() as db:
+        midnight = T0.replace(hour=0)
+        row = services.set_schedule(db, 'cisa-kev', 120, at=T0, starts_at=midnight)
+        assert row.next_run_at == services.stamp(T0.replace(hour=10))
+        assert services.enqueue_due_schedules(db, at=T0) == []
+        later = T0.replace(hour=15)
+        queued = services.enqueue_due_schedules(db, at=later)
+        assert len(queued) == 1
+        assert queued[0].scheduled_for == services.stamp(T0.replace(hour=14))
+        assert row.next_run_at == services.stamp(T0.replace(hour=16))
+
+
 def test_turning_a_schedule_off_stops_it_and_is_audited(session_factory: sessionmaker[Session]) -> None:
     schedule(session_factory, 'ncsc', 60)
     schedule(session_factory, 'ncsc', 0)
@@ -90,7 +106,7 @@ def test_only_the_offered_intervals_are_accepted(
 ) -> None:
     with (
         session_factory.begin() as db,
-        pytest.raises(ValueError, match='Interval must be one of 0, 60, 360, 1440'),
+        pytest.raises(ValueError, match='Interval must be one of 0, 60, 120, 360, 1440'),
     ):
         services.set_schedule(db, 'ncsc', minutes, at=T0)
 

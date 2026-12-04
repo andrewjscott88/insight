@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 API_KEY_ACTIONS = ('create', 'rotate', 'revoke', 'status')
 MFA_ACTIONS = ('setup', 'reset', 'status')
 #: ``insight schedule SOURCE --every ...``: how often a source syncs by itself, in minutes.
-SCHEDULE_EVERY = {'off': 0, '1h': 60, '6h': 360, '24h': 1440}
+SCHEDULE_EVERY = {'off': 0, '1h': 60, '2h': 120, '6h': 360, '24h': 1440}
 #: Attempts to type the first code when enrolling an authenticator app.
 MFA_ENROL_ATTEMPTS = 3
 
@@ -108,7 +108,7 @@ def build_parser() -> argparse.ArgumentParser:
             'export-iocs DEST: write a JSON IOC export | export-stix DEST: write a STIX 2.1 bundle | '
             'api-key ACTION: manage the API key | '
             'mfa ACTION: pair the sign-in authenticator app | '
-            'schedule [SOURCE|all --every off|1h|6h|24h]: show or set scheduled syncs | '
+            'schedule [SOURCE|all --every off|1h|2h|6h|24h]: show or set scheduled syncs | '
             'notify [list|add|enable|disable|remove]: manage alert destinations | '
             'import-stix FILE: import a STIX 2.1 JSON bundle | '
             'import-pdf FILE: add a local PDF advisory (see import-pdf --help) | '

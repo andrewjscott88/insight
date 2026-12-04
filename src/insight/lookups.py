@@ -162,7 +162,7 @@ async def look_up_due(
         envelope: dict[str, Any] = {
             k: payload[k] for k in ('status', 'status-code', 'version') if k in payload
         }
-        for cve in cves:  # A CVE missing from the answer has no score yet; caching that avoids asking daily.
+        for cve in cves:  # Cache missing scores too, so they wait until the next daily refresh.
             answer = {
                 **envelope,
                 'total': 1 if cve in rows else 0,

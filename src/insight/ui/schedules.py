@@ -17,7 +17,7 @@ from .messages import tell
 from .workspace import Workspace
 
 #: Choices shown for :data:`insight.services.SCHEDULE_INTERVALS` (minutes).
-CHOICES: Final = {0: 'Off', 60: 'Every hour', 360: 'Every 6 hours', 1440: 'Every day'}
+CHOICES: Final = {0: 'Off', 60: 'Every hour', 120: 'Every two hours', 360: 'Every 6 hours', 1440: 'Every day'}
 SOON: Final = 'soon'
 START_TIMES: Final = {SOON: 'As soon as possible'} | {f'{h:02d}:00': f'{h:02d}:00 UTC' for h in range(24)}
 

@@ -50,7 +50,7 @@ def _reveal_evidence(destination: Literal['report', 'tabs']) -> None:
     )
 
 
-def build_landscape(ws: Workspace) -> None:
+def build_landscape(ws: Workspace, *, embedded: bool = False) -> None:
     selected_focus: tuple[str, str] | None = None
 
     def open_item(item: BriefItem) -> None:
@@ -180,9 +180,7 @@ def build_landscape(ws: Workspace) -> None:
         if selected_focus is not None:
             try:
                 with ws.read() as db:
-                    focused = services.focused_brief(
-                        db, *selected_focus, days=days, max_tlp=ws.app.state.settings.max_tlp
-                    )
+                    focused = services.focused_brief(db, *selected_focus, days=days, max_tlp=ws.reader_limit)
             except (LookupError, ValueError):
                 ui.label(
                     'This focus is no longer available. Search again or choose All intelligence.'
@@ -212,7 +210,10 @@ def build_landscape(ws: Workspace) -> None:
     ws.on_refresh(landscape.refresh)
     with ui.column().classes('intel-brief w-full gap-4 sm:gap-5').mark('intel-brief'):
         with ui.row().classes('brief-heading w-full items-end justify-between gap-3'):
-            heading('Intel brief', 1)
+            if embedded:
+                heading('Explore intelligence', 2)
+            else:
+                heading('Intel brief', 1)
             with ui.row().classes('items-center gap-3 w-full sm:w-auto'):
                 ui.toggle(
                     {days: f'Last {days} days' for days in PERIOD_CHOICES},

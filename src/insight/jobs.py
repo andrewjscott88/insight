@@ -69,17 +69,30 @@ async def _look_up(sessions: SessionFactory, provider: str) -> str:
     return await lookups.look_up_due(sessions, provider)
 
 
+def _publish_digest(sessions: SessionFactory, key: str, at: datetime | None = None) -> str:
+    with sessions.begin() as db:
+        services.set_actor(db, 'schedule')
+        return services.execute_digest_job(db, key, at=at)
+
+
+async def _digest(sessions: SessionFactory, key: str) -> str:
+    return await asyncio.to_thread(_publish_digest, sessions, key)
+
+
 HANDLERS: Final[Mapping[str, Handler]] = {
     services.SOURCE_SYNC: _sync,
     services.ALERT_DELIVERY: _deliver_alerts,
     services.CVE_LOOKUP: _look_up,
+    services.DIGEST_PUBLICATION: _digest,
 }
 
 
 def _queue_due(sessions: SessionFactory, at: datetime) -> None:
     with sessions.begin() as db:
         services.set_actor(db, 'schedule')
+        services.prepare_digest_collections(db, at=at)
         services.enqueue_due_schedules(db, at=at)
+        services.enqueue_due_digest_schedules(db, at=at)
         services.enqueue_due_alerts(db, at=at)
         services.enqueue_due_lookups(db, at=at, unready=lookups.unready_providers())
         services.prune_jobs(db, before=at - KEEP_FINISHED)
@@ -152,6 +165,8 @@ async def _run_lane(
                     raise ValueError(f'No handler for job kind {kind!r}')
                 if kind == services.SOURCE_SYNC and key.startswith('op-'):
                     message = await sync_source(sessions, key, max_tlp=max_tlp, actor='schedule')
+                elif kind == services.DIGEST_PUBLICATION:
+                    message = await asyncio.to_thread(_publish_digest, sessions, key, clock())
                 else:
                     message = await handler(sessions, key)
                 ok = True

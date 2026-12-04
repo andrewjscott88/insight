@@ -417,6 +417,7 @@ class Job(Base):
     message: Mapped[str] = mapped_column(Text, default='')
     actor: Mapped[str] = mapped_column(String(80), default='')
     created_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    scheduled_for: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
 
 
 class Schedule(Base):
@@ -429,6 +430,98 @@ class Schedule(Base):
     next_run_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
     updated_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
     actor: Mapped[str] = mapped_column(String(80), default='')
+
+
+class DigestEdition(Base):
+    """An immutable, public digest snapshot; withdrawal changes only its visibility."""
+
+    __tablename__ = 'digest_editions'
+    __table_args__ = (
+        UniqueConstraint('cadence', 'window_start', 'window_end', name='uq_digest_editions_window'),
+        UniqueConstraint('cadence', 'scheduled_for', name='uq_digest_editions_slot'),
+        CheckConstraint("cadence IN ('daily', 'weekly')", name='ck_digest_editions_cadence'),
+        CheckConstraint("status IN ('published', 'withdrawn')", name='ck_digest_editions_status'),
+        Index('ix_digest_editions_published_at', 'published_at'),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    cadence: Mapped[str] = mapped_column(String(10))
+    window_start: Mapped[str] = mapped_column(UtcTimestamp())
+    window_end: Mapped[str] = mapped_column(UtcTimestamp())
+    published_at: Mapped[str] = mapped_column(UtcTimestamp())
+    timezone: Mapped[str] = mapped_column(String(80))
+    local_time: Mapped[str] = mapped_column(String(5))
+    status: Mapped[str] = mapped_column(String(12), default='published')
+    snapshot: Mapped[str] = mapped_column(Text)
+    actor: Mapped[str] = mapped_column(String(80))
+    scheduled_for: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+
+
+class DigestSchedule(Base):
+    """An explicitly enabled calendar. No row means off; generation invalidates queued jobs."""
+
+    __tablename__ = 'digest_schedules'
+    __table_args__ = (
+        CheckConstraint("cadence IN ('daily', 'weekly')", name='ck_digest_schedules_cadence'),
+        CheckConstraint('weekday >= 0 AND weekday <= 6', name='ck_digest_schedules_weekday'),
+        CheckConstraint('refresh_minutes IN (0, 120)', name='ck_digest_schedules_refresh'),
+    )
+    cadence: Mapped[str] = mapped_column(String(10), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    timezone: Mapped[str] = mapped_column(String(80))
+    local_time: Mapped[str] = mapped_column(String(5))
+    weekday: Mapped[int] = mapped_column(Integer, default=0)
+    refresh_minutes: Mapped[int] = mapped_column(Integer, default=0, server_default=text('0'))
+    generation: Mapped[str] = mapped_column(String(36), default=uid)
+    next_run_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+    updated_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    actor: Mapped[str] = mapped_column(String(80), default='')
+
+
+class DigestCollectionBatch(Base):
+    """One durable source collection shared by digest calendars at the same logical slot."""
+
+    __tablename__ = 'digest_collection_batches'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    slot_at: Mapped[str] = mapped_column(UtcTimestamp(), unique=True)
+    deadline_at: Mapped[str] = mapped_column(UtcTimestamp())
+    status: Mapped[str] = mapped_column(String(20), default='collecting')
+    reason: Mapped[str] = mapped_column(String(40), default='')
+    created_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    capture_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+    epss_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    epss_switch_updated_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+    epss_targets: Mapped[str | None] = mapped_column(Text, default=None)
+    enrichment_started_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+
+
+class DigestCollectionSource(Base):
+    """Exact prerequisite identity; successful completion survives normal job-history pruning."""
+
+    __tablename__ = 'digest_collection_sources'
+    batch_id: Mapped[str] = mapped_column(ForeignKey('digest_collection_batches.id'), primary_key=True)
+    source_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    schedule_updated_at: Mapped[str] = mapped_column(UtcTimestamp())
+    switch_updated_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+    source_revision: Mapped[int | None] = mapped_column(Integer, default=None)
+    job_id: Mapped[str | None] = mapped_column(String(36), default=None)
+    completed_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+
+
+class DigestRun(Base):
+    """One logical calendar slot, independent of the collection's variable completion time."""
+
+    __tablename__ = 'digest_runs'
+    __table_args__ = (UniqueConstraint('cadence', 'slot_at', name='uq_digest_runs_slot'),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    cadence: Mapped[str] = mapped_column(String(10))
+    generation: Mapped[str] = mapped_column(String(36))
+    slot_start: Mapped[str] = mapped_column(UtcTimestamp())
+    slot_at: Mapped[str] = mapped_column(UtcTimestamp())
+    batch_id: Mapped[str] = mapped_column(ForeignKey('digest_collection_batches.id'))
+    status: Mapped[str] = mapped_column(String(20), default='waiting')
+    effective_start: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+    gap_start: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
+    edition_id: Mapped[str | None] = mapped_column(ForeignKey('digest_editions.id'), default=None)
 
 
 class AlertTarget(Base):

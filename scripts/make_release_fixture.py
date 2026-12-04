@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import sys
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import select
@@ -266,6 +266,15 @@ def build(path: Path) -> None:
                 ),
             )
             services.publish_hunt_package(db, hunt_package.id)
+            # Public snapshots and durable collection prerequisites (migration 0034).
+            services.publish_digest_edition(db, 'daily', max_tlp='CLEAR', now=when, timezone='UTC')
+            services.set_digest_schedule(db, 'daily', enabled=True, at=when - timedelta(seconds=1))
+            services.prepare_digest_collections(db, at=when)
+            services.enqueue_due_schedules(db, at=when)
+            services.enqueue_due_digest_schedules(db, at=when)
+            services.set_digest_schedule(db, 'daily', enabled=False, at=when)
+            # The two-hour option is stored independently of the seven-day reporting window (0035).
+            services.set_digest_schedule(db, 'weekly', enabled=False, at=when, refresh_minutes=120)
             # 1.0: a hunt tool saw the beacon while running that package (TIP 4.2)
             services.record_sighting(
                 db,

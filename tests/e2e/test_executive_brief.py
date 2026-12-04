@@ -38,6 +38,7 @@ def test_restricted_sharing_label_wraps_at_phone_widths(context: Any) -> None:
     for width in (320, 390, 1280):
         page.set_viewport_size({'width': width, 'height': 844})
         page.reload()
+        page.get_by_role('button', name='Explore intelligence', exact=True).click()
         # The aggregate must retain the strictest label, including reports from other browser tests.
         expect(page.locator('.intel-brief .tlp-badge')).to_have_text('Named recipients only · TLP:RED')
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -90,6 +91,7 @@ def test_summary_links_to_its_source_report_on_phone_and_desktop(context: Any) -
     evidence = recurring['evidence'][0]
     page.set_viewport_size({'width': 390, 'height': 844})
     page.reload()
+    page.get_by_role('button', name='Explore intelligence', exact=True).click()
     expect(page.get_by_role('heading', name='Executive summary', exact=True)).to_be_visible()
     expect(page.get_by_role('heading', name='A recurring topic in the reports', exact=True)).to_be_visible()
     expect(page.get_by_role('heading', name='Exploited now', exact=True)).to_be_visible()
@@ -105,6 +107,7 @@ def test_summary_links_to_its_source_report_on_phone_and_desktop(context: Any) -
     expect(reader).to_be_in_viewport()
     page.set_viewport_size({'width': 1280, 'height': 900})
     page.reload()
+    page.get_by_role('button', name='Explore intelligence', exact=True).click()
     card.get_by_role('button', name=f'View evidence: {evidence["text"]}', exact=True).click()
     expect(reader).to_be_visible()
     expect(reader).to_be_in_viewport()

@@ -48,6 +48,10 @@ class BriefDocument:
     created_at: str
     published: str
     body: str
+    # Digest provenance only; older brief callers need not load publisher URLs.
+    source_url: str = ''
+    # Digest eligibility only: bounded stored feed summary, never emitted as digest prose.
+    summary: str = ''
 
 
 @dataclass(frozen=True, slots=True)

@@ -184,10 +184,15 @@ def test_epss_single_row_answer_from_a_manual_lookup_counts_and_odd_percentile_i
         (0.001, '0.1%'),
         (0.0423, '4.2%'),
         (0.5, '50%'),
+        (0.9949, '99%'),
+        (0.995, '99.5%'),
+        (0.999, '99.9%'),
+        (0.99999, 'over 99.9%'),
         (1.0, '100%'),
     ],
 )
-def test_percent_never_rounds_a_small_chance_to_zero(probability: float, text: str) -> None:
+def test_percent_never_rounds_to_false_zero_or_certainty(probability: float, text: str) -> None:
+    """Regression: a near-one EPSS probability must not be presented as certain exploitation."""
     assert percent(probability) == text
 
 

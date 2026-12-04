@@ -17,6 +17,12 @@ from insight.themes import THEMES_BY_KEY
 pytestmark = pytest.mark.ui
 
 
+async def explore_intelligence(user: User) -> None:
+    await user.should_see(marker='digest-explore')
+    user.find(marker='digest-explore').click()
+    await user.should_see(marker='intel-brief')
+
+
 def add_report(env: SimpleNamespace, title: str, body: str, *, days_ago: int = 0) -> None:
     with env.app.state.session_factory.begin() as db:
         doc, _ = ingest(db, DocumentInput(title=title, body=body, source_name='Feed', tlp='GREEN'))
@@ -29,8 +35,9 @@ async def test_the_landscape_explains_each_threat_and_opens_its_reports(
 ) -> None:
     add_report(ui_env, 'Ransom wave', 'A ransomware gang got in by phishing (T1566.001).')
     await user.open('/')
+    await explore_intelligence(user)
     with user.scope(marker='intel-brief'):
-        await user.should_see('Intel brief')
+        await user.should_see('Explore intelligence')
         await user.should_see('Ransomware')
         await user.should_see('No history yet')
         await user.should_see('Why it matters: ' + THEMES_BY_KEY['ransomware'].impact)
@@ -48,6 +55,7 @@ async def test_a_new_threat_leads_the_concise_summary(user: User, ui_env: Simple
     for i in range(3):
         add_report(ui_env, f'Botnet report {i}', 'A new botnet of routers.')
     await user.open('/')
+    await explore_intelligence(user)
     with user.scope(marker='brief-summary'):
         await user.should_see('In focus: Botnets is a new topic in your reports.')
     with user.scope(marker='intel-brief'):
@@ -61,6 +69,7 @@ async def test_the_period_defaults_to_thirty_days_and_can_show_seven(
     """Regression: new Intel Brief pages must start at 30 days while keeping the seven-day choice."""
     add_report(ui_env, 'Earlier', 'Phishing kit.', days_ago=20)
     await user.open('/')
+    await explore_intelligence(user)
     with user.scope(marker='intel-brief'):
         await user.should_see('Earlier · Feed')
         await user.should_see(kind=ui.toggle)
@@ -101,6 +110,7 @@ async def test_brief_explains_sharing_without_changing_the_source_label(
         )
         doc_id = doc.id
     await user.open('/')
+    await explore_intelligence(user)
     with user.scope(marker='intel-brief'):
         await user.should_see(f'{audience} · TLP:{label}')
         await user.should_see(guidance)
