@@ -1,5 +1,7 @@
 """Capture the actual current-client download payload, without a browser or a temporary file route."""
 
+import asyncio
+from collections.abc import Callable
 from io import BytesIO
 
 import pytest
@@ -21,6 +23,20 @@ def record_downloads(user: User, monkeypatch: pytest.MonkeyPatch) -> list[Downlo
     # The public call stays stable when NiceGUI changes how its test user simulates downloads.
     monkeypatch.setattr(ui.download, 'content', content)
     return downloads
+
+
+async def eventually(check: Callable[[], object], what: str) -> None:
+    """Guide files are rendered in a worker thread after the click; wait for the result instead of assuming
+    the click has already finished."""
+    for _ in range(500):
+        if check():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError(f'Timed out waiting for {what}')
+
+
+async def wait_for_downloads(downloads: list[Download], count: int) -> None:
+    await eventually(lambda: len(downloads) >= count, f'{count} download(s); got {len(downloads)}')
 
 
 def download_text(download: Download) -> str:

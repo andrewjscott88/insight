@@ -19,7 +19,7 @@ from insight.ratelimit import Policy
 from insight.schemas import DocumentInput
 
 from .conftest import sign_in
-from .hunt_downloads import download_text, record_downloads
+from .hunt_downloads import download_text, record_downloads, wait_for_downloads
 from .test_threat_hunt import choose
 
 pytestmark = pytest.mark.ui
@@ -119,6 +119,7 @@ async def test_a_visitor_builds_a_guide_without_leaving_a_trace(
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await visitor.should_see(marker=marker)
         visitor.find(marker=marker).click()
+    await wait_for_downloads(downloads, 2)
     assert len(downloads) == 2
     for item in downloads:
         text = download_text(item)

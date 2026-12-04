@@ -13,10 +13,12 @@ from sqlalchemy.orm import Session
 
 from ..models import SessionFactory
 from ..permissions import NOT_PERMITTED, Permission
+from ..ratelimit import PUBLIC_GUIDE
 from .messages import tell
 
 ALL_STATUSES: Final = 'All statuses'
 ALL_TLP: Final = 'All TLP levels'
+TOO_MANY_REQUESTS: Final = 'You have made a lot of requests. Wait a minute, then try again.'
 
 
 @dataclass(slots=True)
@@ -154,6 +156,19 @@ class Workspace:
             tell(NOT_PERMITTED, 'warning')
             return False
         return True
+
+    def within_public_budget(self) -> bool:
+        """A visitor's guide builds, query copies and downloads share a per-address budget (ADR 0048).
+
+        Page loads are counted separately; these callbacks are not. Signed-in people always pass.
+        """
+        if not self.public:
+            return True
+        client = self.request.client.host if self.request.client else 'unknown'
+        if self.app.state.rate_limiter.hit(f'public:{client}', PUBLIC_GUIDE).allowed:
+            return True
+        tell(TOO_MANY_REQUESTS, 'warning')
+        return False
 
     def actor(self, permission: Permission) -> str:
         """Who audit events name for ``permission`` done outside :meth:`write` (an outside lookup, a sync).

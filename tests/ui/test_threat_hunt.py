@@ -17,7 +17,7 @@ from insight.hunt_guide import GuideSection, HuntGuide
 from insight.models import AuditEvent, HuntPackage, OperatorSession
 from insight.ui.threat_hunt import KINDS
 
-from .hunt_downloads import download_text, record_downloads
+from .hunt_downloads import download_text, eventually, record_downloads, wait_for_downloads
 from .test_landscape import add_report
 from .test_workspace import record_navigation
 
@@ -71,6 +71,7 @@ async def test_industry_focus_browses_builds_downloads_and_saves_a_sector_hunt(
     user.find(marker='hunt-guide-markdown').click()
     await user.should_see(marker='hunt-guide-pdf')
     user.find(marker='hunt-guide-pdf').click()
+    await wait_for_downloads(downloads, 2)
     assert [item[1] for item in downloads] == [
         'hunt-guide-industry-healthcare.md',
         'hunt-guide-industry-healthcare.pdf',
@@ -170,6 +171,7 @@ async def test_build_preview_download_and_invalidate_when_the_focus_changes(
     downloads = record_downloads(user, monkeypatch)
     user.find(marker='hunt-guide-markdown').click()
     user.find(marker='hunt-guide-pdf').click()
+    await wait_for_downloads(downloads, 2)
     assert [item[1] for item in downloads] == [
         'hunt-guide-theme-ransomware.md',
         'hunt-guide-theme-ransomware.pdf',
@@ -240,6 +242,7 @@ async def test_each_starting_point_searches_the_service_and_builds_only_on_reque
     user.find(marker='hunt-guide-markdown').click()
     await user.should_see(marker='hunt-guide-pdf')
     user.find(marker='hunt-guide-pdf').click()
+    await wait_for_downloads(downloads, 2)
     filename = 'G0016' if kind == 'actor' else 'choice-with-space'
     assert [item[1] for item in downloads] == [
         f'hunt-guide-{kind}-{filename}.md',
@@ -285,7 +288,7 @@ async def test_a_revoked_session_cannot_build_or_download_a_guide(
     await user.should_see(marker='hunt-guide-pdf')
     user.find(marker='hunt-guide-pdf').click()
     user.find(marker='hunt-guide-build').click()
-    assert downloads
+    await eventually(lambda: len(downloads) == 2, 'both refused clicks to redirect')
     assert {target for target, _ in downloads} == {'/login'}
 
 

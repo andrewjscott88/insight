@@ -17,7 +17,7 @@ from insight.hunt_guide import GuideQuery, GuideSection, HuntGuide
 from insight.models import AuditEvent
 
 from .conftest import sign_in
-from .hunt_downloads import download_text, record_downloads
+from .hunt_downloads import download_text, record_downloads, wait_for_downloads
 from .test_threat_hunt import choose
 from .test_workspace import record_navigation
 
@@ -99,6 +99,7 @@ async def test_query_display_copy_and_files_keep_the_same_exact_syntax(
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await reader.should_see(marker=marker)
         reader.find(marker=marker).click()
+    await wait_for_downloads(downloads, 2)
     markdown = download_text(downloads[0])
     assert f'```{language}\n{QUERY}\n```' in markdown
     pdf = download_text(downloads[1])

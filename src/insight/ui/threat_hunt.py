@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Callable
 
@@ -22,9 +23,24 @@ from .workspace import Workspace
 KINDS = FOCUS_KINDS
 
 
+def _guide_file(
+    ws: Workspace, kind: str, ref: str, format: str, limit: str | None, *, public: bool
+) -> tuple[HuntGuide, bytes]:
+    """Rebuild the guide from current evidence and render its file. Runs in a worker thread, so a large
+    PDF never holds up the event loop that serves every open page."""
+    with ws.read() if public else ws.write(Permission.READ) as db:
+        current = services.hunt_guide(db, kind, ref, max_tlp=limit)
+        content = to_pdf(current) if format == 'pdf' else to_markdown(current).encode('utf-8')
+        if not public:
+            services.audit(db, 'hunt.guide', current.ref, f'{current.kind}; {format}; TLP:{current.tlp}')
+    return current, content
+
+
 def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
     guide: HuntGuide | None = None
     saved_id: str | None = None
+    # One file at a time per page: repeated clicks wait their turn, so files arrive in the order asked.
+    rendering = asyncio.Lock()
 
     def invalidate() -> None:
         nonlocal guide, saved_id
@@ -56,6 +72,8 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
         if not ws.authorized() or not picker.ref:
             return
         if not ws.public and not ws.allowed(Permission.READ):
+            return
+        if not ws.within_public_budget():
             return
         invalidate()
         limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
@@ -104,25 +122,29 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
         open_saved(package_id)
         tell('Saved as a draft hunt package. Review it before publishing.', 'success')
 
-    def download(format: str) -> None:
+    def may_download() -> bool:
         if not ws.authorized() or guide is None:
+            return False
+        return ws.public or ws.allowed(Permission.READ)
+
+    async def download(format: str) -> None:
+        # Count the click before waiting, so a flood of clicks is refused instead of queued.
+        if not may_download() or not ws.within_public_budget():
             return
-        public = ws.public
-        if not public and not ws.allowed(Permission.READ):
-            return
-        limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
-        try:
-            with ws.read() if public else ws.write(Permission.READ) as db:
-                current = services.hunt_guide(db, guide.kind, guide.ref, max_tlp=limit)
-                content = to_pdf(current) if format == 'pdf' else to_markdown(current).encode('utf-8')
-                if not public:
-                    services.audit(
-                        db, 'hunt.guide', current.ref, f'{current.kind}; {format}; TLP:{current.tlp}'
-                    )
-        except (LookupError, ValueError):
-            invalidate()
-            tell('This focus is no longer available. Choose another one.', 'error')
-            return
+        async with rendering:
+            # Check again after waiting: the session, role or chosen focus may have changed meanwhile.
+            if not may_download() or guide is None:
+                return
+            public = ws.public
+            limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+            try:
+                current, content = await asyncio.to_thread(
+                    _guide_file, ws, guide.kind, guide.ref, format, limit, public=public
+                )
+            except (LookupError, ValueError):
+                invalidate()
+                tell('This focus is no longer available. Choose another one.', 'error')
+                return
         name = re.sub(r'[^a-zA-Z0-9_-]', '-', f'hunt-guide-{current.kind}-{current.ref}')
         ui.download.content(
             content,

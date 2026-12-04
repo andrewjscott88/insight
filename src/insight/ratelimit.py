@@ -48,6 +48,9 @@ AUTH_FAILURES: Final = Policy('auth-failures', 10, 60)
 #: Failed sign-ins through the identity provider, per client address (ADR 0046). Only failures are counted;
 #: once they are used up, callbacks are refused before anything reaches the provider.
 SSO_FAILURES: Final = Policy('sso-failures', 10, 60)
+#: Public-view visitors' hunt-guide builds, query copies and file downloads, per client address (ADR 0048).
+#: Page loads have their own budget; these button callbacks rebuild a guide and may render a file.
+PUBLIC_GUIDE: Final = Policy('public-guide', 20, 60)
 
 
 @dataclass(frozen=True, slots=True)

@@ -230,8 +230,10 @@ What a visitor gets:
   requirements, hunt records, saved hunt packages and products.
 
 Page loads are rate-limited by address (300 a minute). Behind a reverse proxy, set `INSIGHT_TRUSTED_PROXIES`
-(see "Reverse proxy"); otherwise every visitor shares the proxy's address and so one budget. Interactive clicks
-are not counted separately, so on a public site also rate-limit at the reverse proxy. People who sign in (the operator, and anyone with a
+(see "Reverse proxy"); otherwise every visitor shares the proxy's address and so one budget. A visitor's
+Threat Hunt clicks (build guide, copy query, download PDF or Markdown) share a second budget of 20 a minute
+per address; a refused click asks them to wait. Other interactive clicks are not counted separately, so on a
+public site also rate-limit at the reverse proxy. People who sign in (the operator, and anyone with a
 role who signs in through the identity provider) get the full workspace for their role; the sign-in page links back to the public view.
 
 **Move a public site from open access to the public view:**

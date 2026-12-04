@@ -63,6 +63,9 @@
 - Every built Threat Hunt guide offers PDF and Markdown downloads, including TLP:CLEAR guides in the
   public view. Files download from the current page without a new tab. Each click rechecks access and
   rebuilds current visible evidence; saving packages and API access still require sign-in.
+- A visitor's Threat Hunt clicks (build guide, copy query, download PDF or Markdown) now share a budget of
+  20 a minute per address; page-load limits never counted them. Guide files are built in a worker thread,
+  one at a time per page, so a large PDF no longer holds up every other open page.
 - Digest publication now rolls back saved editions and their audit records together if the surrounding
   transaction fails. Concurrent publication of the same slot still returns one unchanged edition.
 - Digest source health separates feeds that are not configured from failed checks. Missing credentials do

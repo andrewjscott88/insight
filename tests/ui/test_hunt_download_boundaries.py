@@ -15,7 +15,7 @@ from insight import services
 from insight.models import AuditEvent, Document, HuntPackage
 from insight.schemas import DocumentInput
 
-from .hunt_downloads import download_text, record_downloads
+from .hunt_downloads import download_text, eventually, record_downloads, wait_for_downloads
 from .test_roles_ui import open_as
 from .test_threat_hunt import choose
 from .test_workspace import record_navigation
@@ -68,6 +68,7 @@ async def test_public_actor_has_both_files_without_routes_writes_or_api_access(
         marker = 'hunt-guide-markdown' if format == 'md' else 'hunt-guide-pdf'
         await visitor.should_see(marker=marker)
         visitor.find(marker=marker).click()
+        await wait_for_downloads(downloads, 1 if format == 'md' else 2)
         assert downloads[-1][1] == f'hunt-guide-actor-G0069.{format}'
         text = download_text(downloads[-1])
         assert 'MuddyWater' in text
@@ -106,7 +107,7 @@ async def test_public_download_rechecks_subject_and_invalidates_stale_preview(
     marker = 'hunt-guide-markdown' if format == 'md' else 'hunt-guide-pdf'
     await visitor.should_see(marker=marker)
     visitor.find(marker=marker).click()
-    await visitor.should_see('This focus is no longer available. Choose another one.')
+    await visitor.should_see('This focus is no longer available. Choose another one.', retries=50)
     await visitor.should_see('Choose a focus, then build your guide to see it here.')
     assert downloads == []
     for name in ('hunt-guide-markdown', 'hunt-guide-pdf'):
@@ -133,6 +134,7 @@ async def test_lowered_instance_limit_applies_to_download_and_next_preview(
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await user.should_see(marker=marker)
         user.find(marker=marker).click()
+        await wait_for_downloads(downloads, 1 if marker == 'hunt-guide-markdown' else 2)
         text = download_text(downloads[-1])
         assert 'Clear ransomware advisory' in text
         assert 'Private ransomware case' not in text
@@ -174,6 +176,7 @@ async def test_revoked_private_session_only_downloads_fresh_public_evidence(
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await user.should_see(marker=marker)
         user.find(marker=marker).click()
+        await wait_for_downloads(downloads, 1 if marker == 'hunt-guide-markdown' else 2)
         text = download_text(downloads[-1])
         assert 'Clear ransomware advisory' in text
         assert 'Private ransomware case' not in text
@@ -194,6 +197,7 @@ async def test_turning_public_view_off_refuses_stale_downloads(
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await visitor.should_see(marker=marker)
         visitor.find(marker=marker).click()
+    await eventually(lambda: len(navigation) == 2, 'both refused clicks to redirect')
     assert not downloads
     assert {target for target, _ in navigation} == {'/login'}
 
@@ -210,6 +214,7 @@ async def test_role_change_keeps_reader_downloads_but_refuses_saved_package(
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await reader.should_see(marker=marker)
         reader.find(marker=marker).click()
+    await wait_for_downloads(downloads, 2)
     assert len(downloads) == 2
     reader.find(marker='hunt-guide-save-package').click()
     with ui_env.app.state.session_factory() as db:

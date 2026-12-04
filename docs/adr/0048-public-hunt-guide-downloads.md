@@ -30,8 +30,14 @@ Signed-in downloads also opened a new tab from a callback instead of requesting 
 ## Consequences and checks
 
 Files represent evidence visible at download time, so they may differ from an earlier preview. Public
-readers still cannot save packages, access private working material or use the API. Existing public
-workspace rate limits and proxy guidance apply to these bounded callbacks too.
+readers still cannot save packages, access private working material or use the API.
+
+Page-load limits do not count button callbacks, so a visitor's guide builds, query copies and file
+downloads share their own budget per client address (`public-guide`, 20 a minute). A refused click changes
+nothing and says to wait. Files are rebuilt and rendered in a worker thread, one at a time per page, so a
+large PDF does not hold up the event loop that serves every open page. Signed-in people are not counted
+against this budget. Behind a reverse proxy, `INSIGHT_TRUSTED_PROXIES` must be set, or every visitor shares
+the proxy's address and one budget; keep the proxy's own rate limit as well.
 
 Regression coverage verifies both artifact formats across guide kinds, public zero-write delivery,
 current visibility and instance limits, expired sessions, and the unchanged API authentication boundary.

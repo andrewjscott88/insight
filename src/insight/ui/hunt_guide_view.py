@@ -23,6 +23,8 @@ PLATFORMS = {
 def _copy_query(ws: Workspace, guide: HuntGuide, query: GuideQuery) -> None:
     if not ws.authorized() or (not ws.public and not ws.allowed(Permission.READ)):
         return
+    if not ws.within_public_budget():
+        return
     limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
     try:
         with ws.read() as db:
