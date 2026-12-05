@@ -13,41 +13,142 @@ response and dark-web collection they sell.
 Background: [docs/CI_CD.md](docs/CI_CD.md) (pipeline), [docs/VALIDATION.md](docs/VALIDATION.md) (what is not yet
 verified) and the README's "Scope and known limits".
 
-## Workspace enhancement: agent-ready hunt guides (proposed)
+## Workspace enhancement: agent-ready hunt guides, all guide kinds (proposed)
 
-Proposed, not scheduled: from an evaluation of the Salt Typhoon actor hunt guide produced by the hunt-guide
-path of PR #137. Tracking issue: [#154](https://github.com/andrewjscott88/insight/issues/154). Today playbook
-matching is by exact technique ID against eight Windows templates, so 54 of 178 groups get no queries; actor
-guides drop the library's log sources and catalog references; and the printed 12 techniques are an alphabetical
-cut. The proposal is a machine-readable `insight-hunt-guide-2` document (hypotheses, data requirements,
-Sigma/SPL/KQL/ES|QL, outcome rules, silver/gold trust tiers, STIX and Shift mapping) so a human-approved,
-read-only agent can run hunts. [ADR 0049](docs/adr/0049-actionable-actor-hunts.md) (no runtime model content)
-stays in force. None of it adds telemetry execution inside Insight.
+Proposed, not scheduled. Roadmap v2 from an evaluation of the hunt-guide path of PR #137 (merged as 3ec562a):
+make **every** hunt guide great, not only Salt Typhoon. Tracking issue [#154](https://github.com/andrewjscott88/insight/issues/154);
+43 items in seven phases, each with its own issue, size (S up to 2 days, M up to 1 week, L over 1 week), dependencies
+and acceptance criteria. Baseline (2026-12-04): 124 of 178 groups get at least one playbook and 54 get none, but the
+playbooks are eight Windows templates covering 5.5% of group-technique pairs; no hunt is tiered; seven of nine guide
+kinds have no queries. Targets after P3: silver or gold hunts for 95% of groups, at least half of printed hunts gold,
+a CI quality gate (R03) that blocks regressions. The proposal is a machine-readable `insight-hunt-guide-2` document
+(hypotheses, data requirements, Sigma/SPL/KQL/ES|QL, outcome rules, silver/gold tiers, STIX and Shift mapping) so a
+human-approved, read-only agent can run hunts, plus environment tailoring from a metadata-only telemetry inventory.
+[ADR 0049](docs/adr/0049-actionable-actor-hunts.md) (no runtime model content) stays in force. Nothing here adds
+telemetry execution inside Insight.
 
-**Quick wins** (hunt-guide path only, no new dependency)
+**P0 Measure**
 
-- [ ] [#138](https://github.com/andrewjscott88/insight/issues/138) Keep *Behaviours to check* and *Logs and data to gather* for actor guides (`services/hunt_guides.py`).
-- [ ] [#139](https://github.com/andrewjscott88/insight/issues/139) Describe queries only when playbooks exist; one structured epistemics block (`hunt_playbooks.py`, `hunt_guide.py`).
-- [ ] [#140](https://github.com/andrewjscott88/insight/issues/140) Rank techniques by corroboration, hunt-ability and distinctiveness instead of an alphabetical cut (`hunt_playbooks.py`, `hunt_guide_plan.py`).
-- [ ] [#141](https://github.com/andrewjscott88/insight/issues/141) *Why this hunt matters* from catalog description, industries, references and software, with source ids (`services/hunt_guides.py`, `data/actors.json`).
-- [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) Defang only indicators; URLs in code spans (`hunt_guide.py`, `ioc_export.py`).
-- [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) Guide id, version, content hash, `valid_until` and per-technique ATT&CK release (`hunt_guide.py`, `web/routes/hunt_guides.py`).
-- [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) Alias candidates from catalog text, analyst-approved, never a merge (`services/actors.py`, `scripts/update_attack.py`).
+- [ ] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind. Depends on: none.
+- [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
+- [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
+- [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
+- [ ] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
 
-**Next** (schema and verification; the pySigma step adds dependencies and needs an ADR)
+**P1 Quick wins**
 
-- [ ] [#145](https://github.com/andrewjscott88/insight/issues/145) Typed `insight-hunt-guide-2` model and published JSON Schema (new `hunt_guide_schema.py`).
-- [ ] [#146](https://github.com/andrewjscott88/insight/issues/146) Template catalog v2: data files, Sigma as source of truth, telemetry families, selection by ATT&CK data component (`hunt_queries.py`, `hunt_playbooks.py`).
-- [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) Convert Sigma to SPL, KQL, EQL and ES|QL with pySigma backends (new `hunt_convert.py`, lock files, new ADR).
-- [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) Verification harness with fixtures, positive controls and silver/gold tiers (`scripts/verify_hunt_templates.py`, `tests/unit/test_hunt_templates.py`).
-- [ ] [#149](https://github.com/andrewjscott88/insight/issues/149) Catalog references as unlinked public sources; ingest CISA's JSON IOC list (`services/hunt_guides.py`, `services/threat_guides.py`).
+- [ ] [#138](https://github.com/andrewjscott88/insight/issues/138) **R06** (S) One planning pipeline: restore behaviours and logs on actor guides. Depends on: none.
+- [ ] [#139](https://github.com/andrewjscott88/insight/issues/139) **R07** (S) Conditional overview and one epistemics block. Depends on: none.
+- [ ] [#140](https://github.com/andrewjscott88/insight/issues/140) **R08** (M) Evidence-first technique ranking for every kind. Depends on: R06.
+- [ ] [#141](https://github.com/andrewjscott88/insight/issues/141) **R09** (S) Why block from catalog data already loaded. Depends on: none.
+- [ ] [#149](https://github.com/andrewjscott88/insight/issues/149) **R10** (S) Catalog references as unlinked public sources. Depends on: R09.
+- [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
+- [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
+- [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
+- [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene. Depends on: none.
+- [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) **R15** (S) Guide identity and frozen downloads. Depends on: none.
+- [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.
 
-**Larger** (API, migrations and the Shift repository)
+**P2 Foundations**
 
-- [ ] [#150](https://github.com/andrewjscott88/insight/issues/150) Hunt results contract and endpoint: HIT, NULL_WITH_COVERAGE, INCONCLUSIVE, BLOCKED (`web/routes/sightings.py`, `schemas.py`, a migration after 0035).
-- [ ] [#151](https://github.com/andrewjscott88/insight/issues/151) Export guides as signed Shift knowledge packs and hypothesis candidate bundles (`services/hunt_package_stix.py` and neighbours). Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59), a network-device CLI, config-change and AAA accounting event class.
-- [ ] [#152](https://github.com/andrewjscott88/insight/issues/152) STIX: hypotheses, tiers and confidence; `spl`, `kql`, `esql`, `eql` pattern types (`hunt_package_stix.py`, `stix_validation.py`, `RuleKind`).
-- [ ] [#153](https://github.com/andrewjscott88/insight/issues/153) Currency agent that only proposes drafts into staging. **Blocked:** conflicts with the 26 November decision that took opt-in LLM proposals (TIP 3.6) off the roadmap; needs a maintainer decision first.
+- [ ] [#145](https://github.com/andrewjscott88/insight/issues/145) **R17** (L) insight-hunt-guide-2 typed model and JSON Schema. Depends on: R15.
+- [ ] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Depends on: R17.
+- [ ] [#164](https://github.com/andrewjscott88/insight/issues/164) **R19** (M) Selection by data component and telemetry family. Depends on: R18.
+- [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18.
+- [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
+- [ ] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
+
+**P3 Template families**
+
+- [ ] [#166](https://github.com/andrewjscott88/insight/issues/166) **R23** (M) Ransomware and eCrime family. Depends on: R19, R21.
+- [ ] [#167](https://github.com/andrewjscott88/insight/issues/167) **R24** (M) Identity and cloud control-plane family. Depends on: R19, R21.
+- [ ] [#168](https://github.com/andrewjscott88/insight/issues/168) **R25** (L) ICS family with T0xxx techniques. Depends on: R19, R21. Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59).
+- [ ] [#169](https://github.com/andrewjscott88/insight/issues/169) **R26** (M) Edge and network-device family. Depends on: R19, R21. Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59).
+- [ ] [#170](https://github.com/andrewjscott88/insight/issues/170) **R27** (M) Linux, ESXi, macOS and container host family. Depends on: R19, R21.
+- [ ] [#171](https://github.com/andrewjscott88/insight/issues/171) **R28** (M) Endpoint APT and living-off-the-land expansion. Depends on: R19, R21.
+- [ ] [#172](https://github.com/andrewjscott88/insight/issues/172) **R29** (M) Hunts for theme, industry, software and subject guides. Depends on: R19.
+
+**P4 Tailoring and feedback**
+
+- [ ] [#173](https://github.com/andrewjscott88/insight/issues/173) **R30** (L) Telemetry inventory model. Depends on: R17.
+- [ ] [#174](https://github.com/andrewjscott88/insight/issues/174) **R31** (M) Can't-run flags per hunt. Depends on: R30, R18.
+- [ ] [#175](https://github.com/andrewjscott88/insight/issues/175) **R32** (L) Exposure-aware ranking. Depends on: R30, R08.
+- [ ] [#150](https://github.com/andrewjscott88/insight/issues/150) **R33** (L) Hunt results contract and endpoint. Depends on: R17.
+- [ ] [#176](https://github.com/andrewjscott88/insight/issues/176) **R34** (M) Outcome-weighted ranking. Depends on: R33, R32.
+- [ ] [#177](https://github.com/andrewjscott88/insight/issues/177) **R35** (S) Template feedback and auto-demotion. Depends on: R33, R21.
+
+**P5 Analyst UX**
+
+- [ ] [#178](https://github.com/andrewjscott88/insight/issues/178) **R36** (M) Environment-aware builder. Depends on: R31.
+- [ ] [#179](https://github.com/andrewjscott88/insight/issues/179) **R37** (S) Coverage panel. Depends on: R08.
+- [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
+- [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
+- [ ] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.
+
+**P6 Agents and exchange**
+
+- [ ] [#152](https://github.com/andrewjscott88/insight/issues/152) **R41** (M) STIX and TAXII carry runnable hunts. Depends on: R17, R21.
+- [ ] [#151](https://github.com/andrewjscott88/insight/issues/151) **R42** (L) Shift-Harness export. Depends on: R17, R21, R33. Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59).
+- [ ] [#153](https://github.com/andrewjscott88/insight/issues/153) **R43** (L) Propose-only currency agent. Depends on: R21, R10. **Blocked:** conflicts with the 26 November decision taking LLM proposals (TIP 3.6) off the roadmap and with ADR 0049; needs a maintainer decision first.
+
+Guardrails on every item: no model text ships in a guide; query text is never built from report text or
+indicators; precision first ([ADR 0007](docs/adr/0007-extraction-precision-first.md)); only silver and gold hunts print;
+TLP and permission rules are unchanged.
+
+Dependency graph (item ids; issue numbers are in the lists above):
+
+```mermaid
+graph LR
+  R01 --> R02
+  R01 --> R03
+  R02 --> R03
+  R01 --> R04
+  R06 --> R08
+  R09 --> R10
+  R08 --> R11
+  R15 --> R17
+  R17 --> R18
+  R18 --> R19
+  R18 --> R20
+  R18 --> R21
+  R20 --> R21
+  R17 --> R22
+  R19 --> R23
+  R21 --> R23
+  R19 --> R24
+  R21 --> R24
+  R19 --> R25
+  R21 --> R25
+  R19 --> R26
+  R21 --> R26
+  R19 --> R27
+  R21 --> R27
+  R19 --> R28
+  R21 --> R28
+  R19 --> R29
+  R17 --> R30
+  R30 --> R31
+  R18 --> R31
+  R30 --> R32
+  R08 --> R32
+  R17 --> R33
+  R33 --> R34
+  R32 --> R34
+  R33 --> R35
+  R21 --> R35
+  R31 --> R36
+  R08 --> R37
+  R33 --> R38
+  R17 --> R39
+  R15 --> R40
+  R17 --> R41
+  R21 --> R41
+  R17 --> R42
+  R21 --> R42
+  R33 --> R42
+  R21 --> R43
+  R10 --> R43
+```
 
 ## Workspace enhancement: daily and weekly editions (unreleased)
 
