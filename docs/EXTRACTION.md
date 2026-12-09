@@ -1,4 +1,4 @@
-# Indicator extraction (`regex-v5`)
+# Indicator extraction (`regex-v6`)
 
 `insight/extraction.py` turns report text into **mentions**: kind, canonical value, exact character offsets and
 surrounding evidence. It is deterministic. It never judges maliciousness or attributes activity; accepting an
@@ -59,7 +59,9 @@ as `CVE-2024-12345@example.org` together as one observation and preserves its or
 | Zero padding | `192.000.002.033` | `192.0.2.33` when every octet has 3 digits (fixed-width logs); `010.1.2.03` is rejected as ambiguous (octal?) |
 | IPv4-mapped IPv6 | `::ffff:203.0.113.9` | `203.0.113.9`: one entity to pivot on, never the truncated `::ffff:203` |
 | Zone IDs | `fe80::1%eth0` | `fe80::1` (the zone is host-local context) |
-| Wrapped hashes | 48 hex + newline + 16 hex | Joined into one SHA-256. An **even** split into two valid lengths (32 + 32) is kept as two hashes, because it cannot be told apart from the common one-hash-per-line list. |
+| Wrapped hashes | 48 hex + newline + 16 hex | Joined into one SHA-256. An unlabelled **even** split into two valid lengths (32 + 32) remains two independent MD5 values. |
+| Labelled table continuations | A `SHA-256 (wrapped)` row, then a row with an empty type cell | Joined only when the complete length agrees with the declared hash. Exact evidence includes the table bridge. An invalid declared digest contributes no shorter hashes. |
+| Interrupted hash tokens | 32 hex + invisible character + 32 hex | No MD5 fragments and no guessed joined hash. A hash candidate may not be attached to a Unicode word character or combining mark. |
 | URL punctuation | `(see https://x/a).`, `https://en.wikipedia.org/wiki/Foo_(bar)` | Trailing punctuation and *unbalanced* closing brackets are trimmed; balanced ones are kept |
 | E-mail addresses | `Analyst+Case@Example[.]org` | One `email` indicator, `Analyst+Case@example.org`, flagged as personal data. The original spelling stays in the evidence. |
 
@@ -79,9 +81,11 @@ emoji. The API therefore also returns `start_offset_utf16`/`end_offset_utf16`. U
 
 ## Measuring quality
 
-`tests/corpus/extraction.json` holds labelled snippets and points to two full synthetic reports. Three snippets
-quote U.S. government-authored advisories. Each carries its author, page, source URL and reuse basis.
-The defanged examples are synthetic and use reserved names. The bracketed scheme follows the
+`tests/corpus/extraction.json` holds 279 labelled entries and points to two full synthetic reports. The original
+39 remain, alongside 125 new published NCSC/CISA excerpts and 115 explicitly constructed format/adversarial
+cases. Every entry records its source, licence and labelling notes. The corpus includes all ten kinds,
+defanging, tables, PDF text layers, non-English context, split hashes and version-number negatives. See the
+[source and methodology notes](../tests/corpus/README.md). The bracketed scheme follows the
 [Safe-IOC Internet-Draft](https://www.ietf.org/archive/id/draft-grimminck-safe-ioc-sharing-14.html).
 
 ```sh
@@ -90,11 +94,17 @@ python scripts/benchmark_extraction.py --report out.md    # Markdown report with
 python scripts/benchmark_extraction.py --update-baseline  # after a reviewed, intentional change
 ```
 
-CI fails if any kind loses more than one point of precision or recall. If the corpus itself changed, it says
-"corpus changed" instead of reporting false regressions. On the same 39 corpus entries, `regex-v4` scored
-94.8% precision and 95.7% recall. `regex-v5` scored 98.3% precision and 99.1% recall.
-Its remaining miss is the SHA-256 split across two table
-rows in SALT MERIDIAN. The two halves appear as MD5 values. These scores describe this corpus.
+CI still fails if any kind loses more than one point of precision or recall. If the corpus itself changed,
+it says "corpus changed" instead of reporting false regressions. Exact-label tests also cover every entry,
+and check the original 39 separately so expansion cannot hide an old error.
+
+On the same original 39 entries, `regex-v4` scored 94.8% precision and 95.7% recall; `regex-v5` scored 98.3%
+and 99.1%. `regex-v6` scores 100% for both after fixing the explicitly labelled SALT MERIDIAN hash. On the
+expanded 279 entries it finds all 323 expected decisions, with no false positives. The report shows per-kind
+counts and two-sided 95% Wilson score intervals. The overall interval is 98.8%–100%; SHA-512 has only four
+decisions and an interval of 51.0%–100%. Related excerpts and constructed variants are not independent reports.
+These descriptive intervals are not a claim about unseen-report accuracy. The existing gate uses its original
+point scores, not interval bounds. See [ADR 0056](adr/0056-extraction-corpus-and-hash-boundaries.md).
 
 ## Maintaining the TLD list
 

@@ -1,5 +1,5 @@
 {
-  "corpus_sha256": "4712cd7ea34297d0da3cd144237d6d7995ebfd059054dac70c52f2bcabb45316",
+  "corpus_sha256": "a77648b575f2724aa3c748f352877fc21cc448c0c96babf5f342094cbf6c068d",
   "scores": {
     "cidr": {
       "precision": 1.0,
@@ -22,7 +22,7 @@
       "recall": 1.0
     },
     "md5": {
-      "precision": 0.6667,
+      "precision": 1.0,
       "recall": 1.0
     },
     "sha1": {
@@ -31,7 +31,7 @@
     },
     "sha256": {
       "precision": 1.0,
-      "recall": 0.8
+      "recall": 1.0
     },
     "sha512": {
       "precision": 1.0,
@@ -42,8 +42,8 @@
       "recall": 1.0
     },
     "overall": {
-      "precision": 0.9828,
-      "recall": 0.9913
+      "precision": 1.0,
+      "recall": 1.0
     }
   }
 }

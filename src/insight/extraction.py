@@ -24,7 +24,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 Kind = Literal['cve', 'url', 'sha512', 'sha256', 'sha1', 'md5', 'ip', 'domain', 'cidr', 'email']
 
-EXTRACTOR_VERSION: Final = 'regex-v5'
+EXTRACTOR_VERSION: Final = 'regex-v6'
 MAX_MENTIONS: Final = 2000
 EVIDENCE_CONTEXT: Final = 90
 
@@ -89,6 +89,21 @@ _URL = re.compile(rf'(?:\bhttps?|{_BRACKETED_SCHEME})://[^\s<>"\'`|]+', re.IGNOR
 _HEX = re.compile(r'\b[0-9a-f]{32,128}\b', _ASCII_I)
 # A hash wrapped onto the next line (PDF/e-mail export): first part ends a line, second part starts the next.
 _WRAPPED_HEX = re.compile(r'\b([0-9a-f]{8,124})[ \t]*\r?\n[ \t]*([0-9a-f]{4,124})\b', _ASCII_I)
+# A labelled Markdown continuation is unambiguous even at 32 + 32 characters. Keep the
+# bridge bounded and require an empty type cell on the continuation row. Ordinary hash
+# lists retain their independent values. The raw form also preserves re-canonicalisation
+# of the exact evidence span (which includes the table delimiters and the note).
+_TABLE_HASH_RAW = re.compile(
+    r'(?P<first>[0-9a-f]{1,128})[ \t]*\|[^\r\n|]{0,160}\|[ \t]*\r?\n'
+    r'[ \t]*\|[ \t]*\|[ \t]*(?P<second>[0-9a-f]{1,128})',
+    _ASCII_I,
+)
+_TABLE_HASH = re.compile(
+    r'^[ \t]*\|[ \t]*(?P<label>MD5|SHA-?1|SHA-?256|SHA-?512)[ \t]+\(wrapped\)[ \t]*\|[ \t]*'
+    + _TABLE_HASH_RAW.pattern
+    + r'(?=[ \t]*\|)',
+    _ASCII_I | re.MULTILINE,
+)
 _IPV4 = re.compile(r'(?<![\w.:])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\w|/[+-]?\d)', re.ASCII)
 _IPV6 = re.compile(
     r'(?<![\w:.])(?:[0-9a-f]{0,4}:){2,}(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-f]{0,4})(?![\w:]|\.\w|/[+-]?\d)',
@@ -260,7 +275,8 @@ def _canonical_ip(value: str) -> str:
 
 
 def _canonical_hash(kind: str, value: str) -> str:
-    digest = ''.join(value.split()).lower()
+    table = _TABLE_HASH_RAW.fullmatch(value)
+    digest = (table.group('first') + table.group('second') if table else ''.join(value.split())).lower()
     if HASH_KINDS.get(len(digest)) != kind or not re.fullmatch(r'[0-9a-f]+', digest):
         raise ValueError(f'Not a {kind} digest')
     return digest
@@ -475,6 +491,14 @@ def _add_ips(mentions: _Mentions, url_spans: list[Span]) -> None:
 def _add_hashes(mentions: _Mentions) -> None:
     """MD5/SHA1/SHA256/SHA512 digests, including digests wrapped onto the next line."""
     joined: list[Span] = []
+    for match in _TABLE_HASH.finditer(mentions.work):
+        start, end = match.start('first'), match.end('second')
+        label = match.group('label').replace('-', '').lower()
+        kind = HASH_KINDS.get(len(match.group('first')) + len(match.group('second')))
+        if kind is not None and kind == label:
+            mentions.add(kind, start, end)
+        # Even a malformed declared digest must not turn into independent shorter hashes.
+        joined.append((start, end))
     for match in _WRAPPED_HEX.finditer(mentions.work):
         first, second = len(match.group(1)), len(match.group(2))
         kind = HASH_KINDS.get(first + second)
@@ -482,13 +506,19 @@ def _add_hashes(mentions: _Mentions) -> None:
         if (
             kind is not None
             and not (first in HASH_KINDS and second in HASH_KINDS)
+            and not _is_fragment(mentions.work, *match.span())
+            and not _within(joined, *match.span())
             and mentions.add(kind, *match.span())
         ):
             joined.append(match.span())
     for match in _HEX.finditer(mentions.work):
         start, end = match.span()
         kind = HASH_KINDS.get(end - start)
-        if kind is not None and not _within(joined, start, end):
+        if (
+            kind is not None
+            and not _within(joined, start, end)
+            and not _is_fragment(mentions.work, start, end)
+        ):
             mentions.add(kind, start, end)
 
 
