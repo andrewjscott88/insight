@@ -8,7 +8,27 @@ The `insight.services` package is the only query and command layer. Neither fron
 
 Explicit source sync → fixed HTTPS connector → bounded parse → document/entity/observation transaction.
 
-The narrower first release trades the research report's React, RabbitMQ/Celery, PostgreSQL and object-storage fleet for a directly runnable local container. Python owns both backend and GUI. Business/data modules are separate so a job queue, PostgreSQL and stronger authentication can be introduced later.
+The narrower first release trades the research report's React, RabbitMQ/Celery, PostgreSQL and object-storage
+fleet for a directly runnable local container. Python owns both backend and GUI. PostgreSQL and OIDC are
+supported, while execution stays in one worker with in-memory rate limits and an in-process job runner.
+
+## Standing constraints and destination integrations
+
+The maintainer's no-model and single-worker decisions of 26 November 2026 were reaffirmed on 8 December
+2026. Current roadmap work prioritises one analyst without removing existing OIDC, role, MFA or session
+controls. Insight calls, embeds and runs no model; deterministic code and stored evidence produce its
+briefs, digests and hunt guides. [The no-model boundary](LLM_EXTENSION.md) records that constraint.
+
+[ADR 0058](adr/0058-integration-posture.md) records the approved direction for future SIEM/EDR destination
+integrations. They may deliver labelled, expiring indicators and detection content only after explicit
+per-destination enablement, with current permission/TLP checks, publisher limits, controlled egress,
+attributed audit, dry runs and revocation. The default destination action is detect or alert. Insight
+does not run telemetry searches or detection rules. This ADR implements no connector or new API.
+
+Outside agents read through MCP, which gains no write tools. The separately approved R33/R42 scoped REST
+hunt-result path remains future work; it does not grant arbitrary agent edits or model-generated products.
+The separate ADR for broader hunt and incident support is still pending. ADR 0036's product boundary
+continues to apply.
 
 ## Repository
 
@@ -212,8 +232,8 @@ globally throttled for the whole instance.
    named keys per user. Insight runs as one worker: shared rate limits for several workers are not planned.
 4. Add asset inventory relevance, investigations and watchlist notifications.
 5. Add structured import/export and source-specific licensing/retention controls.
-6. LLM enrichment is not planned: Insight writes nothing with a model ([LLM_EXTENSION.md](LLM_EXTENSION.md)
-   records the boundary any future work would have to meet).
+6. Model features remain off the roadmap: Insight calls, embeds and runs no model and writes nothing with
+   one ([LLM_EXTENSION.md](LLM_EXTENSION.md), [ADR 0058](adr/0058-integration-posture.md)).
 
 Actor activity is read through `services/actor_timeline.py`, with shared bounded report references in
 `actor_reports.py` and explicit, audited campaign associations in `actor_campaigns.py`. The guide, JSON API,
