@@ -898,13 +898,17 @@ verify the signature (§6).
   time to change credentials; it cannot extend the old key's expiry. Revocation ends the entire key family.
 - `make smoke` and `scripts/smoke.py` sign in with the password only, so they need MFA off.
 - Deleting a report is CLI-only (`make delete-report`, §9); audit events are not tamper-proof.
-- Extraction is deterministic regex plus validation (about 98% precision and recall on the labelled corpus).
+- Extraction is deterministic regex plus validation. The 279-entry corpus has per-kind scores and 95%
+  intervals; these do not establish accuracy on unseen reports.
   Known gaps:
-  - a hash split evenly into two valid lengths stays two hashes;
+  - an unlabelled hash split evenly into two valid lengths stays two hashes;
+  - table continuations require an explicit `(wrapped)` algorithm label and an empty next-row type cell;
   - CIDR ranges must start at a network boundary;
   - IPv6 zone IDs are dropped.
   See [EXTRACTION.md](EXTRACTION.md).
-- Stored reports keep their original observations. New reports and revisions use `regex-v5`, which also recognizes bracketed web schemes and word-form e-mail separators.
+- Stored reports keep their original observations. New reports and revisions use `regex-v6`, which rejects
+  interrupted hash fragments and joins explicitly labelled table continuations. Supported bracketed web
+  schemes and word-form e-mail separators remain available.
   Look for the personal-data warning when reviewing an address or choosing indicators to share.
 - Feed summaries are capped at 500 characters (flagged as truncated).
 - IOC export:

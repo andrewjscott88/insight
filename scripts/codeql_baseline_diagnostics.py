@@ -33,6 +33,20 @@ MAX_RESULTS = 1_000
 CONFIG = 'queries:\n  - uses: security-extended\n'
 PYTHON_QUERIES = 'codeql/python-queries'
 ACTIONS_QUERIES = 'codeql/actions-queries'
+# These are the zero-rule data-extension libraries in the CLI 2.27.6 bundle, verified against
+# https://github.com/github/codeql/tree/ddc0325ff08acb437bfaf503904ab96360fb169a
+# The pinned action creates only the additional 0.0.0 PR-diff library in src/analyze.ts:
+# https://github.com/github/codeql-action/blob/915412ff23e8b7659517e607487dbeae018f2934/src/analyze.ts
+BUNDLE_REVISION = 'ddc0325ff08acb437bfaf503904ab96360fb169a'
+PYTHON_LIBRARIES = frozenset({'codeql/python-all', 'codeql/threat-models'})
+ACTIONS_LIBRARIES = frozenset({'codeql/actions-all', 'codeql/javascript-all'})
+LIBRARY_VERSIONS = {
+    'codeql/python-all': f'7.2.11+{BUNDLE_REVISION}',
+    'codeql/threat-models': f'1.1.3+{BUNDLE_REVISION}',
+    'codeql/actions-all': f'0.7.3+{BUNDLE_REVISION}',
+    'codeql/javascript-all': f'3.0.2+{BUNDLE_REVISION}',
+    'codeql-action/pr-diff-range': '0.0.0',
+}
 VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?')
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9./ _-]*')
 INVENTORY_NAME = re.compile(r'(?:CodeQL(?: command-line toolchain)?|[A-Za-z0-9][A-Za-z0-9/_.-]*)')
@@ -54,6 +68,7 @@ class DiagnosticCode(StrEnum):
     DRIVER = 'CodeQL required'
     COMPONENT_DUPLICATE = 'duplicate query components'
     COMPONENT_SCOPE = 'unexpected query component'
+    COMPONENT_DEPENDENCY = 'missing or unrelated library component'
     PYTHON_COMPONENT = 'Python query component required'
     RULE_COMPONENT = 'ambiguous rule component'
     RULE_REFERENCE = 'invalid rule reference'
@@ -271,21 +286,27 @@ def _python_catalog(
     tool: dict[str, object],
 ) -> tuple[tuple[Component, ...], tuple[tuple[str, str, bool], ...]]:
     # The pinned action merges equal-category Python and Actions runs before populating categories.
-    # Its --sarif-group-rules-by-pack output identifies packs by their declared qlpack names; these
-    # exact names declare extractor: python/actions in the installed bundle's source manifests.
+    # Validate every component before projecting results. Only the evidenced zero-rule libraries
+    # may accompany query packs, and Python's library versions remain part of the comparison.
     by_name: dict[str, Component] = {}
     rules: set[tuple[str, str, bool]] = set()
     for item in _array(tool.get('extensions'), 32):
         component = _component(item)
-        if component.name not in {PYTHON_QUERIES, ACTIONS_QUERIES}:
+        if component.name not in {PYTHON_QUERIES, ACTIONS_QUERIES} and component.name not in LIBRARY_VERSIONS:
             raise DiagnosticError(DiagnosticCode.COMPONENT_SCOPE)
         # Distinct SARIF component records can share a name/version and describe different rules.
         # Coalesce only version identities, retaining every Python rule from every original record.
         if component.name in by_name and by_name[component.name] != component:
             raise DiagnosticError(DiagnosticCode.COMPONENT_DUPLICATE)
         by_name[component.name] = component
-        if component.name == PYTHON_QUERIES:
-            for entry in _array(_object(item).get('rules', []), 10_000):
+        entries = _array(_object(item).get('rules', []), 10_000)
+        if component.name in LIBRARY_VERSIONS:
+            if entries:
+                raise DiagnosticError(DiagnosticCode.COMPONENT_SCOPE)
+            if component.version != LIBRARY_VERSIONS[component.name]:
+                raise DiagnosticError(DiagnosticCode.PACK_VERSION)
+        elif component.name == PYTHON_QUERIES:
+            for entry in entries:
                 metadata = _object(entry)
                 rule = _text(metadata.get('id'), RULE, 256, code=DiagnosticCode.RULE_ID)
                 enabled = _object(metadata.get('defaultConfiguration', {})).get('enabled', True)
@@ -294,9 +315,17 @@ def _python_catalog(
                 rules.add((component.name, rule, enabled))
     if PYTHON_QUERIES not in by_name:
         raise DiagnosticError(DiagnosticCode.PYTHON_COMPONENT)
+    if not PYTHON_LIBRARIES.issubset(by_name):
+        raise DiagnosticError(DiagnosticCode.COMPONENT_DEPENDENCY)
+    if ACTIONS_QUERIES in by_name:
+        if not ACTIONS_LIBRARIES.issubset(by_name):
+            raise DiagnosticError(DiagnosticCode.COMPONENT_DEPENDENCY)
+    elif ACTIONS_LIBRARIES.intersection(by_name):
+        raise DiagnosticError(DiagnosticCode.COMPONENT_DEPENDENCY)
     if not rules:
         raise DiagnosticError(DiagnosticCode.RULE_SET)
-    return (by_name[PYTHON_QUERIES],), tuple(sorted(rules))
+    compared = {PYTHON_QUERIES, *PYTHON_LIBRARIES}
+    return tuple(sorted(by_name[name] for name in compared)), tuple(sorted(rules))
 
 
 def _component_inventory(tool: dict[str, object]) -> tuple[ComponentInventory, ...]:
@@ -383,7 +412,7 @@ def compare(current: Report, baseline: Report, expected_version: str) -> list[di
     rows: list[dict[str, object]] = [
         {
             'diagnostic': 'local-fingerprint-comparison-not-github-baseline-state',
-            'comparison_scope': 'python-query-components-only',
+            'comparison_scope': 'python-query-rules-and-library-versions',
             'baseline_commit': BASE_COMMIT,
             'driver': asdict(current.driver),
             'components': [asdict(item) for item in current.components],

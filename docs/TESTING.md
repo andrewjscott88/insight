@@ -41,6 +41,7 @@ after renderer changes, including every code block, alongside the existing produ
 | --- | --- |
 | `unit/test_extraction.py` | Per-kind detection, canonicalisation, refanging, context rules (fragments, TLDs, URL paths, CIDR, versions), offsets, limits; Hypothesis invariants for any input |
 | `unit/test_extraction_passes.py` | Each extraction pass and predicate in isolation (URL, domain, IP, hash and CVE passes; fragments, file-like names, span containment; the mention limit) |
+| `unit/test_extraction_hash_boundaries.py`, `test_extraction_corpus.py`, `test_extraction_intervals.py` | Hash-fragment and labelled-table regressions; exact labels and provenance for all 279 entries; original-39 protection; per-kind 95% Wilson intervals without weakening the gate |
 | `unit/test_notional_report.py`, `api/test_notional_report.py` | Both synthetic reports against ground truth, on both databases and over HTTP |
 | `unit/test_schemas.py`, `test_config.py` | Validation boundaries; fail-closed configuration (including `INSIGHT_TRUSTED_PROXIES`, `INSIGHT_MAX_TLP`, `INSIGHT_MFA`: typos stop start-up) |
 | `unit/test_models.py` | Foreign keys, unique and partial-unique (one current revision) constraints, in-memory DB across threads |

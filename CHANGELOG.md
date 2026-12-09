@@ -9,6 +9,11 @@
   key's activity. Admins can read the same inventory in Settings. Tokens remain hash-only and host-managed.
 - Key rotation supports an explicit overlap of up to 24 hours (default zero). Revocation ends all overlap
   credentials for that key family. MCP-scoped keys cannot carry `admin` or `write-sightings`.
+- The extraction corpus now has 279 attributed entries, with source, licence and labelling notes on each.
+  It preserves the original 39 and adds NCSC/CISA excerpts and marked format tests. The benchmark prints
+  per-kind precision, recall, counts and 95% Wilson intervals in CI. Related fixtures are not independent
+  reports; these results describe this corpus. The one-point regression gate remains unchanged, and an
+  exact-label test for each entry prevents new examples from hiding a regression.
 - **RM-04:** non-loopback listeners require hardened settings by default. The built-in password now
   requires an authenticator code by default. Open development access is limited to loopback source or
   development builds; release images refuse it. Admins can open **Settings → Start-up self-check** for
@@ -63,6 +68,9 @@
 - Back up before migration. Downgrading from 0036 revokes scoped keys and overlapping legacy originals,
   with audit events, because old code cannot enforce their scopes, IP lists or retirement deadline.
   Re-upgrading does not revive them. An untouched migrated original retains its old state.
+- Newly ingested reports and revisions use extractor `regex-v6`. Existing observations keep their recorded
+  version and evidence; this change does not silently re-extract stored reports. No migration or new
+  dependency is required. Explicitly wrapped, labelled hash tables now produce one complete digest.
 - **RM-04 changes startup and sign-in defaults; no database migration is needed.** Before upgrading,
   pair an authenticator with `insight mfa setup` (Docker: `docker compose run --rm insight insight mfa setup`)
   and keep the existing `INSIGHT_SESSION_SECRET`. An omitted or empty `INSIGHT_MFA` now means `on`; an
@@ -95,6 +103,10 @@
 
 ### Fixed
 
+- Hash extraction no longer takes MD5 fragments from a longer hex token interrupted by invisible or
+  non-ASCII word characters. An explicitly labelled wrapped SHA-256 in the SALT MERIDIAN corpus now
+  produces its complete hash, preserving the exact table evidence. Unlabelled lists of MD5 values stay
+  separate; malformed declared hashes are dropped rather than guessed.
 - The disposable container test helper no longer prints credentials when a local environment file is set.
   Actions registers all fixture masks before starting the helper, which refuses unprepared Actions use.
   The synthetic TLS server also sets an explicit TLS 1.2 minimum; certificate verification stays enabled.

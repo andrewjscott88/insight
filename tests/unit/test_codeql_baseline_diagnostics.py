@@ -5,12 +5,36 @@ from __future__ import annotations
 import gzip
 import json
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
 import pytest
 import yaml
 from scripts import codeql_baseline_diagnostics as diagnostic
+
+BUNDLE_REVISION = 'ddc0325ff08acb437bfaf503904ab96360fb169a'
+PYTHON_ALL_VERSION = f'7.2.11+{BUNDLE_REVISION}'
+THREAT_MODELS_VERSION = f'1.1.3+{BUNDLE_REVISION}'
+EXPECTED_PYTHON_COMPONENTS = (
+    diagnostic.Component('codeql/python-all', PYTHON_ALL_VERSION),
+    diagnostic.Component('codeql/python-queries', '1.9.2'),
+    diagnostic.Component('codeql/threat-models', THREAT_MODELS_VERSION),
+)
+
+
+def _python_libraries() -> list[dict[str, object]]:
+    return [
+        {'name': 'codeql/python-all', 'version': PYTHON_ALL_VERSION, 'rules': []},
+        {'name': 'codeql/threat-models', 'version': THREAT_MODELS_VERSION, 'rules': []},
+    ]
+
+
+def _actions_libraries() -> list[dict[str, object]]:
+    return [
+        {'name': 'codeql/actions-all', 'version': f'0.7.3+{BUNDLE_REVISION}', 'rules': []},
+        {'name': 'codeql/javascript-all', 'version': f'3.0.2+{BUNDLE_REVISION}', 'rules': []},
+    ]
 
 
 def _report(
@@ -31,7 +55,8 @@ def _report(
                             'name': 'codeql/python-queries',
                             'version': pack_version,
                             'rules': [{'id': 'py/example', 'help': {'text': 'private query help'}}],
-                        }
+                        },
+                        *_python_libraries(),
                     ],
                 },
                 'results': [
@@ -383,12 +408,12 @@ def test_semantic_version_only_components_are_supported_but_conflicts_are_refuse
     report = _report()
     run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
     tool = diagnostic._object(run['tool'])
-    pack = diagnostic._object(diagnostic._array(tool['extensions'], 1)[0])
+    pack = diagnostic._object(diagnostic._array(tool['extensions'], 32)[0])
     pack['semanticVersion'] = pack.pop('version')
     path = tmp_path / 'upload.sarif'
     path.write_text(json.dumps(report))
     parsed = diagnostic.read_report(path, tmp_path)
-    assert parsed.components == (diagnostic.Component('codeql/python-queries', '1.9.2'),)
+    assert parsed.components == EXPECTED_PYTHON_COMPONENTS
     pack['version'] = '9.9.9'
     path.write_text(json.dumps(report))
     with pytest.raises(diagnostic.DiagnosticError, match='ambiguous component version'):
@@ -409,18 +434,18 @@ def test_repeated_component_identity_keeps_every_distinct_rule_set(tmp_path: Pat
     additional_result['rule'] = {
         'id': 'py/additional-rule',
         'index': 0,
-        'toolComponent': {'index': 1},
+        'toolComponent': {'index': len(extensions) - 1},
     }
     results.append(additional_result)
     path = tmp_path / 'upload.sarif'
     path.write_text(json.dumps(report))
     current = diagnostic.read_report(path, tmp_path)
-    assert current.components == (diagnostic.Component('codeql/python-queries', '1.9.2'),)
+    assert current.components == EXPECTED_PYTHON_COMPONENTS
     assert {finding.rule for finding in current.findings} == {'py/example', 'py/additional-rule'}
     # The baseline may group those same rules in one record: redundant record boundaries are not drift.
     first_component = diagnostic._object(extensions[0])
     diagnostic._array(first_component['rules'], 10_000).append(additional_rule)
-    tool['extensions'] = [first_component]
+    tool['extensions'] = [first_component, *_python_libraries()]
     additional_result['rule'] = {
         'id': 'py/additional-rule',
         'index': 1,
@@ -452,7 +477,7 @@ def _mixed_report() -> dict[str, object]:
     report = _report()
     run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
     tool = diagnostic._object(run['tool'])
-    python = diagnostic._object(diagnostic._array(tool['extensions'], 1)[0])
+    python = diagnostic._object(diagnostic._array(tool['extensions'], 32)[0])
     python['guid'] = '11111111-1111-1111-1111-111111111111'
     diagnostic._array(python['rules'], 10_000).append(
         {'id': 'py/without-findings', 'defaultConfiguration': {'enabled': False}}
@@ -466,6 +491,8 @@ def _mixed_report() -> dict[str, object]:
             'rules': [{'id': 'py/example'}],
         },
         python,
+        *_python_libraries(),
+        *_actions_libraries(),
     ]
     results = diagnostic._array(run['results'], diagnostic.MAX_RESULTS)
     reference = diagnostic._object(diagnostic._object(results[0])['rule'])
@@ -478,6 +505,260 @@ def _mixed_report() -> dict[str, object]:
         }
     )
     return report
+
+
+def _observed_report() -> dict[str, object]:
+    """Synthetic evidence-free rules with the exact CLI 2.27.6/action component shape."""
+    report = _mixed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    by_name = {
+        str(diagnostic._object(item)['name']): diagnostic._object(item)
+        for item in diagnostic._array(tool['extensions'], 32)
+    }
+    python = by_name['codeql/python-queries']
+    python['version'] = f'1.9.2+{BUNDLE_REVISION}'
+    diagnostic._array(python['rules'], 10_000).extend({'id': f'py/example-{index}'} for index in range(48))
+    actions = by_name['codeql/actions-queries']
+    actions['version'] = f'0.6.41+{BUNDLE_REVISION}'
+    diagnostic._array(actions['rules'], 10_000).extend(
+        {'id': f'actions/example-{index}'} for index in range(22)
+    )
+    tool['extensions'] = [
+        {'name': 'codeql-action/pr-diff-range', 'version': '0.0.0', 'rules': []},
+        actions,
+        by_name['codeql/actions-all'],
+        by_name['codeql/javascript-all'],
+        by_name['codeql/threat-models'],
+        python,
+        by_name['codeql/python-all'],
+        dict(by_name['codeql/threat-models']),
+    ]
+    results = diagnostic._array(run['results'], 2)
+    diagnostic._object(diagnostic._object(results[0])['rule'])['toolComponent'] = {'index': 5}
+    diagnostic._object(diagnostic._object(results[1])['rule'])['toolComponent'] = {'index': 1}
+    return report
+
+
+def test_observed_zero_rule_libraries_preserve_python_comparison(tmp_path: Path) -> None:
+    """Regression: valid bundle libraries and PR-diff metadata prevented baseline creation."""
+    report = _observed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    extensions = diagnostic._array(tool['extensions'], 32)
+    assert [
+        (diagnostic._object(item)['name'], len(diagnostic._array(diagnostic._object(item)['rules'], 10_000)))
+        for item in extensions
+    ] == [
+        ('codeql-action/pr-diff-range', 0),
+        ('codeql/actions-queries', 23),
+        ('codeql/actions-all', 0),
+        ('codeql/javascript-all', 0),
+        ('codeql/threat-models', 0),
+        ('codeql/python-queries', 50),
+        ('codeql/python-all', 0),
+        ('codeql/threat-models', 0),
+    ]
+    current_path = tmp_path / 'current.sarif'
+    current_path.write_text(json.dumps(report))
+    current = diagnostic.read_report(current_path, tmp_path)
+    assert current.components == (
+        diagnostic.Component('codeql/python-all', PYTHON_ALL_VERSION),
+        diagnostic.Component('codeql/python-queries', f'1.9.2+{BUNDLE_REVISION}'),
+        diagnostic.Component('codeql/threat-models', THREAT_MODELS_VERSION),
+    )
+    assert len(current.rules) == 50
+    assert ('codeql/python-queries', 'py/without-findings', False) in current.rules
+    assert len(current.findings) == 1
+    # The independent local Python database has no Actions or PR-diff extension pack.
+    tool['extensions'] = [extensions[5], *_python_libraries()]
+    result = diagnostic._object(diagnostic._array(run['results'], 2)[0])
+    diagnostic._object(result['rule'])['toolComponent'] = {'index': 0}
+    run['results'] = [result]
+    baseline_path = tmp_path / 'baseline.sarif'
+    baseline_path.write_text(json.dumps(report))
+    baseline = diagnostic.read_report(baseline_path, tmp_path)
+    rows = diagnostic.compare(current, baseline, '2.27.6')
+    assert rows[0]['comparison_scope'] == 'python-query-rules-and-library-versions'
+    assert rows[0]['python_query_rule_count'] == 50
+    assert rows[1]['local_comparison'] == 'matched-baseline'
+    output = json.dumps(rows)
+    assert 'actions' not in output
+    assert 'pr-diff' not in output
+    assert 'private' not in output
+
+
+@pytest.mark.parametrize(
+    'name',
+    [
+        'codeql/python-all',
+        'codeql/threat-models',
+        'codeql/actions-all',
+        'codeql/javascript-all',
+        'codeql-action/pr-diff-range',
+    ],
+)
+def test_known_library_cannot_hide_query_rules_even_without_results(tmp_path: Path, name: str) -> None:
+    report = _observed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    library = next(
+        diagnostic._object(item)
+        for item in diagnostic._array(tool['extensions'], 32)
+        if diagnostic._object(item)['name'] == name
+    )
+    library['rules'] = [{'id': 'py/hidden-query'}]
+    run['results'] = []
+    path = tmp_path / 'library-rules.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_SCOPE
+
+
+@pytest.mark.parametrize(
+    'name',
+    [
+        'codeql/python-all',
+        'codeql/threat-models',
+        'codeql/actions-all',
+        'codeql/javascript-all',
+        'codeql-action/pr-diff-range',
+    ],
+)
+@pytest.mark.parametrize('difference', ['release', 'bundle-revision'])
+def test_zero_rule_libraries_require_the_evidenced_full_version(
+    tmp_path: Path, name: str, difference: str
+) -> None:
+    report = _observed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    library = next(
+        diagnostic._object(item)
+        for item in diagnostic._array(tool['extensions'], 32)
+        if diagnostic._object(item)['name'] == name
+    )
+    version = str(library['version'])
+    library['version'] = '9.9.9' if difference == 'release' else version.split('+')[0] + '+' + '0' * 40
+    path = tmp_path / 'library-version.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.PACK_VERSION
+
+
+@pytest.mark.parametrize(
+    'name',
+    ['codeql/python-all', 'codeql/threat-models', 'codeql/actions-all', 'codeql/javascript-all'],
+)
+def test_missing_library_dependencies_refuse_comparison(tmp_path: Path, name: str) -> None:
+    report = _observed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    tool['extensions'] = [
+        item for item in diagnostic._array(tool['extensions'], 32) if diagnostic._object(item)['name'] != name
+    ]
+    run['results'] = []
+    path = tmp_path / 'missing-library.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_DEPENDENCY
+
+
+@pytest.mark.parametrize('name', ['codeql/python-all', 'codeql/threat-models'])
+def test_python_only_baseline_requires_library_dependencies(tmp_path: Path, name: str) -> None:
+    report = _report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    tool['extensions'] = [
+        item for item in diagnostic._array(tool['extensions'], 32) if diagnostic._object(item)['name'] != name
+    ]
+    path = tmp_path / 'baseline.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_DEPENDENCY
+
+
+@pytest.mark.parametrize('index', [0, 1])
+def test_actions_libraries_cannot_appear_without_actions_queries(tmp_path: Path, index: int) -> None:
+    report = _report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    diagnostic._array(tool['extensions'], 32).append(_actions_libraries()[index])
+    path = tmp_path / 'unrelated-library.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_DEPENDENCY
+
+
+@pytest.mark.parametrize(
+    'name',
+    [
+        'codeql/python-all',
+        'codeql/threat-models',
+        'codeql/actions-all',
+        'codeql/javascript-all',
+        'codeql-action/pr-diff-range',
+    ],
+)
+def test_repeated_library_records_refuse_conflicting_versions(tmp_path: Path, name: str) -> None:
+    report = _observed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    diagnostic._array(tool['extensions'], 32).append({'name': name, 'version': '9.9.9', 'rules': []})
+    path = tmp_path / 'conflicting-library.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_DUPLICATE
+
+
+def test_duplicate_library_semantic_version_must_agree(tmp_path: Path) -> None:
+    report = _observed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    duplicate = diagnostic._object(diagnostic._array(tool['extensions'], 32)[7])
+    duplicate['semanticVersion'] = '9.9.9'
+    path = tmp_path / 'conflicting-semantic-version.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_CONFLICT
+
+
+@pytest.mark.parametrize('component_index', [0, 2, 3, 4, 6, 7])
+def test_library_and_pr_diff_result_references_are_never_discarded(
+    tmp_path: Path, component_index: int
+) -> None:
+    report = _observed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    result = diagnostic._object(diagnostic._array(run['results'], 2)[0])
+    diagnostic._object(result['rule'])['toolComponent'] = {'index': component_index}
+    path = tmp_path / 'library-result.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.RULE_REFERENCE
+
+
+@pytest.mark.parametrize('name', ['codeql/python-all', 'codeql/threat-models'])
+def test_comparison_keeps_python_library_versions(tmp_path: Path, name: str) -> None:
+    current = diagnostic.read_report(_saved(tmp_path, 'current.sarif'), tmp_path)
+    baseline = replace(
+        current,
+        components=tuple(
+            replace(component, version=component.version.split('+')[0] + '+' + '0' * 40)
+            if component.name == name
+            else component
+            for component in current.components
+        ),
+    )
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.compare(current, baseline, '2.27.6')
+    assert caught.value.code is diagnostic.DiagnosticCode.PACK_VERSION
 
 
 def test_mixed_language_run_selects_authoritative_python_components_and_all_rules(tmp_path: Path) -> None:
@@ -496,12 +777,12 @@ def test_mixed_language_run_selects_authoritative_python_components_and_all_rule
     results = diagnostic._array(run['results'], diagnostic.MAX_RESULTS)
     additional = diagnostic._object(json.loads(json.dumps(results[0])))
     additional['ruleId'] = 'opaque/additional-rule'
-    additional['rule'] = {'index': 0, 'toolComponent': {'index': 2}}
+    additional['rule'] = {'index': 0, 'toolComponent': {'index': len(extensions) - 1}}
     results.append(additional)
     path = tmp_path / 'upload.sarif'
     path.write_text(json.dumps(report))
     current = diagnostic.read_report(path, tmp_path)
-    assert current.components == (diagnostic.Component('codeql/python-queries', '1.9.2'),)
+    assert current.components == EXPECTED_PYTHON_COMPONENTS
     assert {finding.rule for finding in current.findings} == {'py/example', 'opaque/additional-rule'}
     assert current.rules == (
         ('codeql/python-queries', 'opaque/additional-rule', True),
@@ -511,7 +792,7 @@ def test_mixed_language_run_selects_authoritative_python_components_and_all_rule
     # The local database is Python-only and may group the same Python rules into one component.
     python = diagnostic._object(extensions[1])
     diagnostic._array(python['rules'], 10_000).append({'id': 'opaque/additional-rule'})
-    tool['extensions'] = [python]
+    tool['extensions'] = [python, *_python_libraries()]
     primary = diagnostic._object(results[0])
     primary['rule'] = {'index': 0, 'toolComponent': {'index': 0}}
     additional['rule'] = {'index': 2, 'toolComponent': {'index': 0}}
@@ -519,14 +800,14 @@ def test_mixed_language_run_selects_authoritative_python_components_and_all_rule
     baseline_path = tmp_path / 'baseline.sarif'
     baseline_path.write_text(json.dumps(report))
     rows = diagnostic.compare(current, diagnostic.read_report(baseline_path, tmp_path), '2.27.6')
-    assert rows[0]['comparison_scope'] == 'python-query-components-only'
+    assert rows[0]['comparison_scope'] == 'python-query-rules-and-library-versions'
     assert rows[0]['python_query_rule_count'] == 3
     assert all(row['local_comparison'] == 'matched-baseline' for row in rows[1:])
     assert 'private' not in json.dumps(rows)
     assert 'actions' not in json.dumps(rows)
 
 
-@pytest.mark.parametrize('component_index', [True, -1, 2, '1'])
+@pytest.mark.parametrize('component_index', [None, True, -1, 2, '1'])
 def test_invalid_component_index_never_falls_back_to_rule_names(
     tmp_path: Path, component_index: object
 ) -> None:
@@ -587,7 +868,7 @@ def test_guid_lookup_selects_exact_records_and_refuses_ambiguous_guids(tmp_path:
     report = _mixed_report()
     run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
     tool = diagnostic._object(run['tool'])
-    extensions = diagnostic._array(tool['extensions'], 2)
+    extensions = diagnostic._array(tool['extensions'], 32)
     python = diagnostic._object(extensions[1])
     rules = diagnostic._array(python['rules'], 2)
     diagnostic._object(rules[0])['guid'] = '33333333-3333-3333-3333-333333333333'
@@ -627,7 +908,7 @@ def test_python_rule_catalog_must_match_including_rules_without_findings(
     report = _report()
     run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
     tool = diagnostic._object(run['tool'])
-    python = diagnostic._object(diagnostic._array(tool['extensions'], 1)[0])
+    python = diagnostic._object(diagnostic._array(tool['extensions'], 32)[0])
     rules = diagnostic._array(python['rules'], 10_000)
     if difference == 'missing-rule':
         rules.append({'id': 'py/without-findings'})
@@ -701,8 +982,36 @@ def test_component_scope_failure_reports_only_bounded_inventory_without_acceptin
                     'version': '1.9.2',
                     'rule_count': 2,
                 },
-                {'kind': 'extension', 'index': 2, 'name': 'CodeQL', 'version': '2.27.6', 'rule_count': 0},
-                {'kind': 'extension', 'index': 3, 'name': None, 'version': None, 'rule_count': None},
+                {
+                    'kind': 'extension',
+                    'index': 2,
+                    'name': 'codeql/python-all',
+                    'version': PYTHON_ALL_VERSION,
+                    'rule_count': 0,
+                },
+                {
+                    'kind': 'extension',
+                    'index': 3,
+                    'name': 'codeql/threat-models',
+                    'version': THREAT_MODELS_VERSION,
+                    'rule_count': 0,
+                },
+                {
+                    'kind': 'extension',
+                    'index': 4,
+                    'name': 'codeql/actions-all',
+                    'version': f'0.7.3+{BUNDLE_REVISION}',
+                    'rule_count': 0,
+                },
+                {
+                    'kind': 'extension',
+                    'index': 5,
+                    'name': 'codeql/javascript-all',
+                    'version': f'3.0.2+{BUNDLE_REVISION}',
+                    'rule_count': 0,
+                },
+                {'kind': 'extension', 'index': 6, 'name': 'CodeQL', 'version': '2.27.6', 'rule_count': 0},
+                {'kind': 'extension', 'index': 7, 'name': None, 'version': None, 'rule_count': None},
             ],
         },
         {
