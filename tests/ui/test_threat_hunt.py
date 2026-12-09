@@ -31,6 +31,19 @@ async def choose(user: User, marker: str, value: str | None) -> None:
     select.set_value(value)
 
 
+async def test_actor_preview_keeps_behaviours_and_log_sources(user: User) -> None:
+    """Regression: the actor preview hid the shared behaviour and log sections."""
+    await choose(user, 'hunt-guide-kind', 'actor')
+    await choose(user, 'hunt-guide-subject', 'G0016')
+    await user.should_see(marker='hunt-guide-build')
+    user.find(marker='hunt-guide-build').click()
+    await user.should_see('Your guide is ready.')
+    await user.should_see('Behaviours to check')
+    with user.scope(marker='hunt-guide-preview'):
+        await user.should_see('Behaviours to check')
+        await user.should_see('Logs and data to gather')
+
+
 async def test_industry_focus_browses_builds_downloads_and_saves_a_sector_hunt(
     user: User, ui_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:

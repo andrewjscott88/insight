@@ -69,6 +69,9 @@
   non-ASCII word characters. An explicitly labelled wrapped SHA-256 in the SALT MERIDIAN corpus now
   produces its complete hash, preserving the exact table evidence. Unlabelled lists of MD5 values stay
   separate; malformed declared hashes are dropped rather than guessed.
+- Actor hunt guides again include **Behaviours to check** and **Logs and data to gather** in the preview,
+  JSON, Markdown and PDF. They retain the actor playbooks and one opening section, with the existing
+  technique, source and guide-size limits. No migration or configuration change is required (R06, #138).
 - Concurrent digest publishers now resolve both the logical-slot and actual-window unique constraints.
   Requests for the same slot share the original snapshot and its single audit event. A different slot
   cannot reuse that window, and an outer transaction failure still rolls back publication and its audit.

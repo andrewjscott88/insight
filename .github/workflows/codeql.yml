@@ -26,4 +26,12 @@ jobs:
         with:
           languages: python, actions
           queries: security-extended
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - id: analyze
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          post-processed-sarif-path: ${{ runner.temp }}/insight-codeql-uploaded
+      - name: Log uploaded CodeQL finding locations
+        if: ${{ always() && steps.analyze.outputs.sarif-output != '' }}
+        env:
+          CODEQL_SARIF_DIR: ${{ runner.temp }}/insight-codeql-uploaded
+        run: python scripts/codeql_diagnostics.py "$CODEQL_SARIF_DIR"
