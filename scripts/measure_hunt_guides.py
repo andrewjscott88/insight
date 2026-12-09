@@ -1,0 +1,249 @@
+"""Measure all hunt-guide kinds on disposable empty and synthetic databases (roadmap R01).
+
+    python scripts/measure_hunt_guides.py --output guide-census.json
+
+Only bundled catalogs and synthetic in-memory databases are used. This measures the current bounded
+guide projection, not backend query execution, tenant coverage or the future R02 quality score.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import time
+from collections import Counter
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
+from importlib.resources import files
+from pathlib import Path
+from typing import Any
+
+from insight.hunt_guide import HuntGuide
+from insight.services.hunt_guides import _guide_parts
+from insight.threat_library import Library
+
+if __package__ in (None, ''):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from tests.quality.fixture_db import (
+    FIXED_NOW,
+    FIXTURE_VERSION,
+    SAVED_KINDS,
+    Subject,
+    fixture_db,
+    isolated_catalog,
+    subjects,
+)
+
+FORMAT = 'insight-guide-census-1'
+MAX_SECONDS = 120
+HISTORICAL_COUNTS = {'actor': 178, 'theme': 13, 'industry': 15, 'software': 842}
+_TECHNIQUE = re.compile(r'\bT\d{4}(?:\.\d{3})?\b')
+_URL = re.compile(r'https?://[^\s<>]+')
+
+
+def _available(catalog: Library, technique_ids: Iterable[str]) -> tuple[set[str], set[str]]:
+    """All mapped sources before display caps; mirror the guide's explicit parent fallback."""
+    logs: set[str] = set()
+    references: set[str] = set()
+    for tid in technique_ids:
+        references.add(f'https://attack.mitre.org/techniques/{tid.replace(".", "/")}/')
+        context = catalog.techniques.get(tid)
+        if (context is None or not context.detections) and '.' in tid:
+            context = catalog.techniques.get(tid.split('.')[0])
+        if context is not None:
+            for detection in context.detections:
+                references.add(detection.url)
+                logs.update(catalog.data_components.get(c, c) for c in detection.components)
+                logs.update(detection.log_sources)
+    return logs, references
+
+
+def metrics(
+    guide: HuntGuide,
+    subject: Subject,
+    technique_ids: Iterable[str],
+    catalog: Library,
+    report_urls: Iterable[str] = (),
+) -> dict[str, Any]:
+    """Count what the bounded DTO actually prints, keeping unknown verification states explicit."""
+    known = set(technique_ids) | set(subject.technique_ids)
+    logs, references = _available(catalog, known)
+    references.update(url for url in (*subject.references, *report_urls) if url)
+    sections = {section.title: section for section in guide.sections}
+    lines = [line for section in guide.sections for line in section.lines]
+    printed = ' '.join(' '.join(text.split()) for text in (guide.title, guide.summary, *lines))
+    shown_urls = {url.rstrip('.,;') for line in lines for url in _URL.findall(line)}
+    log_section = sections.get('Logs and data to gather')
+    shown_logs = set(log_section.lines) & logs if log_section else set()
+    technique_section = sections.get('Techniques and sources')
+    shown_ids = {
+        match.group()
+        for line in (technique_section.lines if technique_section else ())
+        if (match := _TECHNIQUE.match(line))
+    }
+    covered = {
+        tid
+        for line in lines
+        if line.startswith('Exact technique matches: ')
+        for tid in _TECHNIQUE.findall(line)
+    }
+    examples = [query for section in guide.sections for query in section.queries]
+    description = ' '.join(subject.description.split())
+    return {
+        'playbooks': sum(bool(section.queries) for section in guide.sections),
+        'query_examples': len(examples),
+        'query_examples_by_language': dict(sorted(Counter(q.language for q in examples).items())),
+        'runnable_hunts_by_tier': {
+            'status': 'unverified_pending_r21',
+            'silver': None,
+            'gold': None,
+            'unrated_examples': len(examples),
+            'queries_executed': False,
+        },
+        'techniques': {
+            'available': len(known),
+            'shown': len(shown_ids),
+            'playbook_covered': len(covered),
+            'available_ids': sorted(known),
+            'shown_ids': sorted(shown_ids),
+            'playbook_covered_ids': sorted(covered),
+        },
+        'log_sources': {
+            'shown': len(shown_logs),
+            'available': len(logs),
+            'shown_values': sorted(shown_logs),
+            'available_values': sorted(logs),
+        },
+        'references': {
+            'shown': len(shown_urls & references),
+            'available': len(references),
+            'additional_shown': len(shown_urls - references),
+            'shown_urls': sorted(shown_urls),
+            'available_urls': sorted(references),
+        },
+        'description': {
+            'available_characters': len(description),
+            'complete_shown': description in printed if description else None,
+        },
+        'gqs': {'status': 'unscored_pending_r02', 'score': None},
+    }
+
+
+def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
+    """Build every catalog choice twice and attempt saved-subject samples even on the empty database."""
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError('The census time needs an explicit UTC offset')
+    now = now.astimezone(UTC)
+    started = time.monotonic()
+    rows: list[dict[str, Any]] = []
+    with isolated_catalog() as catalog:
+        choices = subjects(catalog)
+        counts = Counter(subject.kind for subject in choices)
+        for seeded in (False, True):
+            dataset = 'seeded' if seeded else 'empty'
+            with fixture_db(catalog, seeded=seeded, now=now) as db:
+                for subject in choices:
+                    if time.monotonic() - started >= MAX_SECONDS:
+                        raise RuntimeError('The complete guide census exceeded its 120-second budget')
+                    row: dict[str, Any] = {'dataset': dataset, 'kind': subject.kind, 'ref': subject.ref}
+                    try:
+                        guide, reports, techniques, _ = _guide_parts(
+                            db, subject.kind, subject.ref, max_tlp='CLEAR', now=now
+                        )
+                    except LookupError:
+                        if seeded or subject.kind not in SAVED_KINDS:
+                            raise
+                        row.update(status='subject_missing', metrics=None)
+                    else:
+                        # The fixture has one known source URL. Read the selected report metadata only.
+                        from insight.models import Document
+
+                        report_urls = [
+                            doc.source_url
+                            for report in reports
+                            if (doc := db.get(Document, report.document_id)) is not None
+                        ]
+                        row.update(
+                            status='built',
+                            tlp=guide.tlp,
+                            metrics=metrics(guide, subject, techniques, catalog, report_urls),
+                        )
+                    rows.append(row)
+        catalog_info = {
+            'edition': catalog.edition,
+            'attack_version': catalog.attack_version,
+            'sha256': hashlib.sha256(files('insight').joinpath('data/actors.json').read_bytes()).hexdigest(),
+            'counts': dict(sorted(counts.items())),
+            'historical_catalog_counts': HISTORICAL_COUNTS,
+            'historical_count_deltas': {
+                kind: counts[kind] - value for kind, value in HISTORICAL_COUNTS.items()
+            },
+        }
+    if time.monotonic() - started >= MAX_SECONDS:
+        raise RuntimeError('The complete guide census exceeded its 120-second budget')
+    return {
+        'format': FORMAT,
+        'fixture': FIXTURE_VERSION,
+        'now': now.isoformat(),
+        'max_tlp': 'CLEAR',
+        'catalog': catalog_info,
+        'scope': {
+            'database': 'disposable-in-memory-sqlite',
+            'network': False,
+            'available': 'Full relevant bundled catalog plus selected fixture evidence, before display caps',
+            'description': 'Full normalized catalog or campaign description; absent means not applicable',
+            'references': 'Technique/detection, catalog and report URLs; other printed URLs are separate',
+            'tier_verification': 'R21 pending; printed examples are not verified runnable hunts',
+            'quality_score': 'R02 pending; no score or invented pass threshold',
+        },
+        'summary': {
+            dataset: {
+                kind: dict(
+                    sorted(
+                        Counter(
+                            row['status'] for row in rows if row['dataset'] == dataset and row['kind'] == kind
+                        ).items()
+                    )
+                )
+                for kind in sorted(counts)
+            }
+            for dataset in ('empty', 'seeded')
+        },
+        'guides': rows,
+    }
+
+
+def _timestamp(value: str) -> datetime:
+    try:
+        when = datetime.fromisoformat(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError('Use an ISO-8601 date and time with a UTC offset') from error
+    if when.tzinfo is None or when.utcoffset() is None:
+        raise argparse.ArgumentTypeError('The census time needs an explicit UTC offset')
+    return when.astimezone(UTC)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, help='Write JSON here; omit to print it on standard output')
+    parser.add_argument('--now', type=_timestamp, default=FIXED_NOW)
+    args = parser.parse_args(argv)
+    started = time.monotonic()
+    result = census(args.now)
+    content = json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + '\n'
+    if args.output:
+        args.output.write_text(content, encoding='utf-8')
+    else:
+        print(content, end='')
+    print(
+        f'Measured {len(result["guides"])} guide attempts in {time.monotonic() - started:.2f}s',
+        file=sys.stderr,
+    )
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

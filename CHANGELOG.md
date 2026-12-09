@@ -4,6 +4,11 @@
 
 ### Added
 
+- **R01:** an offline hunt-guide census measures every bundled actor, software, theme and industry,
+  plus five saved-evidence samples, against empty and seeded in-memory databases. Its repeatable JSON
+  records printed playbooks, techniques, logs, references and descriptions. Missing empty-database
+  subjects are explicit; query verification tiers and the Guide Quality Score remain unavailable until
+  R21 and R02. The complete census has a 120-second budget. No database migration is needed.
 - The extraction corpus now has 279 attributed entries, with source, licence and labelling notes on each.
   It preserves the original 39 and adds NCSC/CISA excerpts and marked format tests. The benchmark prints
   per-kind precision, recall, counts and 95% Wilson intervals in CI. Related fixtures are not independent
