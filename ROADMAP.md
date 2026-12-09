@@ -17,7 +17,7 @@ verified) and the README's "Scope and known limits".
 
 Proposed, not scheduled. Roadmap v2 from an evaluation of the hunt-guide path of PR #137 (merged as 3ec562a):
 make **every** hunt guide great, not only Salt Typhoon. Tracking issue [#154](https://github.com/andrewjscott88/insight/issues/154);
-43 items in seven phases, each with its own issue, size (S up to 2 days, M up to 1 week, L over 1 week), dependencies
+42 items in seven phases (R43 was removed: Insight uses no AI), each with its own issue, size (S up to 2 days, M up to 1 week, L over 1 week), dependencies
 and acceptance criteria. Baseline (2026-12-04): 124 of 178 groups get at least one playbook and 54 get none, but the
 playbooks are eight Windows templates covering 5.5% of group-technique pairs; no hunt is tiered; seven of nine guide
 kinds have no queries. Targets after P3: silver or gold hunts for 95% of groups, at least half of printed hunts gold,
@@ -85,11 +85,10 @@ telemetry execution inside Insight.
 - [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
 - [ ] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.
 
-**P6 Agents and exchange**
+**P6 Exchange**
 
 - [ ] [#152](https://github.com/andrewjscott88/insight/issues/152) **R41** (M) STIX and TAXII carry runnable hunts. Depends on: R17, R21.
 - [ ] [#151](https://github.com/andrewjscott88/insight/issues/151) **R42** (L) Shift-Harness export. Depends on: R17, R21, R33. Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59).
-- [ ] [#153](https://github.com/andrewjscott88/insight/issues/153) **R43** (L) Propose-only currency agent. Depends on: R21, R10. **Blocked:** conflicts with the 26 November decision taking LLM proposals (TIP 3.6) off the roadmap and with ADR 0049; needs a maintainer decision first.
 
 Guardrails on every item: no model text ships in a guide; query text is never built from report text or
 indicators; precision first ([ADR 0007](docs/adr/0007-extraction-precision-first.md)); only silver and gold hunts print;
@@ -146,8 +145,6 @@ graph LR
   R17 --> R42
   R21 --> R42
   R33 --> R42
-  R21 --> R43
-  R10 --> R43
 ```
 
 ## Workspace enhancement: daily and weekly editions (unreleased)
