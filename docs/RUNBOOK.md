@@ -25,7 +25,7 @@ The Makefile wraps these (`make help`); the commands it runs are the ones in the
 | Apply migrations explicitly | `make migrate` | `docker compose exec insight insight migrate` |
 | Smoke-test a running instance | `make smoke` (password from `.env`, no demo data) | `python scripts/smoke.py http://127.0.0.1:8080 --password "$INSIGHT_PASSWORD"` |
 | Version | `make version` | `docker compose exec insight insight --version` |
-| API key | `make api-key-create NAME=siem` · `make api-key-status` · `-rotate` · `-revoke` | `docker compose exec insight insight api-key …` |
+| API key | `make api-key-create NAME=siem TOKEN_FILE=/data/siem.key` · `make api-key-status` · `-rotate` · `-revoke` | `docker compose exec insight insight api-key …` |
 | Sign-in MFA (on by default) | `make mfa-enable` · `make mfa-disable` · `make mfa-status` · `make mfa-reset` | §4, "Sign-in second factor" |
 | Alert destinations | Settings › Watch terms: *Alerts* | `insight notify list`, `add`, `enable`, `disable` or `remove` ([alerts guide](ALERTS.md#manage-destinations-on-the-host)) |
 | Scheduled syncs (off by default) | Settings › Sources: *Start at* and *Sync by itself* | `docker compose exec insight insight schedule all --every 24h --at 00:00` · `insight schedule` lists them (§8) |
@@ -337,10 +337,22 @@ containerised Keycloak on every release (`docs/CI_CD.md`, "Sign-in through Keycl
 separate credential for each service. Select `--scope taxii` for a TAXII consumer, `--scope mcp` for an outside
 reader and `--scope write-sightings` for a sightings sender. MCP and write scopes cannot share a credential.
 
-Rotate before expiry with `insight api-key rotate --key-id ID --overlap-seconds 3600`, update the client, and
+Create and rotate require `--token-file FILE`, a new mode-0600 file in an existing directory you control.
+For Docker choose a new path such as `/data/next.key`; symlinks and existing names are refused. Tokens never
+appear in command output. Transfer the file securely to the client's secret store and remove transfer copies.
+
+Rotate before expiry with
+`insight api-key rotate --key-id ID --overlap-seconds 3600 --token-file /data/next.key`, update the client, and
 let the old token retire after that window. Omit overlap to stop it at once. `revoke --key-id ID` immediately
 ends all overlapping tokens in that family, without stopping other integrations. If there are several active
 families, commands without an ID refuse to guess. Session-secret changes do not affect API keys.
+
+File-write failures and rejected transactions leave the previous credential working; an empty reserved
+file may remain after failed delivery. A fully persisted token file is retained if commit reports an error,
+so an active replacement remains recoverable. After interruption or a lost database acknowledgement, check
+`api-key list` before retrying and keep the private file until the state is known. A failed acknowledgement
+may leave the replacement active and the old key retired. Revoke any unwanted generation by ID; family
+revocation still ends all overlap tokens.
 
 Settings shows inventory and safe activity only to admins. `insight api-key audit --key-id ID` shows the
 same action names and times. Migration 0036 labels the old key Legacy and preserves its current access.
@@ -874,7 +886,7 @@ Uvicorn logs every request line.
 | --- | --- |
 | Password or secret may be exposed | Rotate both (§4), then review logs for sign-ins you did not make. `.env` is plaintext: check who can read it. |
 | Phone with the authenticator app lost | `make mfa-reset`, then `make mfa-enable` with the new phone (see §4). If the phone may be in someone else's hands, also rotate `INSIGHT_PASSWORD`. |
-| API key may be exposed | `insight api-key revoke --key-id ID` (ends its whole overlap family), then `insight api-key create --name NAME --scope SCOPE` and update the client. Check `insight.auth` logs for `API key <key ID>` writes and `Rejected API key` lines, and the audit log for unexpected changes. |
+| API key may be exposed | `insight api-key revoke --key-id ID` (ends its whole overlap family), then `insight api-key create --name NAME --scope SCOPE --token-file /data/replacement.key` and update the client. Check `insight.auth` logs for `API key <key ID>` writes and `Rejected API key` lines, and the audit log for unexpected changes. |
 | Unknown sign-ins or brute force | Confirm the port is bound to 127.0.0.1 (`docker compose port insight 8080`); rotate credentials; find the local process responsible |
 | Secret committed to git | Rotate it, then purge the history (`git filter-repo`). gitleaks in CI should have flagged it. |
 | Vulnerable dependency (CI, Trivy, Dependabot) | Wait for (or trigger) `lock-refresh`, then release through the normal gates. Do not hot-patch the container. |

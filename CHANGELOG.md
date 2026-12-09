@@ -6,7 +6,7 @@
 
 - Named API keys with person/service owners, explicit scopes, TLP ceilings, expiry, optional source-IP
   allowlists and independent revocation. Host CLI commands list keys, inspect safe metadata and show each
-  key's activity. Admins can read the same inventory in Settings. Tokens remain hash-only and host-managed.
+  key's activity. Admins can read the same inventory in Settings. The database stores only token hashes.
 - Key rotation supports an explicit overlap of up to 24 hours (default zero). Revocation ends all overlap
   credentials for that key family. MCP-scoped keys cannot carry `admin` or `write-sightings`.
 - The extraction corpus now has 279 attributed entries, with source, licence and labelling notes on each.
@@ -58,6 +58,14 @@
 
 ### Upgrade notes
 
+- **API-key delivery:** `create` and `rotate` now require `--token-file FILE` (`TOKEN_FILE` in Make).
+  The credential goes to a new mode-0600 file, never stdout, stderr or command logs. Existing paths and
+  symlinks are refused; use a POSIX host or the Linux container, with `/data/NAME.key` for Docker.
+  Transfer the file securely to the client's secret store and remove the transfer copy. Scripts that
+  captured command output must read the selected private file instead. A failed delivery before commit
+  rolls back creation/rotation and clears only the open output file; an empty reserved file may remain.
+  A fully persisted file stays available if the database commit reports an error, since the commit may
+  already have succeeded. Check `api-key list` before retrying; keep that file until the key state is known.
 - **RM-08 / migration 0036:** the existing token keeps its exact old access, hash, expiry and TLP limit.
   It is labelled Legacy. New keys default to `read-intel`; select `taxii` or `mcp` for those transports.
   Use `insight api-key list` to find IDs, then `--key-id` for rotation or revocation when several keys exist.

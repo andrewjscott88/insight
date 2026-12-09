@@ -51,17 +51,23 @@ def test_cli_manages_each_integration_and_its_overlap(
                 'green',
                 '--expires-days',
                 '7',
+                '--token-file',
+                'sensor.key',
             ]
         )
         == 0
     )
     created = capsys.readouterr().out
-    first_id, first_token = _token(created)
+    first_id, first_token = _token((key_database.parent / 'sensor.key').read_text())
+    assert first_token not in created
     assert 'owner service:sensor-a' in created
     assert 'TLP:GREEN and below' in created
     assert 'scopes read-feedback,write-sightings' in created
-    assert cli.main(['api-key', 'create', '--name', 'Agent', '--scope', 'mcp']) == 0
-    second_id, second_token = _token(capsys.readouterr().out)
+    assert (
+        cli.main(['api-key', 'create', '--name', 'Agent', '--scope', 'mcp', '--token-file', 'agent.key']) == 0
+    )
+    second_id, second_token = _token((key_database.parent / 'agent.key').read_text())
+    assert second_token not in capsys.readouterr().out
 
     assert cli.main(['api-key', 'list', '--limit', '1']) == 0
     listing = capsys.readouterr().out
@@ -70,8 +76,23 @@ def test_cli_manages_each_integration_and_its_overlap(
     assert second_token not in listing
     assert cli.main(['api-key', 'show', '--key-id', first_id]) == 0
     assert 'source IPs 192.0.2.0/24' in capsys.readouterr().out
-    assert cli.main(['api-key', 'rotate', '--key-id', first_id, '--overlap-seconds', '60']) == 0
-    third_id, third_token = _token(capsys.readouterr().out)
+    assert (
+        cli.main(
+            [
+                'api-key',
+                'rotate',
+                '--key-id',
+                first_id,
+                '--overlap-seconds',
+                '60',
+                '--token-file',
+                'rotated.key',
+            ]
+        )
+        == 0
+    )
+    third_id, third_token = _token((key_database.parent / 'rotated.key').read_text())
+    assert third_token not in capsys.readouterr().out
     assert cli.main(['api-key', 'audit', '--key-id', third_id]) == 0
     trail = capsys.readouterr().out
     assert 'api_key.rotate cli' in trail
@@ -117,16 +138,29 @@ def test_cli_manages_each_integration_and_its_overlap(
 def test_cli_rejects_invalid_scopes_and_management_options(
     key_database: Path, capsys: pytest.CaptureFixture[str], args: list[str]
 ) -> None:
-    assert cli.main(['api-key', *args]) == 1
+    options = ['--token-file', 'invalid.key'] if args[0] in ('create', 'rotate') else []
+    assert cli.main(['api-key', *args, *options]) == 1
     assert 'API key:' in capsys.readouterr().err
 
 
 def test_clear_source_ips_requires_an_explicit_rotation_choice(
     key_database: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.main(['api-key', 'create', '--name', 'Reader', '--allow-ip', '192.0.2.1']) == 0
-    key_id, _ = _token(capsys.readouterr().out)
-    assert cli.main(['api-key', 'rotate', '--key-id', key_id, '--clear-source-ips']) == 0
-    new_id, _ = _token(capsys.readouterr().out)
+    assert (
+        cli.main(
+            ['api-key', 'create', '--name', 'Reader', '--allow-ip', '192.0.2.1', '--token-file', 'reader.key']
+        )
+        == 0
+    )
+    key_id, _ = _token((key_database.parent / 'reader.key').read_text())
+    capsys.readouterr()
+    assert (
+        cli.main(
+            ['api-key', 'rotate', '--key-id', key_id, '--clear-source-ips', '--token-file', 'rotated.key']
+        )
+        == 0
+    )
+    new_id, _ = _token((key_database.parent / 'rotated.key').read_text())
+    capsys.readouterr()
     assert cli.main(['api-key', 'show', '--key-id', new_id]) == 0
     assert 'source IPs any' in capsys.readouterr().out

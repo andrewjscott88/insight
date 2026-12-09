@@ -1,10 +1,13 @@
-"""Host-only API-key management. Tokens are printed once; inventory and activity never include them."""
+"""Host-only API-key management. Credentials go only to a protected file, never command output."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import nullcontext
+from pathlib import Path
 
 from . import key_scopes, services
+from .credential_output import private_token_file
 from .models import SessionFactory
 
 
@@ -38,9 +41,16 @@ def manage_api_key(
     overlap_seconds: int = 0,
     offset: int = 0,
     limit: int = 25,
+    token_file: Path | None = None,
 ) -> str:
     """Create, rotate, revoke, list, inspect or audit one independent key; no HTTP management surface."""
-    with sessions.begin() as db:
+    issuing = action in ('create', 'rotate')
+    if issuing and token_file is None:
+        raise ValueError('Use --token-file FILE to save the new credential in a private file')
+    if not issuing and token_file is not None:
+        raise ValueError('Use --token-file only when creating or rotating a key')
+    output = private_token_file(token_file) if token_file is not None else nullcontext()
+    with output as destination, sessions.begin() as db:
         services.set_actor(db, 'cli')
         if action in ('status', 'list', 'show'):
             if action == 'show' and key_id is None:
@@ -52,7 +62,7 @@ def manage_api_key(
                 page = services.api_key_page(db, offset=offset, limit=limit)
                 keys, total = page.keys, page.total
             if not keys:
-                return 'No active API key. Create one with `insight api-key create --name NAME`.'
+                return 'No active API key. Use `insight api-key create --name NAME --token-file FILE`.'
             lines = []
             for key in keys:
                 used = f'{key.last_used_at[:19]} (recorded every 5 minutes)' if key.last_used_at else 'never'
@@ -106,8 +116,13 @@ def manage_api_key(
         else:
             raise ValueError('Unknown API key action')
         description = _describe(services.api_key_info(db, key_row.key_id))
+        if destination is None:
+            raise ValueError('Creating or rotating a key requires --token-file')
+        destination.store(token)
     return (
         f'{verb} API key {description}.\n'
-        'Copy it now: it is shown only once and cannot be recovered (only a hash is stored).\n\n'
-        f'{token}\n\nSend it as the header  Authorization: Bearer <key>'
+        'Saved the credential to the new private file named by --token-file. '
+        'The database stores only a hash.\n'
+        'Transfer that file securely to the client, then remove the copy you no longer need.\n'
+        'Send it as the header  Authorization: Bearer <key>'
     )

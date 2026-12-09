@@ -278,7 +278,7 @@ the reference. Common ones:
 | Tag ATT&CK techniques in reports stored before 0.7.0 | `make attack-backfill` (once after upgrading; safe to rerun) |
 | Note public-exploit mentions in reports stored before 0.9.0 | `make exploit-backfill` (once after upgrading; safe to rerun) |
 | Export IOCs | `make export-iocs EXPORT_ARGS="--max-tlp GREEN --review-status accepted --defang --no-evidence"` (into `exports/`) |
-| API key | `make api-key-create NAME=siem [ACCESS=read-write] [MAX_TLP=GREEN]` · `make api-key-status` · `make api-key-rotate` · `make api-key-revoke` |
+| API key | `make api-key-create NAME=siem TOKEN_FILE=/data/siem.key [SCOPE=taxii] [MAX_TLP=GREEN]` · `make api-key-status` · `make api-key-rotate TOKEN_FILE=/data/next.key` · `make api-key-revoke` |
 | Sign-in MFA (on by default) | `make mfa-enable` · `make mfa-disable` · `make mfa-status` · `make mfa-reset` |
 | Default colour theme (System) | `make theme THEME=system\|light\|dark` · or while building: `make up THEME=dark` |
 | Check an instance | `make smoke` · `make version` |
@@ -328,7 +328,7 @@ Open http://127.0.0.1:8080. Default local data lives in `./data/insight.db`. Use
 | `insight rule-add FILE --kind sigma --link G0016` | Store a YARA, Sigma, Suricata or Snort rule (text only, never run) and link it to groups or techniques |
 | `insight threat-library-sync` | Fetch the full pinned threat-group library (MITRE ATT&CK and MISP galaxy; checked by SHA-256) |
 | `insight mfa setup` | Pair an authenticator app for sign-in codes (shows a secret, then confirms one code). Also `status`, `reset`. MFA itself is **on by default**; pair an app before signing in; with Docker, `make mfa-enable` / `make mfa-disable` do both steps |
-| `insight api-key create --name NAME` | Create an independent key (default `read-intel`; repeat `--scope` for each grant; `--max-tlp GREEN` hides stricter reports). Also `list`, `show`, `audit`, `status`, `rotate --key-id ID` and `revoke --key-id ID`. See [docs/API.md](docs/API.md#api-key-scripts-and-siem) |
+| `insight api-key create --name NAME --token-file FILE` | Save an independent key in a new private file (default `read-intel`; repeat `--scope` for each grant; `--max-tlp GREEN` hides stricter reports). Also `list`, `show`, `audit`, `status`, `rotate --key-id ID --token-file FILE` and `revoke --key-id ID`. See [docs/API.md](docs/API.md#api-key-scripts-and-siem) |
 | `insight users list` | People who signed in through the identity provider. Also `role USER viewer\|analyst\|admin\|none`, `disable`, `enable`, `sign-out`, `remove`; each change ends the person's sessions. The password sign-in is the built-in operator, always an admin ([roles](docs/API.md#roles)) |
 | `insight --version` | Print the version |
 

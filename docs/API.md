@@ -150,22 +150,36 @@ The host CLI alone creates, rotates and revokes keys; Settings shows safe metada
 There is no HTTP key-management route, and browser sessions and API keys cannot mint credentials.
 
 ```sh
-insight api-key create --name reports --owner-kind service --owner report-reader --scope read-intel
-insight api-key create --name siem --scope taxii --max-tlp GREEN --allow-ip 192.0.2.0/24
-insight api-key create --name agent --scope mcp --expires-days 30
-insight api-key create --name sightings --scope write-sightings --scope read-feedback --max-tlp GREEN
+insight api-key create --name reports --owner-kind service --owner report-reader \
+  --scope read-intel --token-file reports.key
+insight api-key create --name siem --scope taxii --max-tlp GREEN \
+  --allow-ip 192.0.2.0/24 --token-file siem.key
+insight api-key create --name agent --scope mcp --expires-days 30 --token-file agent.key
+insight api-key create --name sightings --scope write-sightings --scope read-feedback \
+  --max-tlp GREEN --token-file sightings.key
 insight api-key list
 insight api-key show --key-id KEY_ID
 insight api-key audit --key-id KEY_ID
-insight api-key rotate --key-id KEY_ID --overlap-seconds 3600
+insight api-key rotate --key-id KEY_ID --overlap-seconds 3600 --token-file next.key
 insight api-key revoke --key-id KEY_ID
-# Docker: docker compose exec insight insight api-key ...
+# Docker: docker compose exec insight insight api-key ... --token-file /data/NAME.key
 ```
 
-The key (`insk_<12-hex key ID>_<43-character secret>`) is printed once; only its SHA-256 is stored. Store it in
-a secret manager or SIEM credential store, never in a URL or repository. Use the `Authorization: Bearer`
+The key (`insk_<12-hex key ID>_<43-character secret>`) goes only to the new file selected by `--token-file`;
+command output contains metadata and never the token. The file is mode 0600; the database stores only its
+SHA-256 hash. Transfer the file securely into a secret manager or SIEM credential store, then remove the
+transfer copy. Never put a token in a URL, repository or command log. Use the `Authorization: Bearer`
 header. Bearer authentication overrides any accompanying cookie; browser sessions still require CSRF on
 writes. Existing public visitors have no API access. The workspace and `GET /api/session` stay browser-only.
+
+`--token-file` is required for create and rotate and refused for other actions. Choose a new path in an
+existing directory you control. Existing files, symlinks in any path component, `..` and `-` are refused.
+Private delivery requires POSIX permissions; use the Linux container on other hosts and a new path in its
+data volume, such as `/data/siem.key`. Insight persists the token file before committing the key change.
+A write failure or rejected transaction leaves the previous key working. An empty reserved file can
+remain after failed delivery. Once the file is fully persisted, it is retained even if commit reports an
+error: the new key may already be active. After an interrupted operation or a lost database acknowledgement,
+inspect `api-key list` before retrying with a new path and keep the file until the key state is known.
 
 ### Scope matrix
 

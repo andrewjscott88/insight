@@ -164,6 +164,10 @@ TLS reverse proxy (optional; the container listens on loopback)
 - **API keys** (`apikeys.py`, `key_scopes.py`, ADR 0053): `insk_<key id>_<secret>`; SHA-256 stored. Many
   independently named, owned and scoped keys can be active. Only the host CLI manages them; Settings has
   an admin-only paged inventory and safe activity view. Source-IP checks use the trusted request peer.
+  CLI create/rotate require a new `--token-file`: `credential_output.py` creates an exclusive mode-0600
+  file without following symlinks and persists it before the key transaction commits. Command output
+  contains only metadata. Incomplete delivery clears its descriptor without unlinking a mutable path;
+  a durable token stays available after commit errors, which can mean a lost acknowledgement.
   Rotation overlap defaults to zero and is capped at 24 hours; family revocation ends every overlap token.
   Migration 0036 preserves original legacy access until expiry/revocation/explicitly scoped rotation.
   `mcp` cannot coexist with write scopes on a new or rotated key. Existing browser-only controls remain.

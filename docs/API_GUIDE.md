@@ -46,23 +46,27 @@ instance (they were executed end to end before this guide was published); `bash`
 ## 1. Before you start
 
 You need a running instance (`make up`, or `insight serve`) and a separate scoped key for each integration.
-Create keys on the host; each is printed once and only its hash is stored:
+Create keys on the host, selecting a new private file for each credential. The database stores only its
+hash; command output never contains the credential:
 
 ```bash
 # This guide covers every REST route. Give each integration only the scopes it needs:
 insight api-key create --name scripts --scope read-intel --scope admin \
-  --scope read-feedback --scope read-blocklist --scope taxii
+  --scope read-feedback --scope read-blocklist --scope taxii --token-file scripts.key
 # A dedicated TAXII reader that never sees AMBER or RED reports:
-insight api-key create --name siem --owner-kind service --owner siem --scope taxii --max-tlp GREEN
-# Docker: docker compose exec insight insight api-key ...
+insight api-key create --name siem --owner-kind service --owner siem \
+  --scope taxii --max-tlp GREEN --token-file siem.key
+# Docker: docker compose exec insight insight api-key ... --token-file /data/NAME.key
 ```
 
-Then put the base URL and the key in your shell. Keep the key out of scripts, URLs and shell history (a secret
-manager, or `read -rs INSIGHT_API_KEY` to type it without echo):
+Move the selected mode-0600 file into the client's secret store, or read it without echo for these host
+examples. Use an existing directory you control with no symlink components. Create and rotate refuse an
+existing destination; use a fresh filename. On a non-POSIX host, use the Linux container. Keep shell tracing
+off and keep the key out of scripts, URLs and shell history:
 
 ```bash
 export INSIGHT_URL=http://127.0.0.1:8080     # your public URL behind the reverse proxy, e.g. https://insight.example.org
-read -rs INSIGHT_API_KEY && export INSIGHT_API_KEY   # paste the insk_... key, then Enter
+IFS= read -r INSIGHT_API_KEY < scripts.key && export INSIGHT_API_KEY
 ```
 
 The examples use `curl -sS` (quiet, but errors are shown) and, where a value is picked out of a response, `jq`.
@@ -86,8 +90,8 @@ protocol 2026-07-28 or 2025-11-25 and custom authorization headers; OAuth is not
 The examples require your local test URL and an MCP key. [MCP guide](MCP.md).
 
 ```bash
-insight api-key create --name agent --scope mcp --max-tlp GREEN
-read -rs INSIGHT_MCP_KEY && export INSIGHT_MCP_KEY
+insight api-key create --name agent --scope mcp --max-tlp GREEN --token-file agent.key
+IFS= read -r INSIGHT_MCP_KEY < agent.key && export INSIGHT_MCP_KEY
 ```
 
 A modern client can discover or call tools immediately, with matching metadata and headers:
@@ -164,6 +168,7 @@ Send `Authorization: Bearer <key>` on every request. No cookie or CSRF token is 
 | `--max-tlp GREEN` | Hide stricter reports and refuse audit, watch terms and starting CVE lookups |
 | `--expires-days 90` | Required lifetime in days, 1–365 |
 | `--allow-ip 192.0.2.0/24` | Optional allowed source network; repeat for up to 32 entries |
+| `--token-file FILE` | Required on create/rotate: new private credential file; never a stdout alias |
 
 Repeat `--scope` for a combination. Use a separate key for an MCP reader and a REST writer. No scope allows
 key creation or people management. Existing session-only and TLP controls still apply. The `--access`
@@ -173,9 +178,13 @@ aliases now map to explicit scopes; details are in [the API scope matrix](API.md
 insight api-key list
 insight api-key show --key-id KEY_ID
 insight api-key audit --key-id KEY_ID
-insight api-key rotate --key-id KEY_ID --overlap-seconds 3600
+insight api-key rotate --key-id KEY_ID --overlap-seconds 3600 --token-file next.key
 insight api-key revoke --key-id KEY_ID
 ```
+
+Transfer `next.key` securely to the client before the overlap ends, then remove the transfer copy. After
+a failed or interrupted issuance, inspect `api-key list` before retrying with a new filename. Delivery
+and database-commit failure handling are described in [the API reference](API.md#api-key-scripts-and-siem).
 
 A key with `read-blocklist` can read the current blocklist:
 
@@ -962,7 +971,7 @@ curl -sS -b "$JAR" -X POST "$INSIGHT_URL/api/demo" -H "X-CSRF-Token: $CSRF"   # 
 
 ### 5.1 Feed a SIEM or firewall on a schedule
 
-A read-only key limited to what the device may hold (`make api-key-create NAME=siem MAX_TLP=GREEN`), then one
+A read-only key limited to what the device may hold (`make api-key-create NAME=siem MAX_TLP=GREEN TOKEN_FILE=/data/siem.key`), then one
 blocklist per kind per run. Every 15 minutes for two kinds uses 8 of the 30 requests per hour.
 
 ```bash
@@ -1118,7 +1127,7 @@ curl -sS -X DELETE -H "Authorization: Bearer $INSIGHT_API_KEY" \
 | `401 Invalid or expired API key` | Typo, expired, revoked or rotated key | `make api-key-status`; rotate if needed. Check for a missing `Bearer ` |
 | `401 Sign in required` | No `Authorization: Bearer` header, or the session ended (8 h, sign-out, new password) | Send the key, or sign in again |
 | `403 This API key is read-only` or missing scope | The key does not grant this action | Check `insight api-key show --key-id KEY_ID`; create a separate key with only the required scope |
-| `403 Not available to TLP-limited API keys` | Audit log or enrichment with a `MAX_TLP` key | Use an unlimited key (`make api-key-rotate MAX_TLP=RED` lifts the limit) |
+| `403 Not available to TLP-limited API keys` | Audit log or enrichment with a `MAX_TLP` key | Use an unlimited key (`make api-key-rotate MAX_TLP=RED TOKEN_FILE=/data/next.key` lifts the limit) |
 | `403 Invalid CSRF token` | Session write without `X-CSRF-Token` | Fetch it from `/api/session` (section 2.2) |
 | `403 Your role does not allow this` | The person's role, or the key's (`read`: viewer, `read-write`: analyst), is below the route's | Ask an admin for the role (`insight users role` on the host); [roles](API.md#roles) |
 | `403 Forbidden` (plain text) | `Origin` header does not match the site | Call the API from scripts, not another website; behind a proxy set `INSIGHT_TRUSTED_PROXIES` |

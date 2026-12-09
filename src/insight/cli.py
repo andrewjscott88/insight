@@ -50,16 +50,16 @@ export-iocs examples:
   insight export-stix bundle.json --max-tlp GREEN --review-status accepted
   In Docker, write under /data, e.g. /data/iocs.json. Guide: docs/IOC_EXPORT.md
 
-api-key examples (independent scoped keys; each token is printed only once):
-  insight api-key create --name siem --owner-kind service --owner siem --scope taxii --max-tlp GREEN
-  insight api-key create --name outside-agent --scope mcp --expires-days 30
+api-key examples (tokens go to new private files; command output has no credential):
+  insight api-key create --name siem --scope taxii --max-tlp GREEN --token-file siem.key
+  insight api-key create --name outside-agent --scope mcp --expires-days 30 --token-file agent.key
   insight api-key list                               key metadata and last use, never tokens
   insight api-key show --key-id KEY_ID
   insight api-key audit --key-id KEY_ID
-  insight api-key rotate --key-id KEY_ID --overlap-seconds 3600
+  insight api-key rotate --key-id KEY_ID --overlap-seconds 3600 --token-file next.key
   insight api-key revoke --key-id KEY_ID              also ends that key's rotation overlap
   With no scope given, a new key gets read-intel only. An MCP key cannot have a write scope.
-  In Docker: docker compose exec insight insight api-key ... . Guide: docs/API.md
+  In Docker: use a new --token-file /data/NAME.key in the data volume. Guide: docs/API.md
 
 mfa (sign-in second factor: a code from an authenticator app; on by default):
   insight mfa setup       pair an app: shows a secret for it, then asks for one code to confirm
@@ -265,6 +265,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     keys.add_argument('--key-id', help='show/audit/rotate/revoke: public key ID from api-key list')
+    keys.add_argument(
+        '--token-file', type=Path, metavar='FILE', help='create/rotate: required new private credential file'
+    )
     keys.add_argument(
         '--scope', action='append', metavar='SCOPE', help='key scope; repeat for several scopes'
     )
@@ -476,6 +479,7 @@ def api_key(
     overlap_seconds: int = 0,
     offset: int = 0,
     limit: int = 25,
+    token_file: Path | None = None,
 ) -> str:
     """Manage named keys on the host, retaining the existing command entry point."""
     from .cli_api_keys import manage_api_key
@@ -496,6 +500,7 @@ def api_key(
             overlap_seconds=overlap_seconds,
             offset=offset,
             limit=limit,
+            token_file=token_file,
         )
 
 
@@ -879,11 +884,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         return 0
     if args.command == 'api-key':
+        from sqlalchemy.exc import SQLAlchemyError
+
         if args.destination not in API_KEY_ACTIONS:
             print(f'usage: insight api-key {{{",".join(API_KEY_ACTIONS)}}} [options]', file=sys.stderr)
             return 2
         if args.destination == 'create' and not args.name:
-            print('usage: insight api-key create --name NAME [--scope SCOPE]', file=sys.stderr)
+            print(
+                'usage: insight api-key create --name NAME --token-file FILE [--scope SCOPE]', file=sys.stderr
+            )
             return 2
         try:
             if args.clear_source_ips and args.allow_ip:
@@ -903,12 +912,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                     overlap_seconds=args.overlap_seconds,
                     offset=args.offset,
                     limit=args.limit,
+                    token_file=args.token_file,
                     expires_days=args.expires_days,
                     max_tlp=args.max_tlp.upper() if args.max_tlp else None,
                 )
             )
         except ValueError as exc:
             print(f'API key: {exc}', file=sys.stderr)
+            return 1
+        except (OSError, SQLAlchemyError):
+            print(
+                'API key: could not complete the private file and database operation. '
+                'Check the key inventory before retrying with a new token-file path. '
+                'Keep any private token file until the key state is known; '
+                'the new key may already be active.',
+                file=sys.stderr,
+            )
             return 1
         return 0
     if args.command == 'mfa':

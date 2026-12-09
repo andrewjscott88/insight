@@ -22,8 +22,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - id: codeql
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: python, actions
           queries: security-extended
@@ -36,25 +35,3 @@ jobs:
         env:
           CODEQL_SARIF_DIR: ${{ runner.temp }}/insight-codeql-uploaded
         run: python scripts/codeql_diagnostics.py "$CODEQL_SARIF_DIR"
-      # Temporary local comparison: remove after identifying the new PR finding.
-      # This checkout happens after the required PR analysis and upload have finished.
-      - name: Check out pinned main for local CodeQL comparison
-        if: ${{ success() && github.event_name == 'pull_request' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: 6d38bf087c798a33f97c363c364c246c4ef3aefd
-          path: .codeql-baseline-source
-          persist-credentials: false
-      - name: Compare local CodeQL baseline metadata
-        if: ${{ success() && github.event_name == 'pull_request' }}
-        env:
-          CODEQL_BIN: ${{ steps.codeql.outputs.codeql-path }}
-          CODEQL_VERSION: ${{ steps.codeql.outputs.codeql-version }}
-          CODEQL_SARIF_DIR: ${{ runner.temp }}/insight-codeql-uploaded
-          CODEQL_BASELINE_ROOT: ${{ github.workspace }}/.codeql-baseline-source
-          CODEQL_TEMP: ${{ runner.temp }}
-        run: |
-          python scripts/codeql_baseline_diagnostics.py \
-            --codeql "$CODEQL_BIN" --expected-version "$CODEQL_VERSION" \
-            --pull-request-sarif-directory "$CODEQL_SARIF_DIR" \
-            --baseline-root "$CODEQL_BASELINE_ROOT" --temporary-directory "$CODEQL_TEMP"

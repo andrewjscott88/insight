@@ -21,8 +21,8 @@ original credential, with no way to mint or prolong that exception.
 
 ### Credentials and ownership
 
-Keep the existing random `insk_<id>_<secret>` format and constant-time SHA-256 comparison. Only a token hash
-is stored. Names and owner labels are bounded to 100 characters and reject control characters. Owners are
+Keep the existing random `insk_<id>_<secret>` format and constant-time SHA-256 comparison. The database stores
+only a token hash. Names and owner labels are bounded to 100 characters and reject control characters. Owners are
 labelled `person` or `service`; ownership never grants a role and has no relationship to the people table.
 Creation, rotation and revocation remain host CLI operations. The browser and API cannot mint a key.
 
@@ -30,6 +30,34 @@ Extend `api_keys` with `owner_kind`, `owner`, JSON text `scopes`, JSON text `sou
 `retire_at` and nullable `legacy_access`. No new table or dependency is needed. JSON data is validated at
 creation and again on every authentication. Unknown, empty or malformed scopes fail closed. The safe
 default for new keys is `read-intel` alone; expiry remains required, 1–365 days, default 90 days.
+
+### Private credential delivery
+
+Creation and rotation require `--token-file FILE`. The command returns and prints only safe metadata; a
+plaintext token is never part of that return value, stdout, stderr or exception diagnostics. The selected
+file contains just the token and a newline. It is a deliberate transfer artifact for the client's secret
+store, not part of Insight's database or recoverable inventory.
+
+Reserve a new file before opening the write transaction, with exclusive creation, mode 0600 and no symlink
+following. Walk parent components through directory descriptors without following symlinks; reject parent
+traversal, stdout aliases, existing names and platforms without POSIX permission semantics. Never silently
+fall back to printing. A Docker operator chooses a new path in the data volume, such as `/data/siem.key`.
+
+Persist the whole token and the directory entry before committing the key transaction. Check that the
+chosen name still identifies the opened, single-link, owner-only regular file. Keep its descriptor open
+through the database commit. A failed write or durability check rolls back creation and rotation, including
+retirement of the previous credential. Incomplete-delivery cleanup truncates only that descriptor and never
+unlinks a pathname another process might have replaced. An empty reserved file can remain; if cleanup also
+fails, it can contain an unusable token. No token or raw database/file exception is logged.
+
+There is no atomic commit across a filesystem and a database. Once delivery is durable, preserve the file
+even when commit raises: a lost acknowledgement can mean the key is already active and its predecessor was
+retired. Removing that file would destroy recovery. A rejected commit keeps the old key valid and leaves
+an unused private token file; a successful commit followed by an error leaves a usable replacement file.
+A killed process has the same uncertainty. Check inventory before retrying and retain the file until the
+key state is established. The command's failure guidance says so.
+Operators move the file into the client's secret store and remove transfer copies. This conservative
+delivery change replaces the old stdout contract, including when command output is redirected or logged.
 
 ### Scope matrix
 

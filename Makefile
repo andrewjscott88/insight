@@ -136,14 +136,15 @@ shell-quote = '$(subst ','\'',$(1))'
 ##@ API keys (Docker; named independent credentials, see docs/API.md)
 
 .PHONY: api-key-create api-key-status api-key-rotate api-key-revoke
-api-key-create: env-file ## Create a key: NAME=siem [SCOPE=taxii] [MAX_TLP=GREEN] (more scopes: use the CLI)
-	@test -n $(call shell-quote,$(NAME)) || { echo "usage: make api-key-create NAME=siem [SCOPE=taxii] [MAX_TLP=GREEN] [EXPIRES=90]" >&2; exit 2; }
+api-key-create: env-file ## Create NAME into TOKEN_FILE=/data/siem.key [SCOPE=taxii]
+	@test -n $(call shell-quote,$(NAME)) && test -n $(call shell-quote,$(TOKEN_FILE)) || { echo "usage: make api-key-create NAME=siem TOKEN_FILE=/data/siem.key [SCOPE=taxii] [MAX_TLP=GREEN] [EXPIRES=90]" >&2; exit 2; }
 	$(COMPOSE) run --rm $(SERVICE) insight api-key create $(KEY_ARGS)
 
 api-key-status: env-file ## Key ID, access, TLP limit, expiry and last use (never the key itself)
 	$(COMPOSE) run --rm $(SERVICE) insight api-key status $(if $(KEY_ID),--key-id $(call shell-quote,$(KEY_ID)))
 
-api-key-rotate: env-file ## Rotate KEY_ID, optionally OVERLAP=seconds (default 0)
+api-key-rotate: env-file ## Rotate KEY_ID into TOKEN_FILE=/data/next.key [OVERLAP=0]
+	@test -n $(call shell-quote,$(TOKEN_FILE)) || { echo "usage: make api-key-rotate TOKEN_FILE=/data/next.key [KEY_ID=ID] [OVERLAP=seconds]" >&2; exit 2; }
 	$(COMPOSE) run --rm $(SERVICE) insight api-key rotate $(KEY_ARGS)
 
 api-key-revoke: env-file ## Revoke KEY_ID and its overlap family immediately
@@ -155,7 +156,8 @@ KEY_ARGS = $(if $(NAME),--name $(call shell-quote,$(NAME))) \
 	$(if $(EXPIRES),--expires-days $(call shell-quote,$(EXPIRES))) \
 	$(if $(KEY_ID),--key-id $(call shell-quote,$(KEY_ID))) \
 	$(if $(SCOPE),--scope $(call shell-quote,$(SCOPE))) \
-	$(if $(OVERLAP),--overlap-seconds $(call shell-quote,$(OVERLAP)))
+	$(if $(OVERLAP),--overlap-seconds $(call shell-quote,$(OVERLAP))) \
+	$(if $(TOKEN_FILE),--token-file $(call shell-quote,$(TOKEN_FILE)))
 
 ##@ Sign-in MFA (Docker; on by default)
 

@@ -16,15 +16,18 @@ information you intend to share. Each integration has its own credential. A key 
 `admin` or `write-sightings`; MCP never gains write tools.
 
 ```bash
-insight api-key create --name agent --owner-kind service --owner outside-agent --scope mcp --max-tlp GREEN
-insight api-key rotate --key-id KEY_ID --overlap-seconds 3600
+insight api-key create --name agent --owner-kind service --owner outside-agent \
+  --scope mcp --max-tlp GREEN --token-file agent.key
+insight api-key rotate --key-id KEY_ID --overlap-seconds 3600 --token-file next-agent.key
 ```
 
 Overlap is optional and bounded to 24 hours; revoking the key ends its whole overlap family. Original keys
 migrated by 0036 keep their prior access until expiry or rotation. Their replacements must choose explicit
 scopes, and a client that mixed REST writes and MCP needs separate credentials.
 
-Store the key in the client's secret store. Send it only in the authorization header, never a URL, prompt,
+Create and rotate save the credential only to the named, new mode-0600 file. Command output contains no
+token. Transfer that file into the client's secret store and remove the transfer copy. For Docker use a
+new file under `/data`; paths cannot contain symlinks. Send the key only in the authorization header, never a URL, prompt,
 checked-in configuration or report. Modern clients send these headers on every request:
 
 ```text

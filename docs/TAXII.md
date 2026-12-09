@@ -92,7 +92,7 @@ grouping's `object_refs`.
 
 ## Connect a client
 
-1. Create a dedicated read-only key: `insight api-key create --name sentinel --scope taxii --max-tlp GREEN`.
+1. Create a dedicated read-only key: `insight api-key create --name sentinel --scope taxii --max-tlp GREEN --token-file sentinel.key`.
    Choose the lowest TLP ceiling that works. Other integrations keep their own independently revocable keys.
 2. Point the client at the discovery URL, `https://insight.example.org/taxii2/`, or straight at the API root,
    `https://insight.example.org/taxii2/insight/`.
