@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import cast
+from typing import Literal, cast
 from urllib.parse import unquote, urlsplit
 
 BASE_COMMIT = '6d38bf087c798a33f97c363c364c246c4ef3aefd'
@@ -35,6 +35,7 @@ PYTHON_QUERIES = 'codeql/python-queries'
 ACTIONS_QUERIES = 'codeql/actions-queries'
 VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?')
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9./ _-]*')
+INVENTORY_NAME = re.compile(r'(?:CodeQL(?: command-line toolchain)?|[A-Za-z0-9][A-Za-z0-9/_.-]*)')
 RULE = re.compile(r'[A-Za-z0-9][A-Za-z0-9/_.-]*')
 FINGERPRINT = re.compile(r'[0-9a-fA-F]{1,64}(?::[1-9][0-9]{0,8})?')
 GUID = re.compile(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}')
@@ -90,6 +91,7 @@ class DiagnosticPhase(StrEnum):
 @dataclass
 class DiagnosticState:
     phase: DiagnosticPhase = DiagnosticPhase.READ_CURRENT
+    component_inventory: tuple[ComponentInventory, ...] = ()
 
 
 class DiagnosticError(ValueError):
@@ -104,6 +106,15 @@ class DiagnosticError(ValueError):
 class Component:
     name: str
     version: str
+
+
+@dataclass(frozen=True)
+class ComponentInventory:
+    kind: Literal['driver', 'extension']
+    index: int | None
+    name: str | None
+    version: str | None
+    rule_count: int | None
 
 
 @dataclass(frozen=True)
@@ -288,7 +299,25 @@ def _python_catalog(
     return (by_name[PYTHON_QUERIES],), tuple(sorted(rules))
 
 
-def read_report(path: Path, repository: Path) -> Report:
+def _component_inventory(tool: dict[str, object]) -> tuple[ComponentInventory, ...]:
+    """Bounded component metadata only; malformed fields become closed null markers."""
+    records: list[ComponentInventory] = []
+    values = [tool.get('driver'), *_array(tool.get('extensions', []), 32)]
+    for position, value in enumerate(values):
+        kind: Literal['driver', 'extension'] = 'driver' if position == 0 else 'extension'
+        index = None if position == 0 else position - 1
+        try:
+            component = _component(value)
+            name = _text(component.name, INVENTORY_NAME)
+            count = len(_array(_object(value).get('rules', []), 10_000))
+        except DiagnosticError:
+            records.append(ComponentInventory(kind, index, None, None, None))
+        else:
+            records.append(ComponentInventory(kind, index, name, component.version, count))
+    return tuple(records)
+
+
+def read_report(path: Path, repository: Path, *, state: DiagnosticState | None = None) -> Report:
     """Select Python query records, including when other languages share the uploaded run."""
     runs = _array(_object(_read_json(path)).get('runs'), 8)
     python_runs: list[dict[str, object]] = []
@@ -301,6 +330,8 @@ def read_report(path: Path, repository: Path) -> Report:
         raise DiagnosticError(DiagnosticCode.PYTHON_RUN)
     run = python_runs[0]
     tool = _object(run.get('tool'))
+    if state is not None:
+        state.component_inventory = _component_inventory(tool)
     driver = _component(tool.get('driver'))
     if not driver.name.startswith('CodeQL'):
         raise DiagnosticError(DiagnosticCode.DRIVER)
@@ -399,7 +430,7 @@ def diagnose(
     """Create and analyze an isolated local database with the already installed CLI and packs."""
     state = state or DiagnosticState()
     state.phase = DiagnosticPhase.READ_CURRENT
-    current = read_report(uploaded_report(current_sarif_directory), repository)
+    current = read_report(uploaded_report(current_sarif_directory), repository, state=state)
     if current.driver.version != _text(expected_version, VERSION, 64):
         raise DiagnosticError(DiagnosticCode.INIT_VERSION)
     state.phase = DiagnosticPhase.VERIFY_BASE
@@ -461,7 +492,7 @@ def diagnose(
                     timeout=600,
                 )
         state.phase = DiagnosticPhase.READ_BASELINE
-        baseline = read_report(report, baseline_root)
+        baseline = read_report(report, baseline_root, state=state)
         state.phase = DiagnosticPhase.COMPARE
         return compare(current, baseline, expected_version)
 
@@ -500,7 +531,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         for row in rows:
             print(json.dumps(row, ensure_ascii=True, sort_keys=True))
         return 0
-    # Only our finite phase/code enums may reach the log: never exception text or captured CLI output.
+    if failure is DiagnosticCode.COMPONENT_SCOPE and state.component_inventory:
+        print(
+            json.dumps(
+                {
+                    'diagnostic': 'local-codeql-component-inventory',
+                    'phase': state.phase.value,
+                    'components': [asdict(item) for item in state.component_inventory],
+                },
+                ensure_ascii=True,
+                sort_keys=True,
+            )
+        )
+    # Failure reasons use only finite enums: never exception text or captured CLI output.
     print(
         json.dumps(
             {

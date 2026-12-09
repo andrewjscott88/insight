@@ -656,6 +656,88 @@ def test_unexpected_query_components_are_not_silently_projected_away(tmp_path: P
     assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_SCOPE
 
 
+def test_component_scope_failure_reports_only_bounded_inventory_without_accepting_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: a closed scope error hid the actual component shape needed to diagnose the parser."""
+    arguments = _arguments(tmp_path)
+    report = _mixed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    extensions = diagnostic._array(tool['extensions'], 32)
+    extensions.append({'name': 'CodeQL', 'version': '2.27.6', 'rules': []})
+    extensions.append({'name': 'private\n::error::injected', 'version': 'private', 'rules': []})
+    path = tmp_path / 'uploaded/upload.sarif'
+    path.write_text(json.dumps(report))
+
+    def capture(command: list[str], cwd: Path) -> str:
+        pytest.fail('Component rejection must still stop before any local command')
+
+    monkeypatch.setattr(diagnostic, '_capture', capture)
+    assert diagnostic.main(arguments) == 1
+    captured = capsys.readouterr()
+    assert captured.err == ''
+    assert 'private' not in captured.out
+    assert '::error::' not in captured.out
+    assert 'guid' not in captured.out
+    rows = [json.loads(line) for line in captured.out.splitlines()]
+    assert rows == [
+        {
+            'diagnostic': 'local-codeql-component-inventory',
+            'phase': 'read-current-report',
+            'components': [
+                {'kind': 'driver', 'index': None, 'name': 'CodeQL', 'version': '2.27.6', 'rule_count': 0},
+                {
+                    'kind': 'extension',
+                    'index': 0,
+                    'name': 'codeql/actions-queries',
+                    'version': '0.6.41',
+                    'rule_count': 1,
+                },
+                {
+                    'kind': 'extension',
+                    'index': 1,
+                    'name': 'codeql/python-queries',
+                    'version': '1.9.2',
+                    'rule_count': 2,
+                },
+                {'kind': 'extension', 'index': 2, 'name': 'CodeQL', 'version': '2.27.6', 'rule_count': 0},
+                {'kind': 'extension', 'index': 3, 'name': None, 'version': None, 'rule_count': None},
+            ],
+        },
+        {
+            'diagnostic': 'local-baseline-comparison-unavailable',
+            'phase': 'read-current-report',
+            'error_code': 'component_scope',
+        },
+    ]
+
+
+@pytest.mark.parametrize(
+    'record',
+    [
+        {'name': 'a' * 129, 'version': '2.27.6', 'rules': []},
+        {'name': 'codeql/python-queries', 'version': '2.27.6+' + 'a' * 64, 'rules': []},
+        {'name': 'codeql/python-queries', 'version': '2.27.6', 'rules': [None] * 10_001},
+        {'name': 'private sentence', 'version': '2.27.6', 'rules': []},
+        {'name': 'codeql/python-queries', 'version': '2.27.6', 'semanticVersion': '9.9.9', 'rules': []},
+    ],
+)
+def test_invalid_component_inventory_metadata_has_only_closed_markers(record: dict[str, object]) -> None:
+    records = diagnostic._component_inventory({'driver': record, 'extensions': [record]})
+    assert records == (
+        diagnostic.ComponentInventory('driver', None, None, None, None),
+        diagnostic.ComponentInventory('extension', 0, None, None, None),
+    )
+
+
+def test_component_inventory_has_a_fixed_record_cap() -> None:
+    record = {'name': 'CodeQL', 'version': '2.27.6', 'rules': []}
+    assert len(diagnostic._component_inventory({'driver': record, 'extensions': [record] * 32})) == 33
+    with pytest.raises(diagnostic.DiagnosticError):
+        diagnostic._component_inventory({'driver': record, 'extensions': [record] * 33})
+
+
 def test_baseline_checkout_follows_required_upload_without_changing_gates() -> None:
     root = Path(__file__).resolve().parents[2]
     workflow = diagnostic._object(yaml.safe_load((root / '.github/workflows/codeql.yml').read_text()))
