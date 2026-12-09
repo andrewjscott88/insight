@@ -16,7 +16,7 @@ superseded ones are marked, never deleted.
 | [0009](0009-tlp-policy.md) | TLP: default AMBER; markings can only raise the label | Accepted |
 | [0010](0010-known-defect-register.md) | Known defects as strict expected-failure tests | Accepted |
 | [0011](0011-offsets-code-points-and-utf16.md) | Evidence offsets: code points, plus UTF-16 for JavaScript | Accepted |
-| [0012](0012-single-api-key-and-rate-limits.md) | One API key, managed from the CLI; per-caller rate limits | Accepted |
+| [0012](0012-single-api-key-and-rate-limits.md) | One API key, managed from the CLI; per-caller rate limits | Accepted; refined by 0053 |
 | [0013](0013-instance-tlp-limit.md) | An instance TLP limit; TLP:RED refused by default | Accepted |
 | [0014](0014-per-key-tlp-limit.md) | A TLP limit per API key, enforced in the service layer | Accepted |
 | [0015](0015-totp-second-factor.md) | TOTP second factor for the operator, managed from the CLI | Accepted |
@@ -39,7 +39,7 @@ superseded ones are marked, never deleted.
 | [0032](0032-intelligence-requirements.md) | Intelligence requirements and requests for information | Accepted |
 | [0033](0033-confidence-and-source-reliability.md) | Confidence, source reliability and report credibility | Accepted |
 | [0034](0034-hunt-packages.md) | Hunt packages over TAXII | Accepted |
-| [0035](0035-sightings.md) | Sightings from hunt tools | Accepted |
+| [0035](0035-sightings.md) | Sightings from hunt tools | Accepted; refined by 0053 |
 | [0036](0036-intelligence-products.md) | Finished intelligence products | Accepted |
 | [0037](0037-infrastructure-pivots.md) | Approved infrastructure pivots | Accepted |
 | [0038](0038-adversary-library.md) | Adversary library imports | Accepted |

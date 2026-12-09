@@ -889,8 +889,8 @@ verify the signature (§6).
 - No recipient-level TLP enforcement; roles change what people may do, not which TLP labels they read. Rate
   limits and the sign-in throttles live in memory (one worker; a restart resets them). Sessions are stored in
   the database and survive restarts.
-- One API key at a time; rotation takes effect immediately (no overlap), so update the client right after
-  `make api-key-rotate`.
+- Key rotation defaults to no overlap. Choose an explicit overlap of at most 24 hours when a client needs
+  time to change credentials; it cannot extend the old key's expiry. Revocation ends the entire key family.
 - `make smoke` and `scripts/smoke.py` sign in with the password only, so they need MFA off.
 - Deleting a report is CLI-only (`make delete-report`, §9); audit events are not tamper-proof.
 - Extraction is deterministic regex plus validation (about 98% precision and recall on the labelled corpus).
