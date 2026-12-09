@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Final, Self, cast
 
 from .appearance import DEFAULT_THEME, Theme, parse_theme
+from .build_mode import RELEASE_IMAGE
 from .oidc_settings import OidcSettings
 from .schemas import TLP, TLP_LEVELS
 
@@ -32,14 +33,14 @@ def parse_max_tlp(value: str) -> TLP:
 
 
 def parse_mfa(value: str) -> bool:
-    """``INSIGHT_MFA``: ``on`` requires an authenticator-app code at sign-in. Default (empty): ``off``.
+    """``INSIGHT_MFA``: ``on`` requires an authenticator-app code at sign-in. Default (empty): ``on``.
 
     Strict, because a typo such as ``INSIGHT_MFA=onn`` must not silently leave sign-in password-only.
     """
     word = value.strip().lower()
-    if word in {'', 'off', '0', 'false', 'no'}:
+    if word in {'off', '0', 'false', 'no'}:
         return False
-    if word in {'on', '1', 'true', 'yes'}:
+    if word in {'', 'on', '1', 'true', 'yes'}:
         return True
     raise RuntimeError(f'INSIGHT_MFA must be "on" or "off"; got {value!r}')
 
@@ -57,18 +58,36 @@ def parse_run_jobs(value: str) -> bool:
     raise RuntimeError(f'INSIGHT_RUN_JOBS must be "on" or "off"; got {value!r}')
 
 
-def parse_require_hardened(value: str) -> bool:
+def parse_require_hardened(value: str) -> bool | None:
     """``INSIGHT_REQUIRE_HARDENED``: ``on`` refuses to start without secure cookies and MFA (TIP 0.3).
 
-    Default (empty): ``off``, so local ``make dev`` keeps working. Strict, because a typo such as
+    Default (empty): determined by the bind address. Strict, because a typo such as
     ``INSIGHT_REQUIRE_HARDENED=onn`` must not silently drop the check.
     """
     word = value.strip().lower()
-    if word in {'', 'off', '0', 'false', 'no'}:
+    if not word:
+        return None
+    if word in {'off', '0', 'false', 'no'}:
         return False
     if word in {'on', '1', 'true', 'yes'}:
         return True
     raise RuntimeError(f'INSIGHT_REQUIRE_HARDENED must be "on" or "off"; got {value!r}')
+
+
+def loopback_bind(host: str) -> bool:
+    """Only a literal loopback address is safe without network resolution.
+
+    Unknown host names and wildcard binds need hardening. IPv4-mapped loopback addresses still bind
+    locally. The CLI converts its localhost alias before both this check and the actual listener.
+    Do not consult DNS: a changing answer must never turn an open workspace into a public one.
+    """
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped.is_loopback
+    return address.is_loopback
 
 
 def parse_dev_no_auth(value: str) -> bool:
@@ -141,9 +160,9 @@ class Settings:
     trusted_proxies: tuple[str, ...] = ()
     #: Reports whose (possibly raised) label is more restrictive are refused on upload (API and workspace).
     max_tlp: TLP = DEFAULT_MAX_TLP
-    #: Require an authenticator-app code at sign-in (``INSIGHT_MFA=on``). Off by default. When on, an app
+    #: Require an authenticator-app code at sign-in (``INSIGHT_MFA=on``). On by default. When on, an app
     #: must be paired (``insight mfa setup``); until then sign-in is refused, never silently password-only.
-    mfa: bool = False
+    mfa: bool = True
     #: Colour theme for browsers that have not picked one in the workspace (``INSIGHT_THEME``): ``system``
     #: follows the device's light/dark preference. A choice made in the workspace overrides it per device.
     theme: Theme = DEFAULT_THEME
@@ -154,14 +173,30 @@ class Settings:
     #: Credentials are retained; turning this off ends sessions granted while it was on.
     dev_no_auth: bool = False
     #: Refuse to start unless the settings a public deployment needs are on (``INSIGHT_REQUIRE_HARDENED``).
-    require_hardened: bool = False
+    require_hardened: bool | None = None
+    #: The actual listening host, supplied by ``insight serve --host`` before the server is started.
+    bind_host: str = '127.0.0.1'
     #: Visitors who are not signed in read the workspace as viewers, TLP:CLEAR only (``INSIGHT_PUBLIC_VIEW``,
     #: ADR 0046). Needs ``INSIGHT_MAX_TLP=CLEAR``; replaces temporary open access, so not with it.
     public_view: bool = False
     #: Sign-in through an OpenID Connect provider (``INSIGHT_OIDC_*``, ADR 0046); ``None``: password only.
     oidc: OidcSettings | None = None
 
+    @property
+    def hardening_required(self) -> bool:
+        """An explicit choice wins; otherwise every non-loopback bind requires hardening."""
+        return not loopback_bind(self.bind_host) if self.require_hardened is None else self.require_hardened
+
+    @property
+    def password_sign_in(self) -> bool:
+        """The built-in password remains available unless the provider is the only sign-in method."""
+        return self.oidc is None or not self.oidc.sso_only
+
     def __post_init__(self) -> None:
+        if self.dev_no_auth and RELEASE_IMAGE:
+            raise RuntimeError('The release image refuses INSIGHT_DEV_NO_AUTH=on; use INSIGHT_PUBLIC_VIEW')
+        if self.dev_no_auth and not loopback_bind(self.bind_host):
+            raise RuntimeError('INSIGHT_DEV_NO_AUTH=on is only allowed on a loopback bind')
         if self.dev_no_auth and self.mfa:
             raise RuntimeError('INSIGHT_DEV_NO_AUTH=on requires INSIGHT_MFA=off')
         if self.public_view and self.dev_no_auth:
@@ -174,7 +209,7 @@ class Settings:
             raise RuntimeError(
                 'INSIGHT_PUBLIC_VIEW=on requires INSIGHT_MAX_TLP=CLEAR, so nothing above TLP:CLEAR is stored'
             )
-        if self.require_hardened and (gaps := self.hardening_gaps()):
+        if self.hardening_required and (gaps := self.hardening_gaps()):
             raise RuntimeError(
                 'INSIGHT_REQUIRE_HARDENED is on, so Insight will not start: '
                 + '; '.join(gaps)
@@ -189,7 +224,7 @@ class Settings:
         gaps = []
         if not self.secure_cookies:
             gaps.append('INSIGHT_SECURE_COOKIES is off, so the sign-in cookie may travel over plain HTTP')
-        if not self.mfa:
+        if self.password_sign_in and not self.mfa:
             gaps.append('INSIGHT_MFA is off, so the password alone signs in')
         if self.dev_no_auth:
             gaps.append('INSIGHT_DEV_NO_AUTH is on, so anyone who reaches the site can use it')
@@ -201,10 +236,10 @@ class Settings:
 
     def internet_facing(self) -> bool:
         """True when Insight answers to a non-local host name or trusts a reverse proxy."""
-        return bool(self.trusted_proxies or self.public_hosts())
+        return bool(not loopback_bind(self.bind_host) or self.trusted_proxies or self.public_hosts())
 
     @classmethod
-    def from_env(cls, environ: Mapping[str, str] | None = None) -> Self:
+    def from_env(cls, environ: Mapping[str, str] | None = None, *, bind_host: str = '127.0.0.1') -> Self:
         """Build settings from ``INSIGHT_*`` environment variables.
 
         Raises ``RuntimeError`` when the operator password or session secret is missing or too short, or a
@@ -236,6 +271,7 @@ class Settings:
             run_jobs=parse_run_jobs(env.get('INSIGHT_RUN_JOBS', '')),
             dev_no_auth=parse_dev_no_auth(env.get('INSIGHT_DEV_NO_AUTH', '')),
             require_hardened=parse_require_hardened(env.get('INSIGHT_REQUIRE_HARDENED', '')),
+            bind_host=bind_host,
             public_view=parse_public_view(env.get('INSIGHT_PUBLIC_VIEW', '')),
             oidc=OidcSettings.from_env(env),
         )

@@ -195,7 +195,7 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 - **TAXII 2.1 server** (read-only): a SIEM or TIP polls `/taxii2/` with the API key and gets the indicators you accepted, within the key's TLP limit, with stable IDs and `added_after` for changes only. [TAXII guide](docs/TAXII.md)
 - **HTTP API with an API key for scripts and SIEMs**: one key, created, rotated and revoked only on the host (`make api-key-create` / `insight api-key`), sent as `Authorization: Bearer`. Read-only unless you choose read-write; mandatory expiry; stored as a hash only; optionally limited to a TLP label (`MAX_TLP=GREEN`: more restrictive reports are invisible to it). Per-caller rate limits with `RateLimit` headers and `429` + `Retry-After`. Guide with every `curl` command: [docs/API_GUIDE.md](docs/API_GUIDE.md); field reference: [docs/API.md](docs/API.md).
 - **TLP:RED is refused by default** (`INSIGHT_MAX_TLP=AMBER+STRICT`), including reports whose text carries a RED marking, so material meant for named recipients does not end up on a server. Set `INSIGHT_MAX_TLP=RED` to allow it.
-- **Optional sign-in MFA** uses authenticator-app codes and starts switched off. Use `make mfa-enable` or
+- **Sign-in MFA** uses authenticator-app codes and starts switched on. Use `make mfa-enable` or
   `make mfa-disable`. The stored pairing is encrypted with a key derived from `INSIGHT_SESSION_SECRET`. [Setup and recovery](docs/RUNBOOK.md#sign-in-second-factor-mfa)
 - **Public deployment** behind a TLS reverse proxy: trusted proxy headers (`INSIGHT_TRUSTED_PROXIES`), secure cookies and HSTS. See [docs/RUNBOOK.md](docs/RUNBOOK.md) ("Reverse proxy").
 - The audit log records who acted: the operator, the API key (by key ID), the CLI or a connector.
@@ -220,6 +220,13 @@ shared. TAXII imports also retain the publisher's own restrictions. Removing a s
 and their labels, and limits future exports to metadata.
 [Source settings and schedules](docs/RUNBOOK.md#8-sources-enrichment-and-their-failures)
 
+## Secure defaults
+
+Non-loopback listeners require secure cookies and built-in password MFA unless hardening was explicitly
+set to `off`. Every such opt-out is logged and shown in Settings. The release image refuses open development
+access. Admins can open **Settings → Start-up self-check** for gaps and fix-it links.
+[Upgrade and startup checks](docs/RUNBOOK.md#secure-defaults-and-start-up-check).
+
 ## Quick start: Docker Desktop
 
 1. Unzip this project and open a terminal **inside the `insight` folder**.
@@ -232,17 +239,20 @@ python -c "import pathlib,secrets; p=pathlib.Path('.env'); p.open('x').write('IN
 
 This refuses to overwrite an existing `.env`. Alternatively, create `.env` manually using `.env.example` and choose a password of at least 12 characters plus a random secret of at least 32 characters. Keep the file private.
 
-3. Run `make up`, or:
+3. Configure HTTPS using the [reverse-proxy steps](docs/RUNBOOK.md#reverse-proxy-public-deployment).
+   Set `INSIGHT_SECURE_COOKIES=1` and the proxy addresses. Pair an authenticator before starting:
+   `docker compose run --rm insight insight mfa setup`. The image's non-loopback listener requires these
+   safe settings by default, even though the host publishes the port only on loopback. Then run `make up`, or:
 
 ```sh
 docker compose up --build -d
 ```
 
-4. Open **http://localhost:8080**. Sign in with `INSIGHT_PASSWORD` from `.env`.
+4. Open the HTTPS address you configured. Sign in with `INSIGHT_PASSWORD` from `.env` and a fresh code.
 5. Click **Load demo**, inspect a report, review its extracted observations and follow an entity to related reports.
 6. In **Settings › Sources**, run only the sources you want. These buttons make outbound internet requests. NVD/EPSS lookups explicitly send the selected CVE identifier to that provider; source documents are not sent.
 
-The container runs as an unprivileged user with a read-only root filesystem and no Linux capabilities. The Docker port is bound to **127.0.0.1 only**. Never expose port 8080 itself to your LAN or the internet: to publish Insight, put it behind a TLS reverse proxy as described in [docs/RUNBOOK.md](docs/RUNBOOK.md) ("Reverse proxy") and read [docs/SECURITY.md](docs/SECURITY.md) first. It has one operator password (plus optional MFA), and people can also sign in through your organisation's identity provider ([set-up](docs/RUNBOOK.md#identity-provider-sign-in)). Sign-in sessions are stored in the database for 8 hours and survive a restart: a restart does **not** sign anyone out. To end sessions, use **Sign out everywhere** on the sign-out page, or change the password or MFA setting. Rate limits are in memory, so use one process/worker.
+The container runs as an unprivileged user with a read-only root filesystem and no Linux capabilities. The Docker port is bound to **127.0.0.1 only**. Never expose port 8080 itself to your LAN or the internet: to publish Insight, put it behind a TLS reverse proxy as described in [docs/RUNBOOK.md](docs/RUNBOOK.md) ("Reverse proxy") and read [docs/SECURITY.md](docs/SECURITY.md) first. It has one operator password (plus MFA by default), and people can also sign in through your organisation's identity provider ([set-up](docs/RUNBOOK.md#identity-provider-sign-in)). Sign-in sessions are stored in the database for 8 hours and survive a restart: a restart does **not** sign anyone out. To end sessions, use **Sign out everywhere** on the sign-out page, or change the password or MFA setting. Rate limits are in memory, so use one process/worker.
 
 ```sh
 docker compose logs -f insight
@@ -265,7 +275,7 @@ the reference. Common ones:
 | Note public-exploit mentions in reports stored before 0.9.0 | `make exploit-backfill` (once after upgrading; safe to rerun) |
 | Export IOCs | `make export-iocs EXPORT_ARGS="--max-tlp GREEN --review-status accepted --defang --no-evidence"` (into `exports/`) |
 | API key | `make api-key-create NAME=siem [ACCESS=read-write] [MAX_TLP=GREEN]` · `make api-key-status` · `make api-key-rotate` · `make api-key-revoke` |
-| Sign-in MFA (off by default) | `make mfa-enable` · `make mfa-disable` · `make mfa-status` · `make mfa-reset` |
+| Sign-in MFA (on by default) | `make mfa-enable` · `make mfa-disable` · `make mfa-status` · `make mfa-reset` |
 | Default colour theme (System) | `make theme THEME=system\|light\|dark` · or while building: `make up THEME=dark` |
 | Check an instance | `make smoke` · `make version` |
 | Develop | `make dev` · `make test` · `make test-fast` · `make format` · `make check` · `make ci` |
@@ -293,6 +303,7 @@ source .venv/bin/activate
 pip install --require-hashes -r requirements-dev.lock
 pip install --no-deps -e .
 insight init       # creates .env if absent; refuses to overwrite an existing one
+insight mfa setup  # pair an authenticator; the password sign-in requires its code by default
 insight serve
 ```
 
@@ -312,7 +323,7 @@ Open http://127.0.0.1:8080. Default local data lives in `./data/insight.db`. Use
 | `insight threat-guide REF FILE` | Write a group's threat guide (`--format md\|json\|navigator\|sweep-csv\|sweep-json`, `--max-tlp`, `--include-named` to sweep reports that only name the group; never overwrites; owner-only file) |
 | `insight rule-add FILE --kind sigma --link G0016` | Store a YARA, Sigma, Suricata or Snort rule (text only, never run) and link it to groups or techniques |
 | `insight threat-library-sync` | Fetch the full pinned threat-group library (MITRE ATT&CK and MISP galaxy; checked by SHA-256) |
-| `insight mfa setup` | Pair an authenticator app for sign-in codes (shows a secret, then confirms one code). Also `status`, `reset`. MFA itself is **off by default** and switched with `INSIGHT_MFA=on`; with Docker, `make mfa-enable` / `make mfa-disable` do both steps |
+| `insight mfa setup` | Pair an authenticator app for sign-in codes (shows a secret, then confirms one code). Also `status`, `reset`. MFA itself is **on by default**; pair an app before signing in; with Docker, `make mfa-enable` / `make mfa-disable` do both steps |
 | `insight api-key create --name NAME` | Create the API key for scripts/SIEM (read-only unless `--access read-write`; `--max-tlp GREEN` hides more restrictive reports from it; shown once). Also `status`, `rotate`, `revoke`. See [docs/API.md](docs/API.md#api-key-scripts-and-siem) |
 | `insight users list` | People who signed in through the identity provider. Also `role USER viewer\|analyst\|admin\|none`, `disable`, `enable`, `sign-out`, `remove`; each change ends the person's sessions. The password sign-in is the built-in operator, always an admin ([roles](docs/API.md#roles)) |
 | `insight --version` | Print the version |
@@ -410,7 +421,7 @@ docker compose cp insight:/data/backup-$(date +%Y%m%d).db ./
 
 ## Scope and known limits
 
-- No recipient-level dissemination rules yet. Roles (viewer, analyst, admin) and their permission matrix are in place (TIP 3.4a), and people can sign in through an OpenID Connect provider such as Keycloak or Authentik (TIP 3.4b, [set-up](docs/RUNBOOK.md#identity-provider-sign-in)); admins approve them in Settings → People (or with `insight users` on the host). A read-only public view for TLP:CLEAR instances is available (`INSIGHT_PUBLIC_VIEW=on`, [runbook](docs/RUNBOOK.md#public-view)). MFA is an optional authenticator-app code for the workspace password, off by default (`make mfa-enable`); people who sign in through your identity provider use its second factor. One API key at a time.
+- No recipient-level dissemination rules yet. Roles (viewer, analyst, admin) and their permission matrix are in place (TIP 3.4a), and people can sign in through an OpenID Connect provider such as Keycloak or Authentik (TIP 3.4b, [set-up](docs/RUNBOOK.md#identity-provider-sign-in)); admins approve them in Settings → People (or with `insight users` on the host). A read-only public view for TLP:CLEAR instances is available (`INSIGHT_PUBLIC_VIEW=on`, [runbook](docs/RUNBOOK.md#public-view)). MFA is an authenticator-app code for the workspace password, on by default (`make mfa-enable` pairs the app); people who sign in through your identity provider use its second factor. One API key at a time.
 - Rate limits live in server memory: one worker, and a restart resets them. Sessions are stored in the database and survive restarts. The API is unversioned (breaking changes are listed in the CHANGELOG's upgrade notes).
 - No full-text relevance ranking engine or drawn graph visualization yet. Source syncs can run on opt-in schedules (off by default).
 - Local PDF import extracts text in a bounded Linux worker. Arbitrary URL fetching, arbitrary feed entry, STIX/TAXII/MISP synchronization and automatic full-article storage remain outside the collection workflow.

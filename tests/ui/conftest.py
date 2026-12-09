@@ -44,7 +44,10 @@ async def ui_env(
             from insight.main import create_app  # Must be imported after the reset.
 
             settings = Settings(
-                database_url=database_url, password=PASSWORD, session_secret='s' * 48, **ui_settings
+                database_url=database_url,
+                password=PASSWORD,
+                session_secret='s' * 48,
+                **{'mfa': False, **ui_settings},
             )
             app: FastAPI = create_app(settings)
             async with (
