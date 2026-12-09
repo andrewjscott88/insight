@@ -5,7 +5,7 @@
 # POSIX shell (Linux, macOS, WSL). Every target wraps a command documented in README, docs/RUNBOOK.md,
 # CONTRIBUTING.md or docs/TESTING.md, so the docs stay the reference for what each one does.
 #
-# MFA (an authenticator-app code at sign-in) is OFF by default: `make mfa-enable` / `make mfa-disable`.
+# MFA (an authenticator-app code at sign-in) is ON by default: `make mfa-enable` / `make mfa-disable`.
 # Colour theme: `system` (follow each device) by default; `make theme THEME=light|dark|system` or
 # `make up THEME=dark` saves INSIGHT_THEME in .env. Every browser can still pick its own in the workspace header.
 
@@ -152,7 +152,7 @@ api-key-revoke: env-file ## Revoke the key immediately
 KEY_ARGS = $(if $(NAME),--name '$(NAME)') $(if $(ACCESS),--access $(ACCESS)) \
 	$(if $(MAX_TLP),--max-tlp $(MAX_TLP)) $(if $(EXPIRES),--expires-days $(EXPIRES))
 
-##@ Sign-in MFA (Docker; off by default)
+##@ Sign-in MFA (Docker; on by default)
 
 .PHONY: mfa-enable mfa-disable mfa-status mfa-reset
 mfa-enable: env-file ## Turn MFA on: pair an app (if none is), set INSIGHT_MFA=on, restart
@@ -185,7 +185,7 @@ theme: env-file ## Default colour theme THEME=system|light|dark: set INSIGHT_THE
 ##@ Checks against a running instance
 
 .PHONY: smoke test-e2e
-smoke: env-file ## HTTP smoke test of the running instance (password from .env; MFA must be off)
+smoke: env-file ## HTTP smoke test (MFA: SMOKE_ARGS='--otp CODE')
 	@INSIGHT_PASSWORD="$$(sed -n 's/^INSIGHT_PASSWORD=//p' $(ENV_FILE) | tail -n 1)" \
 	  $(BIN)python scripts/smoke.py $(URL) $(SMOKE_ARGS)
 

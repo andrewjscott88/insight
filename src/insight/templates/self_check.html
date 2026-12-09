@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="{{ theme }}" data-text="{{ text_size }}">
+<head>
+{% include '_theme_head.html' %}
+<title>Start-up self-check · Insight</title>
+</head>
+<body class="login-page">
+<main class="login-card">
+<h1>Start-up self-check</h1>
+<p>These checks use the settings from this start. They do not test a live deployment.</p>
+{% if disabled %}
+<p class="error" role="status">Start-up hardening checks were set to off. Review each gap before sharing this site.</p>
+{% elif required %}
+<p>Start-up hardening checks are on.</p>
+{% else %}
+<p>This server listens on this machine only. Start-up hardening checks are not required.</p>
+{% endif %}
+{% if gaps %}
+<ul>
+{% for gap in gaps %}
+<li><p>{{ gap.message }}</p><p><a href="{{ gap.href }}" target="_blank" rel="noopener noreferrer">{{ gap.action }}</a></p></li>
+{% endfor %}
+</ul>
+{% else %}
+<p>No settings gaps were found.</p>
+{% endif %}
+<p>After you change a setting on the host, restart Insight and check this page again.</p>
+<p><a href="/">Back to the workspace</a></p>
+</main>
+</body>
+</html>

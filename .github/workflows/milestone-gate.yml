@@ -4,6 +4,8 @@
 name: Milestone gate
 
 on:
+  pull_request:
+    branches: [main]
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+']
   workflow_dispatch:
@@ -104,34 +106,28 @@ jobs:
           python-version: '3.13'
       - run: docker build -t insight:rc .
       # INSIGHT_MAX_TLP=RED: the browser tests ingest the synthetic TLP:RED report to check label raising.
-      - name: Start the container exactly as Compose does
-        run: |
-          password="$(openssl rand -hex 16)"
-          echo "::add-mask::${password}"
-          echo "E2E_PASSWORD=${password}" >> "$GITHUB_ENV"
-          docker run -d --name insight --read-only --tmpfs /tmp --cap-drop ALL \
-            --security-opt no-new-privileges:true -p 8080:8080 \
-            -e INSIGHT_MAX_TLP=RED \
-            -e INSIGHT_PASSWORD="${password}" -e INSIGHT_SESSION_SECRET="$(openssl rand -hex 32)" insight:rc
+      - name: Start with default hardening and MFA behind a test TLS proxy
+        run: >-
+          python scripts/container_test_setup.py --image insight:rc
+          --directory "${RUNNER_TEMP}/insight-tls" --max-tlp RED
       - name: Install browser test tooling
         run: |
           pip install --require-hashes -r requirements-e2e.lock && pip install --no-deps -e .
           python -m playwright install --with-deps chromium
-      - run: python scripts/smoke.py http://127.0.0.1:8080 --password "${E2E_PASSWORD}"
+      - run: >-
+          python scripts/smoke.py "${INSIGHT_E2E_URL}" --password "${INSIGHT_E2E_PASSWORD}"
+          --ca-file "${INSIGHT_E2E_CA_FILE}"
       - name: Playwright (Chromium)
         run: pytest tests/e2e -m e2e -v --junitxml=junit-e2e.xml
-        env:
-          INSIGHT_E2E_URL: http://127.0.0.1:8080
-          INSIGHT_E2E_PASSWORD: ${{ env.E2E_PASSWORD }}
       - name: OWASP ZAP baseline scan, signed in (fails on FAIL-level alerts)
         run: |
-          cookie="$(python scripts/smoke.py http://127.0.0.1:8080 --password "${E2E_PASSWORD}" --no-demo --print-cookie)"
+          cookie="$(python scripts/smoke.py "${INSIGHT_E2E_URL}" --password "${INSIGHT_E2E_PASSWORD}" --ca-file "${INSIGHT_E2E_CA_FILE}" --no-demo --print-cookie)"
           echo "::add-mask::${cookie#insight_session=}"
           mkdir -p zap && chmod 777 zap
           # Pinned by digest (code review L7): it runs on the host network. Tag: stable.
           docker run --rm --network host -v "${PWD}/zap:/zap/wrk" \
             ghcr.io/zaproxy/zaproxy:stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
-            zap-baseline.py -t http://127.0.0.1:8080/ -I -r zap-report.html -J zap-report.json \
+            zap-baseline.py -t "${INSIGHT_E2E_URL}/" -I -r zap-report.html -J zap-report.json \
             -z "-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true \
                 -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie \
                 -config replacer.full_list(0).replacement=${cookie}"

@@ -1,0 +1,61 @@
+# ADR 0055: Secure defaults for the listener and built-in sign-in
+
+Status: Accepted
+
+## Context
+
+RM-04 closes three unsafe defaults: non-loopback listeners did not require hardened settings, an omitted
+MFA setting allowed password-only sign-in, and a release image could enable full password-free access.
+The instance remains single-worker and single-analyst, with its existing read-only public view. This change
+adds no people, roles, tenancy, model feature, intelligence write, dependency or database migration.
+
+## Decision
+
+- `insight serve` supplies its actual `--host` to the application factory through a private, process-local
+  context around the single-worker server. No environment variable can claim a safer address. A direct
+  ASGI factory has an unknown bind and therefore requires hardening, including when an environment value
+  claims loopback. The context resets when the CLI server exits. Only literal loopback IP addresses and
+  `localhost` count as local. No DNS lookup decides whether security checks apply. IPv4-mapped loopback
+  addresses count as loopback.
+- With no `INSIGHT_REQUIRE_HARDENED` value, a non-loopback bind requires every existing
+  `Settings.hardening_gaps()` check to pass. An explicit `on` also applies on loopback. Explicit `off`
+  remains available as the maintainer requested, is logged on every start even when there are no gaps,
+  and appears in Settings and the self-check. Invalid values refuse startup.
+- `INSIGHT_MFA` defaults to `on`, including direct `Settings` construction. The existing encrypted
+  pairing, code verification, rate limits and atomic replay protection stay unchanged. An unpaired
+  instance serves liveness but refuses the password sign-in. Provider sign-ins still use the provider's
+  second factor. An SSO-only instance does not require a separate local pairing or a local MFA flag;
+  if the password fallback is enabled it still needs local MFA for hardened startup.
+- `INSIGHT_DEV_NO_AUTH=on` requires a loopback bind and `INSIGHT_MFA=off`, even if hardening checks have
+  been explicitly disabled. The Docker build argument `INSIGHT_RELEASE_IMAGE` defaults to `on` and
+  writes a constant into the wheel before installation. The release image always refuses open access,
+  even on loopback and even if runtime environment values ask for a development image. Only an
+  intentionally built image with the build argument `off` can use the loopback-only development mode.
+- `GET /settings/self-check` is a read-only HTML page. It needs the new admin `security` permission and
+  a live browser session; every API key is refused, including an unrestricted write key. Settings links
+  to it for admins only. It lists every current hardening gap with a fixed runbook link and shows the
+  hardening override. It includes no report data, credentials or host names. It writes no audit event
+  because it changes nothing. A future unknown gap still gets a general fix-it link.
+
+## Conservative choices
+
+An unknown bind requires hardening instead of relying on a hostname resolution or guessing loopback.
+The restriction uses the socket inside a container; publishing the container's port only on host
+loopback does not excuse its `0.0.0.0` listener. Configuration details are restricted to admin sessions,
+including after a session's role changes. The release marker is package content owned by root, never an
+environment toggle. No existing permission, TLP ceiling, session, replay or CSRF check is relaxed.
+
+## Upgrade and verification
+
+See the Unreleased upgrade notes and [runbook](../RUNBOOK.md#secure-defaults-and-start-up-check).
+Pair an authenticator before upgrading, keep the session secret that encrypted it, and configure TLS,
+secure cookies and trusted proxy addresses for non-loopback listeners. The built-in password stays
+locked until pairing; a CLI command can repair settings without starting the server.
+
+The tests cover literal and named binds, automatic/on/off hardening, MFA, secure cookies, open access,
+and the build marker; password-only and replayed-code refusals; and the admin/session boundary. The
+container gate attempts to enable open access with all runtime opt-outs and requires refusal, then
+starts a separate positive fixture with the default MFA and hardening settings. It uses a throwaway
+local TLS certificate and an actually paired authenticator. HTTP clients trust that certificate;
+Chromium pins only that test certificate's public key. Ordinary UI checks may reuse a live session
+obtained with both factors; independent-device and sign-in checks still perform the full flow.

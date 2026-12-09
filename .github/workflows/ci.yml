@@ -207,14 +207,10 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
-      - name: Run like production (read-only root, no capabilities, loopback only)
-        run: |
-          echo "SMOKE_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-      - run: |
-          docker run -d --name insight --read-only --tmpfs /tmp --cap-drop ALL \
-            --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 \
-            -e INSIGHT_PASSWORD="${SMOKE_PASSWORD}" -e INSIGHT_SESSION_SECRET="$(openssl rand -hex 32)" \
-            -v insight-data:/data insight:ci
+      - name: Start with default hardening and MFA behind a test TLS proxy
+        run: >-
+          python scripts/container_test_setup.py --image insight:ci
+          --directory "${RUNNER_TEMP}/insight-tls"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -225,8 +221,9 @@ jobs:
             < tests/fixtures/advisory.pdf
       - name: Smoke test
         run: |
-          pip install --require-hashes -r requirements.lock
-          python scripts/smoke.py http://127.0.0.1:8080 --password "${SMOKE_PASSWORD}"
+          pip install --require-hashes -r requirements.lock && pip install --no-deps -e .
+          python scripts/smoke.py "${INSIGHT_E2E_URL}" --password "${INSIGHT_E2E_PASSWORD}" \
+            --ca-file "${INSIGHT_E2E_CA_FILE}"
       - name: Container health
         run: test "$(docker inspect -f '{{.State.Running}}' insight)" = true
       - if: failure()

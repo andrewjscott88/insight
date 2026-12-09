@@ -25,6 +25,9 @@ from typing import Any
 
 import httpx
 
+from insight import services, totp
+from insight.models import database
+
 if __package__ in (None, ''):  # executed as `python scripts/backup_restore_drill.py`
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from scripts import smoke
@@ -67,9 +70,23 @@ def drill(insight: str, workdir: Path) -> dict[str, Any]:
     original.mkdir()
     restored.mkdir()
     backup_file = workdir / 'insight-backup.db'
+    # The default password path requires MFA. Pair the synthetic fixture before starting its server;
+    # the pairing and replay counter must survive the same backup as the intelligence.
+    mfa_secret = totp.generate_secret()
+    engine, sessions = database(
+        f'sqlite:///{original / "insight.db"}', session_secret=env['INSIGHT_SESSION_SECRET']
+    )
+    try:
+        with sessions.begin() as db:
+            services.set_actor(db, 'cli')
+            services.pair_mfa(
+                db, mfa_secret, totp.time_step() - 1, session_secret=env['INSIGHT_SESSION_SECRET']
+            )
+    finally:
+        engine.dispose()
 
     with running(insight, original, env) as client:
-        before = smoke.run(client, password)
+        before = smoke.run(client, password, mfa_secret=mfa_secret)
         token = client.get('/api/session').json()['csrf_token']
         doc_id = client.get('/api/documents').json()[0]['id']
         note = client.post(
@@ -87,7 +104,7 @@ def drill(insight: str, workdir: Path) -> dict[str, Any]:
 
     shutil.copyfile(backup_file, restored / 'insight.db')
     with running(insight, restored, env) as client:
-        smoke.sign_in(client, password)
+        smoke.sign_in(client, password, mfa_secret=mfa_secret)
         after: dict[str, Any] = client.get('/api/stats').json()
         notes = client.get(f'/api/documents/{doc_id}').json()['notes']
     smoke.check(after == before, f'stats differ after restore: {before} != {after}')

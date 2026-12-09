@@ -146,15 +146,12 @@ jobs:
         env:
           DIGEST: ${{ needs.publish.outputs.digest }}
         run: |
-          password="$(openssl rand -hex 16)"
-          echo "::add-mask::${password}"
-          echo "SMOKE_PASSWORD=${password}" >> "$GITHUB_ENV"
-          docker run -d --name insight --read-only --tmpfs /tmp --cap-drop ALL -p 127.0.0.1:8080:8080 \
-            -e INSIGHT_PASSWORD="${password}" -e INSIGHT_SESSION_SECRET="$(openssl rand -hex 32)" \
-            "${IMAGE}@${DIGEST}"
+          python scripts/container_test_setup.py --image "${IMAGE}@${DIGEST}" \
+            --directory "${RUNNER_TEMP}/insight-tls"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
       - run: |
-          pip install --require-hashes -r requirements.lock
-          python scripts/smoke.py http://127.0.0.1:8080 --password "${SMOKE_PASSWORD}"
+          pip install --require-hashes -r requirements.lock && pip install --no-deps -e .
+          python scripts/smoke.py "${INSIGHT_E2E_URL}" --password "${INSIGHT_E2E_PASSWORD}" \
+            --ca-file "${INSIGHT_E2E_CA_FILE}"

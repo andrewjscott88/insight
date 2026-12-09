@@ -90,7 +90,7 @@ def test_public_deployment_settings_default_to_safe_values() -> None:
 
 @pytest.mark.parametrize(('value', 'expected'), [('', False), ('off', False), ('ON', True), (' on ', True)])
 def test_password_free_development_access_requires_explicit_opt_in(value: str, expected: bool) -> None:
-    settings = Settings.from_env({**GOOD, 'INSIGHT_DEV_NO_AUTH': value})
+    settings = Settings.from_env({**GOOD, 'INSIGHT_DEV_NO_AUTH': value, 'INSIGHT_MFA': 'off'})
     assert settings.dev_no_auth is expected
     assert settings.password == GOOD['INSIGHT_PASSWORD']
     assert settings.session_secret == GOOD['INSIGHT_SESSION_SECRET']
@@ -99,7 +99,7 @@ def test_password_free_development_access_requires_explicit_opt_in(value: str, e
 @pytest.mark.parametrize('value', ['true', 'yes', '1', 'onn', 'disabled'])
 def test_password_free_setting_typos_fail_closed(value: str) -> None:
     with pytest.raises(RuntimeError, match='INSIGHT_DEV_NO_AUTH'):
-        Settings.from_env({**GOOD, 'INSIGHT_DEV_NO_AUTH': value})
+        Settings.from_env({**GOOD, 'INSIGHT_DEV_NO_AUTH': value, 'INSIGHT_MFA': 'off'})
 
 
 def test_password_free_access_cannot_claim_to_require_mfa() -> None:
@@ -153,13 +153,13 @@ def test_empty_max_tlp_means_the_default(value: str) -> None:
 # --------------------------------------------------------------------------- MFA switch
 
 
-def test_mfa_is_off_by_default() -> None:
-    assert Settings.from_env(GOOD).mfa is False
+def test_mfa_is_on_by_default() -> None:
+    assert Settings.from_env(GOOD).mfa is True
 
 
 @pytest.mark.parametrize(('value', 'expected'), [('on', True), ('ON', True), (' 1 ', True), ('yes', True),
                                                  ('true', True), ('off', False), ('0', False), ('no', False),
-                                                 ('false', False), ('', False)])  # fmt: skip
+                                                 ('false', False), ('', True)])  # fmt: skip
 def test_mfa_switch(value: str, expected: bool) -> None:
     assert Settings.from_env({**GOOD, 'INSIGHT_MFA': value}).mfa is expected
 
@@ -178,7 +178,7 @@ HARDENED = {**GOOD, 'INSIGHT_SECURE_COOKIES': '1', 'INSIGHT_MFA': 'on'}
 
 def test_loopback_defaults_are_unchanged() -> None:
     settings = Settings.from_env(GOOD)
-    assert settings.require_hardened is False
+    assert settings.hardening_required is False
     assert settings.internet_facing() is False
     assert settings.public_hosts() == []
 
@@ -201,7 +201,7 @@ def test_internet_facing_means_a_public_host_name_or_a_proxy(env: dict[str, str]
     [('on', True), (' 1 ', True), ('YES', True), ('true', True), ('off', False), ('0', False), ('', False)],
 )
 def test_require_hardened_switch(value: str, expected: bool) -> None:
-    assert Settings.from_env({**HARDENED, 'INSIGHT_REQUIRE_HARDENED': value}).require_hardened is expected
+    assert Settings.from_env({**HARDENED, 'INSIGHT_REQUIRE_HARDENED': value}).hardening_required is expected
 
 
 @pytest.mark.parametrize('value', ['onn', 'enabled', '2', 'strict'])
@@ -235,6 +235,7 @@ def test_require_hardened_names_every_gap_and_refuses_password_free_access() -> 
             password='p' * 12,
             session_secret='s' * 32,
             dev_no_auth=True,
+            mfa=False,
             require_hardened=True,
         )
     message = str(refused.value)
