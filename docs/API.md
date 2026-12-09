@@ -934,8 +934,8 @@ and source aliases. For example, `industry/healthcare` builds from source-backed
 reports added in the last 30 days. Sector mentions and explicit group links retain distinct match reasons;
 they create no attribution. Guide generation makes no source lookup.
 
-The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections}`. All fields except `sections` are
-strings; `created_at` is the generation time in UTC. A section is
+The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques}`. All fields except
+the two arrays are strings; `created_at` is the generation time in UTC. A section is
 `{title, lines: [string], queries: [{title, language, text}]}`. `queries` is an empty array for sections
 without code. Actor playbooks use `kql` (Microsoft Kusto), `spl`, `elastic-eql` and `security-onion`
 (Hunt OQL/Lucene), with unchanged static query text. Up to four playbooks carry four queries each;
@@ -947,7 +947,16 @@ private analyst notes. The output retains its aggregate sharing label even if a 
 PDF repeats TLP on each page. Markdown/PDF defang network indicators and escape untrusted prose;
 reviewed static query code keeps its original syntax. No query runs as part of these requests.
 
-Limits: 20 current reports, 100 eligible reviewed indicators and 12 techniques. Report plans consider up to
+The additive `techniques` array lists every ranked known technique, in priority order. Each entry has
+`id`, `name`, `tactics` (display names), `report_ids`, `evidence_kind`, `has_playbook`, `catalog_groups`,
+`catalog_group_total`, `reason` and `source_url`. Report IDs come only from the current visible selected
+set. `has_playbook` means a starter template exists, not that it was printed or verified. Empty evidence
+has an empty report array and empty evidence kind. The maximum population is the union of the pinned
+Enterprise, Mobile and ICS technique catalogs. The [ranking policy](THREAT_HUNT.md#technique-ranking)
+explains the exact order and missing-evidence limits.
+
+Limits: 20 current reports, 100 eligible reviewed indicators and 12 detailed techniques. Additional
+report-tagged IDs print in a compact appendix; JSON retains all ranked candidates. Report plans consider up to
 12 CVE references; campaign plans inspect up to 200 visible links and note other indicator/software links
 for separate review. Section text is capped at 40,000 characters, with per-line/section bounds and visible
 limit notes. See [Threat Hunt](THREAT_HUNT.md) for selection, attribution and copyright rules.

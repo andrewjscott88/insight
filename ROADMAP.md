@@ -52,7 +52,7 @@ telemetry execution inside Insight.
 
 - [x] [#138](https://github.com/andrewjscott88/insight/issues/138) **R06** (S) One planning pipeline: restore behaviours and logs on actor guides. Uses the shared bounded planning sections in previews and exports.
 - [x] [#139](https://github.com/andrewjscott88/insight/issues/139) **R07** (S) Conditional overview and one evidence-limits block. All nine guide kinds share four general limit lines; zero-query plans omit language setup. Query-specific limits and handling rules remain ([ADR 0062](docs/adr/0062-conditional-guide-overview-and-evidence-limits.md)).
-- [ ] [#140](https://github.com/andrewjscott88/insight/issues/140) **R08** (M) Evidence-first technique ranking for every kind. Depends on: R06.
+- [x] [#140](https://github.com/andrewjscott88/insight/issues/140) **R08** (M) Evidence-first technique ranking for every kind. Shared ranking, tactic-grouped top twelve, visible report overflow and complete JSON provenance ([ADR 0063](docs/adr/0063-evidence-first-guide-ranking.md)).
 - [ ] [#141](https://github.com/andrewjscott88/insight/issues/141) **R09** (S) Why block from catalog data already loaded. Depends on: none.
 - [ ] [#149](https://github.com/andrewjscott88/insight/issues/149) **R10** (S) Catalog references as unlinked public sources. Depends on: R09.
 - [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.

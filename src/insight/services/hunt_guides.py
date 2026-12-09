@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from ..hunt_guide import GuideSection, HuntGuide, bounded, query_languages
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
+from ..hunt_guide_ranking import rank_techniques
 from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
 from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
@@ -20,6 +21,7 @@ from .actor_reports import ReportRef
 from .actors import actor_aliases, linked_reports, resolve_group
 from .assessments import visible_assessments
 from .common import fold, like_pattern
+from .hunt_guide_ranking import _report_techniques
 from .techniques import TAGGED
 from .threat_guides import SWEEP_KINDS, SweepEntry, sweep_list
 from .tlp import _visible, visible_levels
@@ -213,14 +215,7 @@ def _actor(
         ReportRef(d.id, d.title, most_restrictive(d.tlp, link.tlp), d.created_at, d.source_name, 'linked', '')
         for d, link in linked_reports(db, subject.ref, max_tlp=max_tlp, current_only=True)
     ][: _MAX_REPORTS + 1]
-    techniques: dict[str, list[str]] = {}
-    for tid, document_id in db.execute(
-        select(DocumentTechnique.technique_id, DocumentTechnique.document_id).where(
-            DocumentTechnique.document_id.in_([r.document_id for r in reports[:_MAX_REPORTS]]),
-            DocumentTechnique.status == TAGGED,
-        )
-    ):
-        techniques.setdefault(tid, []).append(document_id)
+    techniques = _report_techniques(db, (r.document_id for r in reports[:_MAX_REPORTS]), max_tlp=max_tlp)
     group = subject.catalog
     plan = actor_plan(
         group.techniques if group else (),
@@ -254,8 +249,7 @@ def _guide_parts(
     if kind == 'actor':
         ref, name, label, why, reports, plan = _actor(db, ref, max_tlp)
         techniques = plan.techniques
-        # The actor plan supplies its own opening, then shares the same checks, logs and references.
-        planning = (*plan.sections, *planning_sections(techniques)[1:])
+        planning = plan.sections
     elif kind == 'theme':
         theme = THEMES_BY_KEY.get(ref)
         if theme is None:
@@ -264,7 +258,6 @@ def _guide_parts(
         why = [theme.what, theme.impact, theme.check]
         why.append('Reports match the words or techniques used by this threat type in Intel Brief.')
         reports, techniques = _theme_reports(db, theme, max_tlp), theme.techniques
-        planning = planning_sections(techniques)
     elif kind == 'software':
         item = library().software.get(ref.strip().upper())
         if item is None:
@@ -275,7 +268,6 @@ def _guide_parts(
             'Only reports an analyst linked to this software are used.'
         ]
         reports, techniques = _software_reports(db, ref, max_tlp), item.techniques
-        planning = planning_sections(techniques)
     elif kind in _KINDS:
         from .hunt_guide_subjects import _subject_parts
 
@@ -283,6 +275,14 @@ def _guide_parts(
         return bounded(guide), reports, techniques, sweep
     else:
         raise LookupError('Hunt guide choice not found')
+    ranking = rank_techniques(
+        techniques,
+        _report_techniques(db, (r.document_id for r in reports[:_MAX_REPORTS]), max_tlp=max_tlp),
+        evidence_kind='matching report' if kind == 'theme' else 'linked report',
+    )
+    techniques = tuple(item.id for item in ranking)
+    shared = planning_sections(techniques, ranking=ranking)
+    planning = (*planning, *shared[1:]) if kind == 'actor' else shared
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, when)
     limits, selection = evidence_sections(
         kind, attack_version=library().attack_version, has_queries=bool(query_languages(planning))
@@ -303,6 +303,7 @@ def _guide_parts(
             most_restrictive(label, evidence_label),
             when.isoformat(),
             sections,
+            ranking,
         )
     )
     return guide, reports, techniques, sweep

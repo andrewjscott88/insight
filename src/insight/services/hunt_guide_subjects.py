@@ -10,15 +10,16 @@ from sqlalchemy.orm import Session
 from ..hunt_guide import GuideSection, HuntGuide
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
-from ..models import Document, DocumentTechnique, Entity, KEVRecord, Observation
+from ..hunt_guide_ranking import rank_techniques
+from ..models import Document, Entity, KEVRecord, Observation
 from ..schemas import most_restrictive
 from ..threat_library import library
 from .actor_reports import ReportRef
 from .campaigns import get_campaign, list_campaigns, list_threat_links
 from .common import like_pattern
 from .exploits import exploit_context
+from .hunt_guide_ranking import _report_techniques
 from .search import DocumentQuery, search_documents
-from .techniques import TAGGED
 from .threat_guides import SweepEntry
 from .tlp import _visible
 
@@ -249,23 +250,18 @@ def _subject_parts(
             ]
     else:
         raise LookupError('Hunt guide choice not found')
-    techniques += list(
-        db.scalars(
-            select(DocumentTechnique.technique_id)
-            .where(
-                DocumentTechnique.document_id.in_([r.document_id for r in reports[:_REPORT_CAP]]),
-                DocumentTechnique.status == TAGGED,
-            )
-            .distinct()
-            .order_by(DocumentTechnique.technique_id)
-        )
+    ranking = rank_techniques(
+        techniques,
+        _report_techniques(db, (r.document_id for r in reports[:_REPORT_CAP]), max_tlp=max_tlp),
+        evidence_kind='linked report' if kind == 'campaign' else 'selected report',
     )
+    techniques = [item.id for item in ranking]
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, now)
     limits, selection = evidence_sections(kind, attack_version=library().attack_version)
     sections = (
         GuideSection('Why this hunt matters', tuple(_text(line) for line in why)),
         limits,
-        *planning_sections(techniques),
+        *planning_sections(techniques, ranking=ranking),
         *evidence,
         selection,
     )
@@ -277,6 +273,7 @@ def _subject_parts(
         most_restrictive(label, evidence_label),
         now.isoformat(),
         sections,
+        ranking,
     )
     return guide, reports, tuple(techniques), sweep
 

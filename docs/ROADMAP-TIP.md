@@ -43,6 +43,9 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   four-line **Gaps and limits** block for evidence meaning, unrun checks and sharing/source rules.
   Query-language setup appears only for supported examples. Technical query limits, indicator exclusions
   and source-selection caps remain explicit ([ADR 0062](adr/0062-conditional-guide-overview-and-evidence-limits.md)).
+- [x] **R08** ([#140](https://github.com/andrewjscott88/insight/issues/140)): every guide kind uses
+  [evidence-first technique ranking](THREAT_HUNT.md#technique-ranking). The first twelve show tactic
+  groups and reasons; extra report tags remain visible and JSON carries every ranked method and its basis.
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand

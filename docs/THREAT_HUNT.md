@@ -55,7 +55,34 @@ attacks happened. [Sector guide decisions](adr/0045-sector-threat-hunt-guides.md
 Sector plans scan at most 500 recent visible reports, retain up to 100 matches and use the latest 20.
 They show up to five cited groups, with recent explicitly linked reports first. Reports may link to other
 groups in the full cited sector profile. Tagged methods from included reports precede catalog methods
-from the groups shown; the existing 12-technique limit applies. Caps and missing evidence are stated.
+from the groups shown. The first twelve have detailed entries; additional report-tagged IDs stay
+visible in a compact appendix. Caps and missing evidence are stated.
+
+## Technique ranking
+
+All nine guide kinds use the same selection policy. Exact tags on the selected current reports come
+first. Next come methods with an existing starter example, then methods recorded for fewer catalog
+groups, then a spread across tactics. Stable technique IDs break otherwise equal ties. Names do not
+affect the order. Each of the first twelve has its rank and reason, grouped under its primary tactic.
+The order within each tactic preserves rank; the rank numbers retain the overall selection order.
+
+An included report's method remains visible even when it has no example. When more than twelve methods
+have report tags, the remaining IDs print under **Additional report techniques**. That appendix and
+the technique/evidence-limit sections have reserved space within the existing text budget. JSON adds
+the complete ordered `techniques` list, including all known catalog candidates, their report IDs,
+tactics, source URLs and ranking inputs. Draft packages still attach at most twelve techniques.
+
+Only current, visible reports inside the existing selection cap supply tags. Actor, software and
+campaign links are explicit. A theme or sector match is contextual; it does not attribute a report.
+Hidden links, removed tags, superseded reports and reports outside the selected twenty do not change
+the order. A technique ID must exist in a pinned Enterprise, Mobile or ICS catalog. Parent methods,
+software relationships and report prose never create more specific technique mappings.
+
+Starter availability means an example exists in the reviewed template set, even when that guide kind
+does not print it. It does not mean that a query is verified, applicable or has run. Catalog rarity
+uses exact group associations (`1 / (1 + group count)`); zero means no recorded association in that
+catalog, not novelty. Neither rarity nor rank is a threat, risk or attribution score.
+[Decision and test contract](adr/0063-evidence-first-guide-ranking.md)
 
 ## Actor playbooks
 
@@ -293,10 +320,10 @@ Keep the full-catalog R01 measurements beside the partial score:
 | --- | --- | --- | --- | --- | --- |
 | Empty | Salt Typhoon | 0 / 58 | 30 / 115 | 24 / 123 | No |
 | Empty | FIN7 | 2 / 67 | 30 / 114 | 25 / 141 | No |
-| Empty | Telecommunications | 0 / 319 | 30 / 239 | 29 / 750 | Yes |
+| Empty | Telecommunications | 0 / 319 | 26 / 239 | 29 / 750 | Yes |
 | Synthetic seeded | Salt Typhoon | 3 / 74 | 30 / 126 | 25 / 156 | No |
 | Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 26 / 168 | No |
-| Synthetic seeded | Telecommunications | 0 / 325 | 29 / 239 | 30 / 763 | Yes |
+| Synthetic seeded | Telecommunications | 0 / 325 | 30 / 239 | 30 / 763 | Yes |
 
 For example, FIN7's 55 points do not mean that its two selected playbooks cover all 67 methods or that
 its full source description appears. Rationale-slot presence earns context credit; description coverage

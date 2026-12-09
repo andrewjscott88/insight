@@ -272,6 +272,12 @@ evidence loading and the separate Start a hunt handoff.
 
 ## Guided threat hunt workspace
 
+`hunt_guide_ranking.py` orders exact IDs for all nine kinds by visible report evidence, starter
+availability, inverse group frequency and tactic spread. Its service helper rechecks the selected
+reports' currentness and TLP. The additive `HuntGuide.techniques` projection retains every known
+candidate and its inputs. Detailed renders group the top twelve by tactic; a compact report-tag appendix
+and reserved text budget preserve overflow evidence. See [ADR 0063](adr/0063-evidence-first-guide-ranking.md).
+
 The opening **Intel Brief** and **Threat Hunt** navigation are a workflow enhancement
 ([ADR 0041](adr/0041-guided-threat-hunt-workspace.md)), not a new intelligence engine. Requirements remain
 in advanced Settings; existing case/product views and hunt packages are composed under Threat Hunt.

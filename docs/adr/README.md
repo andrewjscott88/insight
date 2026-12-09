@@ -65,3 +65,4 @@ superseded ones are marked, never deleted.
 | [0059](0059-partial-guide-quality-score.md) | Partial guide documentation score with fixed weights and explicit missing provenance | Accepted |
 | [0061](0061-golden-archetype-baselines.md) | Named golden baselines with desired family gaps and no inferred query verification | Accepted |
 | [0062](0062-conditional-guide-overview-and-evidence-limits.md) | Conditional hunt setup and one shared evidence-limits block | Accepted |
+| [0063](0063-evidence-first-guide-ranking.md) | Evidence-first technique ranking and full JSON provenance for every guide kind | Accepted |

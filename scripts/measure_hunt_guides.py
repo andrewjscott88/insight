@@ -87,6 +87,8 @@ def metrics(
         for line in (technique_section.lines if technique_section else ())
         if (match := _TECHNIQUE.match(line))
     }
+    if extra := sections.get('Additional report techniques'):
+        shown_ids.update(tid for line in extra.lines for tid in _TECHNIQUE.findall(line))
     covered = {
         tid
         for line in lines
