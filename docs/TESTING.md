@@ -150,7 +150,7 @@ that cannot exist in the empty database. An unexpected missing catalog subject, 
 or another build error fails the command. Catalog counts are discovered, and the JSON reports deltas from
 the earlier 178/13/15/842 baseline rather than silently skipping new entries.
 
-JSON format `insight-guide-census-1` contains one row for each database, kind and stable subject ID.
+JSON format `insight-guide-census-2` contains one row for each database, kind and stable subject ID.
 Its default time is fixed at `2026-12-04T12:00:00+00:00`; `--now` accepts another explicit offset and
 normalizes it to UTC. Fixture IDs and source dates are stable. Identical source, bundled catalog and time
 produce identical JSON across processes. The catalog SHA-256 and fixture version identify the inputs.
@@ -165,11 +165,20 @@ within 120 seconds; exceeding that budget fails instead of emitting a partial su
 | `references` | Available catalog, technique, detection and selected-report URLs, and how many actually appear. Other printed documentation URLs are counted separately as `additional_shown`, so they cannot inflate catalog-reference coverage. |
 | `description` | Length of the normalized source description and whether the complete text is printed. A missing source description is `null`, not a successful coverage result. Publisher bodies are not treated as required descriptions. |
 | `runnable_hunts_by_tier` | Silver and gold counts are `null` with `unverified_pending_r21`. Printed query examples remain unrated; counting them is not backend validation. |
-| `gqs` | Score is `null` with `unscored_pending_r02`. R01 does not invent weights, scoring rules or a quality threshold. R02 defines the score; R03 adds its regression gate. |
+| `gqs` | Partial `guide-quality-documentation-1` score, with all six fixed weights, credited numerators, denominators, statuses and reasons. Exact fractions and summed integer display units are separate. Relevance, verification and freshness receive zero credit without structured provenance; no other weight grows. Maximum currently attainable: 55. See [the formulas and worked examples](THREAT_HUNT.md#partial-guide-quality-score-r02). |
+| `quality_summary` | Per-kind macro-averages within each dataset, with separate built/missing counts, exact means and reported mean/extrema. Empty groups have null means. Actor results appear only under `unclassified_pending_r05`; non-actors are explicitly excluded from archetypes. The unclassified bucket does not complete R02. |
 | Missing subject | `status=subject_missing`, `metrics=null`; absence is distinct from a built guide with zero coverage. |
 
-R01 delivers the census foundation; R02 will supply the Guide Quality Score computation. The census
-measures the current bounded guide DTO shared by previews and exports. It does not execute a
+**Compatibility:** version 1 left `gqs.score=null` with `unscored_pending_r02`; version 2 supplies the
+numeric partial score and adds `quality_summary`. Check both the census `format` and the `gqs.policy`
+before comparing artifacts. Old artifacts remain unscored; this command does not backfill them. All
+other R01 coverage semantics and the application's guide/API schema are unchanged. R05's sourced
+archetypes and structured query provenance remain outstanding; R21 verification is not inferred from
+offline tests. R03's CI quality threshold is not part of this command.
+
+R01 supplies the census foundation. Partial R02 computes the documentation score; sourced archetypes
+and structured query provenance remain outstanding. The census measures the current bounded guide DTO
+shared by previews and exports. It does not execute a
 browser, render every PDF, verify backend syntax, measure live tenant data or replace TLP/API/browser tests.
 Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,
 exercise uncapped denominators, preserve missing-versus-failure behavior, and verify network and local-data

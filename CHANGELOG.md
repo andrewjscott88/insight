@@ -7,8 +7,14 @@
 - **R01:** an offline hunt-guide census measures every bundled actor, software, theme and industry,
   plus five saved-evidence samples, against empty and seeded in-memory databases. Its repeatable JSON
   records printed playbooks, techniques, logs, references and descriptions. Missing empty-database
-  subjects are explicit; query verification tiers and the Guide Quality Score remain unavailable until
-  R21 and R02. The complete census has a 120-second budget. No database migration is needed.
+  subjects are explicit; query verification tiers remain unavailable until R21. The complete census has
+  a 120-second budget. No database migration is needed.
+- **Partial R02:** the census reports a versioned documentation-coverage score, exact component fractions,
+  explicit missing-evidence reasons and separate per-kind means for empty and synthetic seeded data.
+  All six weights stay fixed; unavailable relevance, verification and freshness receive zero credit,
+  limiting current scores to 55/100. This does not establish query efficacy or environment readiness.
+  Actor aggregates remain unclassified pending sourced R05 labels; R02 stays incomplete and no R03
+  quality threshold is added. Worked Salt Typhoon, FIN7 and telecom examples retain full-catalog coverage.
 - Browser responses now include a strict Content Security Policy, Permissions-Policy and same-origin opener
   and resource policies. `INSIGHT_CSP=report` is the default for this release; `enforce` blocks violations.
   Trusted page code uses a fresh nonce. Reviewed static NiceGUI templates, commands and styles replace
@@ -70,6 +76,11 @@
   no runtime behaviour, enables no integration and requires no migration.
 
 ### Upgrade notes
+
+- **Census JSON:** `insight-guide-census-2` replaces version 1's null GQS with a numeric partial score
+  and adds `quality_summary`. Automation must check both format and scoring-policy version and retain
+  unavailable reasons. Existing version-1 artifacts remain unscored. Application guide JSON, APIs and
+  the database schema are unchanged by this measurement step.
 
 - No migration or new dependency is needed for the browser policy. Keep the locked NiceGUI version: startup
   refuses framework files that differ from the reviewed CSP manifest. Maintainers who change UI components
