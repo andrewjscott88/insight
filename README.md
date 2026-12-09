@@ -309,6 +309,11 @@ archetypes and full R02 acceptance remain pending. See the
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
 [score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
 
+The [R04 golden baselines](docs/TESTING.md#golden-archetype-baselines-r04) cover nine named actors,
+ransomware, telecommunications and two synthetic saved subjects. They pin selected hunt families and
+query identities while recording expected families with no examples. R04 remains partial: these
+offline snapshots do not supply the missing families or verify query execution.
+
 Python 3.11, 3.12, 3.13, 3.14 and 3.15 are tested (CI runs the full suite on each). The Docker image uses 3.15, which every
 pull request tests.
 

@@ -43,6 +43,9 @@ telemetry execution inside Insight.
   provenance remain outstanding; the explicit unclassified bucket does not complete acceptance.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
+  Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
+  selected families and separately record sourced family expectations and missing examples. Complete
+  archetype-family acceptance remains open for R23–R29 and R21; passing snapshots do not fill those gaps.
 - [ ] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
 
 **P1 Quick wins**
