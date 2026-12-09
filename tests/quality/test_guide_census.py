@@ -1,4 +1,4 @@
-"""The census measures real guide projections without claiming score or query verification."""
+"""The census measures real guide projections and a partial policy without claiming query verification."""
 
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_full_census_is_deterministic_across_processes_and_covers_every_subject(tmp_path: Path) -> None:
     """Regression: picker limits must not silently reduce the census to 50 actors or software items."""
     result = measure.census()
+    assert result['format'] == 'insight-guide-census-2'
     output = tmp_path / 'census.json'
     process = subprocess.run(
         [sys.executable, str(ROOT / 'scripts/measure_hunt_guides.py'), '--output', str(output)],
@@ -64,7 +65,11 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
         if row['status'] == 'built':
             metrics = row['metrics']
             assert row['tlp'] == 'CLEAR'
-            assert metrics['gqs'] == {'status': 'unscored_pending_r02', 'score': None}
+            score = metrics['gqs']
+            assert score['policy'] == 'guide-quality-documentation-1'
+            assert score['status'] == 'partial_provenance_unavailable'
+            assert 0 <= score['score'] <= 55
+            assert score['score_units'] == sum(part['score_units'] for part in score['components'].values())
             tiers = metrics['runnable_hunts_by_tier']
             assert tiers['gold'] is None
             assert tiers['silver'] is None
@@ -72,6 +77,29 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
             assert tiers['unrated_examples'] == metrics['query_examples']
             assert metrics['log_sources']['shown'] <= metrics['log_sources']['available']
             assert metrics['references']['shown'] <= metrics['references']['available']
+
+    # These are the six worked examples in THREAT_HUNT.md, not real-world attribution or backend validation.
+    worked = {
+        (row['dataset'], row['kind'], row['ref']): row['metrics']
+        for row in rows
+        if row['ref'] in ('G1045', 'G0046', 'telecommunications')
+    }
+    for dataset, kind, ref, playbooks, covered, available, points in (
+        ('empty', 'actor', 'G1045', 0, 0, 58, 15),
+        ('empty', 'actor', 'G0046', 2, 2, 67, 55),
+        ('empty', 'industry', 'telecommunications', 0, 0, 319, 15),
+        ('seeded', 'actor', 'G1045', 3, 3, 74, 55),
+        ('seeded', 'actor', 'G0046', 3, 3, 80, 55),
+        ('seeded', 'industry', 'telecommunications', 0, 0, 325, 15),
+    ):
+        sample = worked[dataset, kind, ref]
+        assert sample['playbooks'] == playbooks
+        assert sample['techniques']['playbook_covered'] == covered
+        assert sample['techniques']['available'] == available
+        assert sample['gqs']['score'] == points
+    for dataset in ('empty', 'seeded'):
+        summary = result['quality_summary']['by_dataset'][dataset]
+        assert summary['by_archetype'] == {'unclassified_pending_r05': summary['by_kind']['actor']}
 
 
 def test_metrics_count_printed_values_against_uncapped_sources() -> None:

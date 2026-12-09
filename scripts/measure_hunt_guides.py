@@ -1,9 +1,9 @@
-"""Measure all hunt-guide kinds on disposable empty and synthetic databases (roadmap R01).
+"""Measure all hunt-guide kinds on disposable empty and synthetic databases (R01 and partial R02).
 
     python scripts/measure_hunt_guides.py --output guide-census.json
 
-Only bundled catalogs and synthetic in-memory databases are used. This measures the current bounded
-guide projection, not backend query execution, tenant coverage or the future R02 quality score.
+Only bundled catalogs and synthetic in-memory databases are used. The versioned partial quality score
+measures documentation coverage, not efficacy, backend query execution or tenant readiness.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import sys
 import time
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from dataclasses import asdict
 from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
@@ -37,7 +38,9 @@ from tests.quality.fixture_db import (
     subjects,
 )
 
-FORMAT = 'insight-guide-census-1'
+from scripts.guide_quality import score_guide, summarize
+
+FORMAT = 'insight-guide-census-2'
 MAX_SECONDS = 120
 HISTORICAL_COUNTS = {'actor': 178, 'theme': 13, 'industry': 15, 'software': 842}
 _TECHNIQUE = re.compile(r'\bT\d{4}(?:\.\d{3})?\b')
@@ -128,7 +131,7 @@ def metrics(
             'available_characters': len(description),
             'complete_shown': description in printed if description else None,
         },
-        'gqs': {'status': 'unscored_pending_r02', 'score': None},
+        'gqs': score_guide(asdict(guide)),
     }
 
 
@@ -197,7 +200,9 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'description': 'Full normalized catalog or campaign description; absent means not applicable',
             'references': 'Technique/detection, catalog and report URLs; other printed URLs are separate',
             'tier_verification': 'R21 pending; printed examples are not verified runnable hunts',
-            'quality_score': 'R02 pending; no score or invented pass threshold',
+            'quality_score': 'Partial R02 documentation policy; not efficacy, verified quality or readiness',
+            'quality_limits': 'Relevance, verification and freshness earn zero without structured evidence',
+            'archetypes': 'R05 pending; actor guides remain unclassified and R02 acceptance is incomplete',
         },
         'summary': {
             dataset: {
@@ -212,6 +217,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             }
             for dataset in ('empty', 'seeded')
         },
+        'quality_summary': summarize(rows),
         'guides': rows,
     }
 

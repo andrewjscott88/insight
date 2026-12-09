@@ -34,9 +34,13 @@ telemetry execution inside Insight.
 
 - [x] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
   [Run the offline census](docs/TESTING.md#hunt-guide-census-r01) for complete bundled catalogs and saved
-  samples on empty and seeded databases. Fixed-time JSON measures actual printed content; GQS and verified
-  tiers stay explicitly pending R02 and R21. The full census has a 120-second execution budget.
+  samples on empty and seeded databases. Fixed-time JSON measures actual printed content; verified
+  tiers stay explicitly pending R21. The full census has a 120-second execution budget.
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
+  Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
+  all six weights and reports per-guide/per-kind results. Missing relevance, verification and freshness
+  earn zero, limiting current credit to 55/100. Sourced populated archetypes (R05) and structured query
+  provenance remain outstanding; the explicit unclassified bucket does not complete acceptance.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
 - [ ] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.

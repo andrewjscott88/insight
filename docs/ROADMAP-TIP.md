@@ -24,7 +24,13 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps
   and preserves explicit missing-subject results. Fixed-time output is repeatable and the full census has
-  a 120-second execution budget. GQS and verified query tiers remain pending R02 and R21.
+  a 120-second execution budget. Verified query tiers remain pending R21.
+- [ ] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)), partial:
+  [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
+  and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
+  fixed; absent relevance, verification and freshness limit current credit to 55/100. Sourced archetype
+  labels (R05) and structured query provenance remain outstanding; the unclassified bucket is not full
+  acceptance. R03's quality threshold remains separate.
 - [x] **R06** ([#138](https://github.com/andrewjscott88/insight/issues/138)): actor guides retain the shared
   **Behaviours to check** and **Logs and data to gather** sections, alongside their actor playbooks.
   The preview, JSON, Markdown and PDF use the same bounded plan and preserve the existing sharing limits.

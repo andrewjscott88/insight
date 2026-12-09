@@ -96,6 +96,10 @@ continues to apply.
 - `cli.py`: `init`, `serve`, `migrate`, `backup`, `export-iocs`, `api-key`, `mfa`, and more; `cli_threats.py` holds `threat-library-sync`, `industries`, `threat-profile`, `threat-guide` and `rule-add`.
 - `Makefile` (repository): shortcuts for Docker operations, keys, MFA, tests and CI gates (`make help`).
 - `scripts/` (repository only): CI/CD gates, benchmarks and release tooling. See `docs/CI_CD.md`.
+  `measure_hunt_guides.py` runs the offline R01 census; `guide_quality.py` scores documented slots in
+  bounded guide JSON under the partial R02 policy ([ADR 0059](adr/0059-partial-guide-quality-score.md)).
+  Missing query relevance, verification and freshness earn zero with reasons. This measurement code adds
+  no runtime adapter, query execution or quality gate; sourced archetypes and full R02 acceptance remain open.
 
 ## Evidence and deduplication
 
