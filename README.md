@@ -15,6 +15,11 @@ using **NiceGUI + FastAPI + SQLAlchemy**; no separate React/Node build is requir
 For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). For scripts, see the
 [API guide with `curl` examples](docs/API_GUIDE.md). Browse the [documentation index](docs/README.md).
 
+**Standing decisions:** development targets one analyst plus the read-only public view. Insight has no AI,
+runs as one application worker, and exposes read-only MCP to outside agents. Future EDR/SIEM delivery
+requires an explicit per-destination switch and the existing sharing, egress and audit controls.
+[ADR 0057](docs/adr/0057-integration-posture.md) records this approved policy; it enables no new integration.
+
 ## What works
 
 - **People, roles and a public view** ([ADR 0046](docs/adr/0046-sso-sign-in-and-roles.md)): viewers read,
@@ -424,7 +429,11 @@ Planned work is listed in [ROADMAP.md](ROADMAP.md).
 
 ## Extending it
 
-Add adapters in `connectors.py` only after reviewing their destinations, size limits and source terms. Keep deterministic evidence and analyst review independent of enrichment. Insight writes nothing with a model; `docs/LLM_EXTENSION.md` records the boundary any LLM work would have to meet (none is planned).
+Add adapters in `connectors.py` only after reviewing their destinations, size limits and source terms.
+Keep deterministic evidence and analyst review independent of enrichment. Insight writes and proposes
+nothing through a model and never calls or embeds one; [the no-model boundary](docs/LLM_EXTENSION.md)
+records that standing decision. Future outbound connectors must meet
+[ADR 0057](docs/adr/0057-integration-posture.md) and pass their implementation review.
 
 ## License
 

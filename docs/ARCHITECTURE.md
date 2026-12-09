@@ -8,7 +8,10 @@ The `insight.services` package is the only query and command layer. Neither fron
 
 Explicit source sync → fixed HTTPS connector → bounded parse → document/entity/observation transaction.
 
-The narrower first release trades the research report's React, RabbitMQ/Celery, PostgreSQL and object-storage fleet for a directly runnable local container. Python owns both backend and GUI. Business/data modules are separate so a job queue, PostgreSQL and stronger authentication can be introduced later.
+The narrower first release trades the research report's React, RabbitMQ/Celery, PostgreSQL and object-storage
+fleet for a directly runnable local container. Python owns both backend and GUI. Current development targets
+one analyst plus the read-only public view, with one application worker and an in-process job runner.
+[ADR 0057](adr/0057-integration-posture.md) records those standing decisions and the no-model boundary.
 
 ## Repository
 
@@ -164,7 +167,8 @@ TLS reverse proxy (optional; the container listens on loopback)
   from the CLI/Makefile on the host, so neither a browser session nor a key can mint keys.
 - **Rate limiting** (`ratelimit.py`): in-process token buckets behind one method (`RateLimiter.hit`), with an
   injectable clock; authenticated callers and per-address invalid-key counting use separate limiters so one
-  cannot evict the other. Moving to several workers means a shared store (e.g. Redis) behind the same method.
+  cannot evict the other. The application stays single-worker; a shared rate store and multi-worker
+  deployments are not planned ([ADR 0057](adr/0057-integration-posture.md)).
 - **TLP enforcement**: the instance limit (`INSIGHT_MAX_TLP`, ADR 0013) is applied in `services.ingest` after
   marking-based raising; a key's limit (ADR 0014) is a `max_tlp` argument on every report query, guarded by an
   architecture test and a leak-sweep test.
@@ -196,12 +200,14 @@ globally throttled for the whole instance.
 3. Identity-provider accounts and roles are done (1.1.0, ADR 0046); recipient/group handling of TLP is not.
    API work designed but deferred so far: a versioned
    `/api/v1` with deprecation headers, a published OpenAPI contract with response models, RFC 9457 problem
-   details, cursor pagination, `202 Accepted` jobs for syncs and large exports, `Idempotency-Key`, and several
-   named keys per user. Insight runs as one worker: shared rate limits for several workers are not planned.
+   details, cursor pagination, `202 Accepted` jobs for syncs and large exports, `Idempotency-Key`, and named,
+   scoped integration keys whose owner labels do not create accounts. Insight runs as one worker: shared
+   rate limits for several workers are not planned.
 4. Add asset inventory relevance, investigations and watchlist notifications.
 5. Add structured import/export and source-specific licensing/retention controls.
-6. LLM enrichment is not planned: Insight writes nothing with a model ([LLM_EXTENSION.md](LLM_EXTENSION.md)
-   records the boundary any future work would have to meet).
+6. Insight writes and proposes nothing through a model and never calls or embeds one.
+   [LLM_EXTENSION.md](LLM_EXTENSION.md) records the standing no-model boundary. The approved direction for
+   future explicit outbound integrations is in [ADR 0057](adr/0057-integration-posture.md).
 
 Actor activity is read through `services/actor_timeline.py`, with shared bounded report references in
 `actor_reports.py` and explicit, audited campaign associations in `actor_campaigns.py`. The guide, JSON API,

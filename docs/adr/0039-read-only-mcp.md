@@ -2,6 +2,11 @@
 
 Status: Accepted.
 
+Standing boundary reaffirmed by the maintainer on 8 December 2026 and recorded in
+[ADR 0057](0057-integration-posture.md): outside agents, such as Shift, are read-only MCP consumers.
+**MCP gains no write tools, ever.** Insight calls or embeds no model and writes or proposes no content
+through one. A separately approved REST feedback contract does not extend MCP's authority.
+
 ## Context
 
 TIP 4.8 gives agents bounded access to existing intelligence. It must preserve the same TLP, publisher,

@@ -226,9 +226,12 @@ multi-user. Insight stays single-worker (TIP 3.5, #16). Insight has no AI: it wr
 [docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md), ADR 0049). Outside agents, such as Shift, read Insight only through
 the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md)); MCP gains no write tools. No item below
 may contradict these. Approved (8 December 2026): Shift may post hunt results back through a scoped REST write path
-(R33), never through MCP. Also approved: the RM-05 integration-posture ADR (Insight may push to EDR and SIEM
-destinations; the ADR file is still to be written), and in principle an ADR that amends or supersedes ADR 0036 to allow
-hunt and incident support, not a full IR or case platform.
+(R33), never through MCP. [ADR 0057](docs/adr/0057-integration-posture.md) records RM-05's accepted
+integration policy: future labelled, expiring delivery to operator-named EDR and SIEM destinations.
+Each destination needs an explicit switch and the existing sharing, egress and audit controls. The ADR adds
+no integration now.
+An ADR that amends or supersedes ADR 0036 to allow hunt and incident support, not a full IR or case platform,
+is approved in principle and remains separate work.
 
 **Now (0–30 days)**
 
@@ -236,7 +239,9 @@ hunt and incident support, not a full IR or case platform.
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift. Depends on: RM-01.
 - [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Depends on: none.
 - [ ] **RM-04** (M) Secure by default for any non-loopback deployment. Depends on: none.
-- [ ] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none. Records the standing constraints below; the integration-posture ADR is an approved decision (8 December 2026; the ADR file is still to be written): Insight may push to EDR and SIEM destinations.
+- [x] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none.
+  [ADR 0057](docs/adr/0057-integration-posture.md) records the accepted 8 December 2026 decision, the
+  standing constraints and the safeguards required for future explicit EDR/SIEM delivery.
 - [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects. Depends on: none.
 - [ ] **RM-08** (M) Named, scoped, multiple API keys. Depends on: none. A key with the `mcp` scope never carries a write scope.
 - [ ] **RM-09** (S) Public metrics and trust page. Depends on: RM-01, RM-07.
@@ -490,12 +495,13 @@ automated adversary attribution, and any always-on cloud AI.
 
 **Taken off the roadmap (26 November 2026, maintainer's decision):** TIP 3.5, multi-worker deployments
 (Insight runs as one worker; rate limits and sign-in throttles stay in that process), and TIP 3.6, opt-in LLM
-proposals (Insight writes nothing with a model; [docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md) stays as the
-boundary any future work would have to meet).
+proposals (Insight writes and proposes nothing through a model and never calls or embeds one;
+[docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md) records this standing no-model boundary).
 
 **Reaffirmed (8 December 2026, maintainer's decision):** Insight stays single-worker and has no AI. Outside agents,
 such as Shift, may read Insight only through the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md));
-MCP gains no write tools. Nothing on this roadmap may contradict these constraints.
+MCP gains no write tools. [ADR 0057](docs/adr/0057-integration-posture.md) records these constraints and the
+approved direction for future explicit integrations. Nothing on this roadmap may contradict them.
 
 ## Done
 

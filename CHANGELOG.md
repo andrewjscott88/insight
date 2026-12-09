@@ -4,6 +4,11 @@
 
 ### Added
 
+- RM-05 records the maintainer's standing decisions and approved outbound integration policy in ADR 0057:
+  one analyst plus the read-only public view, one application worker, no model calls or model-written
+  proposals, and no MCP write tools. Future EDR/SIEM delivery needs explicit per-destination enablement
+  and the existing sharing, egress and audit safeguards. The obsolete model-proposal sketch is removed
+  from the documentation. This policy record adds no runtime feature, migration or dependency.
 - Weekly digests now synthesize the full seven-day technical reporting into up to three evidence-linked
   themes, with practical checks and clear limits on week-to-week comparisons. Daily digests keep their
   specific 24-hour lead. Weekly report details expand beneath the synthesis; old editions remain unchanged.

@@ -4,6 +4,19 @@ Eight read tools at `POST /mcp` let your client search reports and indicators, r
 and consult requirements, hunt packages, threat groups and the threat landscape.
 Insight calls no model and accepts no model-produced changes.
 
+## Standing boundary for outside agents
+
+The maintainer reaffirmed this boundary on 8 December 2026. Outside agents, such as Shift, may read the
+intelligence their key permits. **MCP gains no write tools, ever.** It cannot ingest reports, change
+verdicts, propose edits, start jobs, run hunts or call a model. Insight never calls or embeds a model,
+including through an MCP client, callback or plugin. It remains a single-worker application for one
+analyst plus the read-only public view.
+
+Any separately approved REST feedback integration needs its own write scope and reviewed contract; MCP
+grants none of that authority. Future outbound delivery to operator-named EDR or SIEM destinations also
+requires an explicit per-destination switch and the existing sharing, egress and audit safeguards.
+[ADR 0057](adr/0057-integration-posture.md) records that policy; it enables no delivery by itself.
+
 ## Client and key setup
 
 Use a client that supports **Streamable HTTP**, MCP protocol **2026-07-28** or **2025-11-25**, and a custom
