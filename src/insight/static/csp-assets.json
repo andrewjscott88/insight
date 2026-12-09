@@ -7,6 +7,7 @@
     "elements/input.js": "a1826dfcb3b6f9f3f59dcbe63146ca07e4788af95270aae21b2f333a7fa69533",
     "elements/link.js": "30b2e3a8c49f77bfae1df61c9cffe2b887d92d9e1f31e9ecad368fbb0d51b450",
     "elements/select.js": "8112c97d4d2e2bc0a450b099bb540c3a4f9749fc9f3636b038dafff78de6bcf5",
+    "functions/refreshable.js": "52722194f95da926630d6528e864557e03d3f1fc2ade12e4e21115f9c72327e7",
     "static/dompurify.mjs": "c1f2ab6a5b450fe9b40d5abab91571a835e9630342e4bdcafb582a2c920b092b",
     "static/headwind.css": "ea6f49294279e3d00d4de31e5945198234636dcd5a408ded96b3498527cf06c5",
     "static/nicegui.js": "30f1e60090133f2abb2adc27bdfc83ccdb3bd95fbbe6e5d5716008c2930466dc",

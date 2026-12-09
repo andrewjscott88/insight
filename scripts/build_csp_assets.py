@@ -54,6 +54,8 @@ def _framework_files() -> list[Path]:
         | {
             NICEGUI / 'templates/index.html',
             NICEGUI / 'client.py',
+            # ui.refreshable uses this internal wrapper, not an elements/* class with .component.
+            NICEGUI / 'functions/refreshable.js',
             NICEGUI / 'static/nicegui.js',
             NICEGUI / 'static/vue.esm-browser.prod.js',
             NICEGUI / 'static/vue.esm-browser.js',
@@ -70,7 +72,7 @@ def _framework_files() -> list[Path]:
 def _templates(framework: list[Path]) -> str:
     inputs = {}
     for path in framework:
-        if path.parent != NICEGUI / 'elements':
+        if path.parent != NICEGUI / 'elements' and path != NICEGUI / 'functions/refreshable.js':
             continue
         found = re.search(r'template:\s*(`(?:[^`\\]|\\.)*`)', path.read_text())
         if found:

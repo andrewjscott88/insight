@@ -50,6 +50,9 @@ network request and adds no dependency. It produces:
 
 - Static Vue render functions for the component templates used by Insight. Runtime template compilation is
   an exact map lookup; an unknown template is refused.
+  The reviewed set includes NiceGUI's internal `functions/refreshable.js` wrapper, which the workspace
+  loads in addition to the `elements/` components. Its exact installed source is hash-checked and its
+  slot template is precompiled; no other internal function template is admitted.
 - Static JavaScript functions for the exact trusted browser commands present in Insight's UI source. The
   socket handler dispatches by exact text, never by `eval`, `Function` or injected script tags. The two
   framework shapes for `focus`/`updateValue` and clipboard writes parse their arguments as JSON data only;

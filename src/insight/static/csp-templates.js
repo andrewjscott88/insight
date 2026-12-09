@@ -70,6 +70,13 @@ window.insightCspTemplates = (_Vue) => new Map([
     }, [_renderSlot($slots, "default")], 8, ["href", "target"]))
   }
 }],
+  ["<slot></slot>", function render(_ctx, _cache) {
+  with (_ctx) {
+    const { renderSlot: _renderSlot } = _Vue
+
+    return _renderSlot($slots, "default")
+  }
+}],
   ["\n    <q-select\n      ref=\"qRef\"\n      :options=\"filteredOptions\"\n      @filter=\"filterFn\"\n      @popup-show=\"addClass\"\n      @popup-hide=\"removeClass\"\n      @input-value=\"forwardInputValue\"\n      @update:model-value=\"forwardModelValue\"\n    >\n      <template v-for=\"(_, slot) in $slots\" v-slot:[slot]=\"slotProps\">\n        <slot :name=\"slot\" v-bind=\"slotProps || {}\" />\n      </template>\n    </q-select>\n  ", function render(_ctx, _cache) {
   with (_ctx) {
     const { normalizeProps: _normalizeProps, guardReactiveProps: _guardReactiveProps, renderSlot: _renderSlot, resolveComponent: _resolveComponent, withCtx: _withCtx, renderList: _renderList, createSlots: _createSlots, openBlock: _openBlock, createBlock: _createBlock } = _Vue

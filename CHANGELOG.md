@@ -67,6 +67,9 @@
 
 ### Fixed
 
+- The reviewed browser assets now include NiceGUI's refreshable wrapper. Its template was missing from
+  the finite map and was refused when the workspace loaded it. The wrapper's source is now hash-checked;
+  unknown templates and dynamic expressions remain blocked.
 - Actor hunt guides again include **Behaviours to check** and **Logs and data to gather** in the preview,
   JSON, Markdown and PDF. They retain the actor playbooks and one opening section, with the existing
   technique, source and guide-size limits. No migration or configuration change is required (R06, #138).

@@ -29,6 +29,13 @@ for (const file of ['csp-templates.js', 'csp-commands.js', 'csp-runtime.js']) {
   vm.runInContext(fs.readFileSync(path.join(assets, file), 'utf8'), context);
 }
 context.insightCsp.install(context.Vue);
+// NiceGUI's refreshable wrapper is loaded by the workspace even though it is not an elements/* class.
+// Import the exact installed component; do not substitute a hand-copied template string.
+const refreshableSource = fs.readFileSync(path.join(nicegui, 'functions/refreshable.js'), 'utf8');
+const refreshable = await import(
+  'data:text/javascript;base64,' + Buffer.from(refreshableSource).toString('base64')
+);
+assert.equal(typeof compiler(refreshable.default.template), 'function');
 for (const template of context.insightCspTemplates(context.Vue).keys()) {
   assert.equal(typeof compiler(template), 'function');
   assert.equal(compiler(template)._rc, true);

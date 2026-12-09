@@ -27,6 +27,7 @@ def test_framework_change_refuses_startup(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_shipped_runtime_works_without_string_to_code_compilation() -> None:
+    """Regression: the workspace's refreshable wrapper was absent from the finite template map."""
     node = shutil.which('node')
     if node is None:
         pytest.skip('Node.js is needed for the offline browser-runtime check; the milestone gate requires it')
