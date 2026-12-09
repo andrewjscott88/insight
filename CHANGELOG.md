@@ -4,6 +4,26 @@
 
 ### Added
 
+- **R07:** hunt guides omit query-language setup when they contain no supported queries. All nine guide
+  kinds share one four-line **Gaps and limits** block near the start, retaining technical query limits,
+  handling rules and source-selection details. The preview and JSON/Markdown/PDF share this wording.
+  [ADR 0062](docs/adr/0062-conditional-guide-overview-and-evidence-limits.md).
+- **R08:** all nine hunt-guide kinds rank exact techniques by selected report tags, available starter
+  examples, inverse catalog frequency and tactic spread. Preview and downloads group the first twelve
+  by tactic with reasons; additional report-tagged IDs remain visible. Additive JSON `techniques`
+  includes the full ranked list, source URLs, selection inputs and current visible report IDs.
+  Existing TLP, report-selection and package-item limits remain in force. No query is added or run.
+- **R09:** actor and software hunt guides show the descriptions already loaded in the catalog, with a
+  source ID on every context line. Actor context includes sourced sector claims, attributed campaign
+  dates and direct software links. Software keeps its own fields and direct group links; missing
+  sector/campaign history and activity dates remain explicit. Visible analyst sector corrections keep
+  their effective TLP, including exclusions; private reasons and report bodies stay out of guides.
+- **R10:** actor/software guides add separate catalog source entries and structured JSON metadata.
+  Both census datasets show all 528 bundled actor citations; missing publisher/date values remain explicit.
+  A HUNTING-authorized workspace action links an exact reference to a current imported report, with
+  current permission/TLP checks, preserved notes/labels and attributed audit events. No migration or
+  source fetch is needed. [Source workflow](docs/HUNT_GUIDE_SOURCES.md).
+  Repeated previews and downloads keep one explicit size-limit notice when the text budget is exhausted.
 - Named API keys with person/service owners, explicit scopes, TLP ceilings, expiry, optional source-IP
   allowlists and independent revocation. Host CLI commands list keys, inspect safe metadata and show each
   key's activity. Admins can read the same inventory in Settings. The database stores only token hashes.
@@ -18,12 +38,19 @@
   explicit missing-evidence reasons and separate per-kind means for empty and synthetic seeded data.
   All six weights stay fixed; unavailable relevance, verification and freshness receive zero credit,
   limiting current scores to 55/100. This does not establish query efficacy or environment readiness.
-  Actor aggregates remain unclassified pending sourced R05 labels; R02 stays incomplete and no R03
-  quality threshold is added. Worked Salt Typhoon, FIN7 and telecom examples retain full-catalog coverage.
+  Sourced R05 labels now support overlapping actor aggregates; R02 stays incomplete for structured
+  query provenance and no R03 quality threshold is added. Worked Salt Typhoon, FIN7 and telecom examples
+  retain full-catalog coverage.
 - **Partial R04:** 13 named offline golden fixtures cover FIN7, Scattered Spider, Akira, APT29,
   Volt Typhoon, Salt Typhoon, Sandworm, TEMP.Veles, LAPSUS$, ransomware, telecommunications, a synthetic
   CVE and a synthetic report. Snapshots preserve actual selected templates and separately show missing
   expected families. Full R04 acceptance remains open; no runtime guide content or query tier changes.
+- **R05:** all 178 bundled groups have one to three reviewed operational archetype labels, with an
+  evidence note and public source reference per tag. The static JSON is analyst-editable and matched by
+  exact ATT&CK ID, never names or report text. Census format 3 adds pooled R01 coverage and partial R02
+  macro-means by tag, with explicit overlap, unknown mappings and separate empty/seeded populations.
+  Existing per-guide measurements, query-evidence unknowns and the 55/100 ceiling are unchanged.
+  [Taxonomy, sources and editing](docs/ACTOR_ARCHETYPES.md); [ADR 0060](docs/adr/0060-sourced-actor-archetypes.md).
 - Browser responses now include a strict Content Security Policy, Permissions-Policy and same-origin opener
   and resource policies. `INSIGHT_CSP=report` is the default for this release; `enforce` blocks violations.
   Trusted page code uses a fresh nonce. Reviewed static NiceGUI templates, commands and styles replace
@@ -86,6 +113,18 @@
 
 ### Upgrade notes
 
+- **Guide wording:** generated hunt-guide section order and text change, with general evidence limits
+  near the start and factual **Evidence selection** details near the end. Existing section/query fields and query bytes
+  are unchanged; consumers should use section titles rather than fixed positions. Saved package text
+  is not rewritten. No migration or new dependency is needed.
+- **Hunt-guide JSON:** the additive `techniques` array carries the complete ranked set. Clients should
+  retain its order and distinguish it from the twelve detailed techniques in `sections`. The full list
+  is bounded by the known ATT&CK catalogs. No schema migration or configuration change is required.
+- **R09 guide context:** the existing JSON section shape is unchanged; the **Why this hunt matters**
+  text now includes sourced catalog context. All 178 actor and 842 software descriptions in the bundled
+  edition are shown fully. Longer synced descriptions and relationship lists have explicit size notices.
+  This uses the already loaded edition, requires no migration or dependency, and never changes queries
+  from source prose. [Context and date rules](docs/THREAT_HUNT.md#sourced-actor-and-software-context).
 - **API-key delivery:** `create` and `rotate` now require `--token-file FILE` (`TOKEN_FILE` in Make).
   The credential goes to a new mode-0600 file, never stdout, stderr or command logs. Existing paths and
   symlinks are refused; use a POSIX host or the Linux container, with `/data/NAME.key` for Docker.
@@ -104,10 +143,11 @@
 - Back up before migration. Downgrading from 0036 revokes scoped keys and overlapping legacy originals,
   with audit events, because old code cannot enforce their scopes, IP lists or retirement deadline.
   Re-upgrading does not revive them. An untouched migrated original retains its old state.
-- **Census JSON:** `insight-guide-census-2` replaces version 1's null GQS with a numeric partial score
-  and adds `quality_summary`. Automation must check both format and scoring-policy version and retain
-  unavailable reasons. Existing version-1 artifacts remain unscored. Application guide JSON, APIs and
-  the database schema are unchanged by this measurement step.
+- **Census JSON:** version 2 replaced version 1's null GQS with a numeric partial score and added
+  `quality_summary`. Current `insight-guide-census-3` adds sourced overlapping actor tags and grouped
+  coverage, replacing the version-2 unclassified placeholder. Automation must check format, fixture,
+  catalog and mapping versions/digests, and scoring policy; retain all unavailable reasons. Old artifacts
+  are not scored or reclassified. This census update does not change application guide JSON, APIs or the database schema.
 - No migration or new dependency is needed for the browser policy. Keep the locked NiceGUI version: startup
   refuses framework files that differ from the reviewed CSP manifest. Maintainers who change UI components
   or upgrade NiceGUI must rebuild and review the static assets with `python scripts/build_csp_assets.py`, then

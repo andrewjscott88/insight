@@ -12,6 +12,9 @@ from fractions import Fraction
 from typing import Any, TypedDict
 from urllib.parse import urlsplit
 
+from insight.actor_archetypes import catalog
+from scripts.guide_archetypes import buckets
+
 POLICY = 'guide-quality-documentation-1'
 DISPLAY_SCALE = 10_000
 WEIGHTS = {
@@ -306,7 +309,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     kinds = sorted({row['kind'] for row in rows})
     return {
         'policy': POLICY,
-        'status': 'partial_pending_r05_and_query_provenance',
+        'status': 'partial_pending_query_provenance',
         'weights': WEIGHTS.copy(),
         'display': {
             'units_per_point': DISPLAY_SCALE,
@@ -314,7 +317,9 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             'aggregate_mean': 'floor_mean_of_reported_guide_totals',
         },
         'maximum_with_current_provenance': 55,
-        'archetype_status': 'unclassified_pending_r05',
+        'archetype_status': 'curated_static_mapping_with_explicit_unknowns',
+        'archetype_mapping_version': catalog().version,
+        'archetype_membership': 'non-exclusive; one actor per explicit tag; bucket totals are not additive',
         'by_dataset': {
             dataset: {
                 'by_kind': {
@@ -323,11 +328,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
                     )
                     for kind in kinds
                 },
-                'by_archetype': {
-                    'unclassified_pending_r05': _aggregate(
-                        [row for row in rows if row['dataset'] == dataset and row['kind'] == 'actor']
-                    )
-                },
+                'by_archetype': {tag: _aggregate(group) for tag, group in buckets(rows, dataset).items()},
                 'non_actor_attempts_excluded_from_archetypes': sum(
                     row['dataset'] == dataset and row['kind'] != 'actor' for row in rows
                 ),

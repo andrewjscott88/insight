@@ -1,5 +1,11 @@
 # Build a threat hunt guide
 
+Actor and software guides include **Catalog sources**, separate from the selected imported reports.
+All 528 bundled actor citations appear with their original reference names and URLs. Publisher/date
+fields say when the catalog did not supply them. Analysts can choose **Link this source** to connect an
+exact reference to a current imported report, preserving notes and labels. The preview then rebuilds.
+[Source workflow, permission checks and JSON fields](HUNT_GUIDE_SOURCES.md).
+
 **Threat Hunt** turns intelligence already in Insight into a plan for your own hunting tools. Choose a
 focus, review the plan, then download Markdown or PDF or save it as a draft hunt package. The builder uses
 the full panel width. Insight does not search your systems, run an exploit or execute detection rules.
@@ -55,7 +61,71 @@ attacks happened. [Sector guide decisions](adr/0045-sector-threat-hunt-guides.md
 Sector plans scan at most 500 recent visible reports, retain up to 100 matches and use the latest 20.
 They show up to five cited groups, with recent explicitly linked reports first. Reports may link to other
 groups in the full cited sector profile. Tagged methods from included reports precede catalog methods
-from the groups shown; the existing 12-technique limit applies. Caps and missing evidence are stated.
+from the groups shown. The first twelve have detailed entries; additional report-tagged IDs stay
+visible in a compact appendix. Caps and missing evidence are stated.
+
+## Technique ranking
+
+All nine guide kinds use the same selection policy. Exact tags on the selected current reports come
+first. Next come methods with an existing starter example, then methods recorded for fewer catalog
+groups, then a spread across tactics. Stable technique IDs break otherwise equal ties. Names do not
+affect the order. Each of the first twelve has its rank and reason, grouped under its primary tactic.
+The order within each tactic preserves rank; the rank numbers retain the overall selection order.
+
+An included report's method remains visible even when it has no example. When more than twelve methods
+have report tags, the remaining IDs print under **Additional report techniques**. That appendix and
+the technique/evidence-limit sections have reserved space within the existing text budget. JSON adds
+the complete ordered `techniques` list, including all known catalog candidates, their report IDs,
+tactics, source URLs and ranking inputs. Draft packages still attach at most twelve techniques.
+
+Only current, visible reports inside the existing selection cap supply tags. Actor, software and
+campaign links are explicit. A theme or sector match is contextual; it does not attribute a report.
+Hidden links, removed tags, superseded reports and reports outside the selected twenty do not change
+the order. A technique ID must exist in a pinned Enterprise, Mobile or ICS catalog. Parent methods,
+software relationships and report prose never create more specific technique mappings.
+
+Starter availability means an example exists in the reviewed template set, even when that guide kind
+does not print it. It does not mean that a query is verified, applicable or has run. Catalog rarity
+uses exact group associations (`1 / (1 + group count)`); zero means no recorded association in that
+catalog, not novelty. Neither rarity nor rank is a threat, risk or attribution score.
+[Decision and test contract](adr/0063-evidence-first-guide-ranking.md)
+
+## Sourced actor and software context
+
+The **Why this hunt matters** section for an actor or software item now includes its catalog description.
+Every context line starts with **Source id:** so the background remains attributable in the preview,
+JSON, Markdown and PDF. The bundled edition shows all 178 actor descriptions and all 842 software
+descriptions in full. These are the descriptions stored in that edition; some bundled source excerpts
+already end with an ellipsis. Open the source record for the original text and its reuse terms.
+
+Actor context also shows sector claims grouped by catalog source, campaigns attributed by the catalog,
+known campaign dates and directly linked malware/tools. ATT&CK group, software and campaign records use
+`attack:G…`, `attack:S…` and `attack:C…` source IDs. `misp-galaxy:G…` identifies the MISP Galaxy catalog
+mapping attached to that ATT&CK group; it is a provenance key, not a MISP entry identifier. A direct
+group/software relationship names both records when both are loaded. An absent target record is
+labelled as missing rather than assigned invented metadata.
+
+| Date or relationship | How the guide presents it |
+| --- | --- |
+| Attributed campaign first/last seen | Attached to that campaign and its source ID; a missing or malformed date is `unknown`. |
+| Group catalog modification date | Labelled **Catalog record updated** and **record date**; never used as actor activity. |
+| Direct software first/last seen | `unknown`, because the loaded software model has no activity dates. |
+| Actor uses software | A direct catalog relationship; it does not give the software that actor's sectors, campaigns or dates. |
+
+For an actor profile created in Insight, its visible description uses `actor:<id>` and stays separate
+from any explicitly linked catalog group. Current, visible analyst sector additions and removals use
+`industry-claim:<id>`, with their citation or report ID. A visible removal filters the structured catalog
+sector list; it does not rewrite the attributed catalog description. The guide retains the effective
+TLP of every contributing correction, even when its only effect is an exclusion or a size cap omits its
+line. A correction above the reader's limit has no effect on that reader's output. Private reasons and
+report bodies are never copied into this context.
+
+The context has a separate limit of 80 lines and 12,000 characters, with at most 1,200 characters per
+line. Descriptions come first. A longer synced description gets a visible text-shortening notice;
+additional relationships get an omission notice. The full guide and saved-package limits below still
+apply. Nothing is fetched while building the guide. This background supplies no additional technique
+tags or query text and does not establish a recent attack or a verified hunt.
+[Design and source rules](adr/0064-sourced-hunt-guide-context.md).
 
 ## Actor playbooks
 
@@ -109,6 +179,18 @@ Each playbook also links its technique and product sources. [Design decision](ad
 
 ## Read the plan as a starting point
 
+Every guide places one **Gaps and limits** block after **Why this hunt matters**. Its four lines explain
+what the intelligence supports, what it does not prove, what has not run and the sharing/source terms.
+Lines wrap to fit the screen or page. Guides with examples state that those queries have not been
+verified against your systems. Guides with no supported query blocks omit query-language setup and the
+PDF query-syntax note. The Security Onion follow-up workflow appears only with a supported example for
+that tool.
+
+**Evidence selection** keeps the separate report windows, caps, source dates and indicator exclusions.
+Each playbook retains its own technical **Limits**, benign causes and safe handling steps; the shared
+block does not replace them. These notes do not establish a verification tier or change the partial
+quality score. [Design decision](adr/0062-conditional-guide-overview-and-evidence-limits.md).
+
 The guide is deterministic: fixed advice, the pinned ATT&CK library and saved evidence produce its sections.
 It uses up to 20 matching current reports, 100 eligible reviewed indicators and 12 techniques. It explains
 when a list is cut short. Campaign plans inspect up to 200 visible explicit links; indicator and software
@@ -148,7 +230,8 @@ lists; a hidden or missing subject produces the same `404`. The guide retains th
 subject, evidence and metadata used to describe limits. Cutting a list short does not lower that label.
 The PDF repeats the TLP label on each page; Markdown and JSON retain it too.
 
-Guides share metadata and fixed guidance, not report bodies, publisher summaries or private analyst notes.
+Guides share metadata, attributed catalog descriptions and fixed guidance, not report bodies, publisher
+summaries or private analyst notes.
 Report titles, source names, dates, identifiers and references let the reader open the original context in
 Insight. **Public · TLP:CLEAR** means the sharing label allows public disclosure; copyright and source terms
 still apply. A restricted label remains restricted. No stored report is relabelled by this workflow.
@@ -246,11 +329,13 @@ Missing subjects have `metrics=null`, count separately and never enter a mean as
 built guides has `null` means and extrema. A built guide that earns zero remains in its kind's mean.
 There is no combined headline average in which the much larger software catalog could hide actor gaps.
 
-Actor aggregates currently have only `unclassified_pending_r05`; non-actor attempts are explicitly
-excluded from archetypes. The bucket preserves missing data and counts. It does not complete the
-requirement for sourced, populated archetype aggregates, and no labels are inferred from actor names
-or report text. **R02 remains open** for that R05 dependency and structured query provenance. R03's
-regression threshold remains separate and unimplemented.
+[R05's reviewed static labels](ACTOR_ARCHETYPES.md) now supply populated actor archetype aggregates.
+Every current bundled group has one to three tags matched by exact ATT&CK ID; no label is inferred
+from a name or report text. Actors with several tags appear once in each matching bucket, so bucket
+totals are not additive. Non-actor attempts are excluded, and future unmapped actors remain in
+`unclassified_no_mapping`. Empty and seeded datasets stay separate. **R02 remains open** for
+structured query provenance: an actor label cannot prove query relevance, verification or freshness.
+R03's regression threshold remains separate and unimplemented.
 
 ### Worked census examples
 
@@ -279,15 +364,16 @@ Keep the full-catalog R01 measurements beside the partial score:
 
 | Dataset | Guide | Playbook-covered / available techniques | Shown / available logs | Shown / available references | Complete source description shown |
 | --- | --- | --- | --- | --- | --- |
-| Empty | Salt Typhoon | 0 / 58 | 30 / 115 | 24 / 123 | No |
-| Empty | FIN7 | 2 / 67 | 30 / 114 | 25 / 141 | No |
-| Empty | Telecommunications | 0 / 319 | 30 / 239 | 29 / 750 | Yes |
-| Synthetic seeded | Salt Typhoon | 3 / 74 | 30 / 126 | 25 / 156 | No |
-| Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 26 / 168 | No |
-| Synthetic seeded | Telecommunications | 0 / 325 | 29 / 239 | 30 / 763 | Yes |
+| Empty | Salt Typhoon | 0 / 58 | 30 / 115 | 31 / 123 | Yes |
+| Empty | FIN7 | 2 / 67 | 30 / 114 | 31 / 141 | Yes |
+| Empty | Telecommunications | 0 / 319 | 26 / 239 | 29 / 750 | Yes |
+| Synthetic seeded | Salt Typhoon | 3 / 74 | 30 / 126 | 32 / 156 | Yes |
+| Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 32 / 168 | Yes |
+| Synthetic seeded | Telecommunications | 0 / 325 | 30 / 239 | 30 / 763 | Yes |
 
-For example, FIN7's 55 points do not mean that its two selected playbooks cover all 67 methods or that
-its full source description appears. Rationale-slot presence earns context credit; description coverage
-is measured separately. The seeded fixture links one synthetic report to every actor and software item
+For example, FIN7's 55 points do not mean that its two selected playbooks cover all 67 methods.
+R09 displays its full bundled description, and R10 adds the public catalog citations to its printed
+references. Both are measured separately from the unchanged rationale-slot presence score.
+The seeded fixture links one synthetic report to every actor and software item
 to exercise the code paths. Its extra playbooks do not prove that Salt Typhoon used those methods, that
 the catalog is complete, or that any query has executed successfully.

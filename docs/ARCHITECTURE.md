@@ -49,6 +49,9 @@ continues to apply.
   facts and the sweep list), `rules` (YARA, Sigma, Suricata and Snort as text) and `hunts` (hunt records).
 - `industries.py`: the fixed industry list and the reviewed words that map catalog labels and ATT&CK prose to it.
   `threat_library_build.py` builds the threat-group library from ATT&CK and the MISP galaxy (pure);
+  `actor_archetypes.py` validates the analyst-edited `data/actor_archetypes.json` and enriches groups by
+  exact ATT&CK ID with source-backed operational tags; unmapped IDs stay empty. Labels do not select
+  queries or infer activity from local reports. [Editing and limits](ACTOR_ARCHETYPES.md).
   `threat_library.py` loads the bundled `data/actors.json` or the synced full edition; `threat_library_sync.py`
   fetches the pinned releases (`insight threat-library-sync`). `threat_guide.py` and `threat_guide_markdown.py`
   compose a guide and its exports (JSON, Markdown, Navigator layer, sweep CSV/JSON). Pure functions, no SQL.
@@ -99,9 +102,11 @@ continues to apply.
   `measure_hunt_guides.py` runs the offline R01 census; `guide_quality.py` scores documented slots in
   bounded guide JSON under the partial R02 policy ([ADR 0059](adr/0059-partial-guide-quality-score.md)).
   Missing query relevance, verification and freshness earn zero with reasons. This measurement code adds
-  no runtime adapter, query execution or quality gate; sourced archetypes and full R02 acceptance remain open.
+  no runtime adapter, query execution or quality gate; full R02 remains open for structured query provenance.
   R04's test-only golden projection records selected query bundles and separately sourced family gaps
   for 13 named cases ([ADR 0061](adr/0061-golden-archetype-baselines.md)). It changes no runtime selection.
+  `guide_archetypes.py` groups R01 actor/item coverage counts and R02 macro-means by explicit, overlapping
+  static tags, with separate datasets and an unmapped bucket ([ADR 0060](adr/0060-sourced-actor-archetypes.md)).
 
 ## Evidence and deduplication
 
@@ -272,6 +277,12 @@ evidence loading and the separate Start a hunt handoff.
 
 ## Guided threat hunt workspace
 
+`hunt_guide_ranking.py` orders exact IDs for all nine kinds by visible report evidence, starter
+availability, inverse group frequency and tactic spread. Its service helper rechecks the selected
+reports' currentness and TLP. The additive `HuntGuide.techniques` projection retains every known
+candidate and its inputs. Detailed renders group the top twelve by tactic; a compact report-tag appendix
+and reserved text budget preserve overflow evidence. See [ADR 0063](adr/0063-evidence-first-guide-ranking.md).
+
 The opening **Intel Brief** and **Threat Hunt** navigation are a workflow enhancement
 ([ADR 0041](adr/0041-guided-threat-hunt-workspace.md)), not a new intelligence engine. Requirements remain
 in advanced Settings; existing case/product views and hunt packages are composed under Threat Hunt.
@@ -281,6 +292,16 @@ metadata for nine starting kinds. `hunt_guide_industries.py` shares the sector c
 with focused briefs and preserves source claims and match reasons. `hunt_guide_plan.py` supplies fixed
 planning steps and pinned ATT&CK references; `hunt_guide.py` bounds the DTO and renders Markdown/PDF
 with the existing writer.
+`hunt_guide_limits.py` supplies one four-line evidence-limits block for all nine kinds and conditional
+query setup notes ([ADR 0062](adr/0062-conditional-guide-overview-and-evidence-limits.md)). Shared limits
+appear before long evidence lists; distinct selection metadata and query-specific technical limits
+remain visible. Supported query blocks, not a template match alone, enable platform advice.
+Pure `hunt_guide_context.py` projects already loaded actor/software catalog fields into source-tagged
+context with explicit bounds. Actor campaign dates stay with their campaigns; a catalog record update
+is never an activity date. Software never inherits related actors' sectors or activity. Services pass
+only currently visible sector-decision metadata and include its effective TLP even for exclusions or
+rows omitted by the context cap. Private reasons and report bodies never enter that projection
+([ADR 0064](adr/0064-sourced-hunt-guide-context.md)).
 For actors, pure `hunt_playbooks.py` selects exact technique matches from `hunt_queries.py` before the
 12-technique reference cap. Current linked-report matches precede catalog-only matches; at most four
 distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_query_elastic.py` provide
@@ -293,6 +314,12 @@ limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, cove
 `web/routes/hunt_guides.py` and `ui/threat_hunt.py` share those services. Reads use the stricter instance and
 caller ceiling. Hidden and absent subjects look the same; the aggregate label covers contributing evidence
 and cap metadata. Explicit links stay distinct from theme matches and never imply attribution.
+
+`hunt_guide_sources.py` projects bounded public catalog source metadata; its service sibling computes
+current, visible link state and includes contributing report/link labels even beyond the guide's report
+cap. `ui/hunt_guide_sources.py` offers an explicit HUNTING action for existing exact-URL imported reports.
+It rechecks current permission, catalog identity, report revision and TLP, preserves notes and uses the
+existing audited association services. [ADR 0065](adr/0065-catalog-sources-and-explicit-links.md).
 
 Signed-in previews and downloads audit `hunt.guide` with the actor but save no guide, package or finding.
 The public workspace can preview and download TLP:CLEAR hunt guides without writes or audit events

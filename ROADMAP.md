@@ -32,29 +32,39 @@ telemetry execution inside Insight.
 
 **P0 Measure**
 
-- [x] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
-  [Run the offline census](docs/TESTING.md#hunt-guide-census-r01) for complete bundled catalogs and saved
-  samples on empty and seeded databases. Fixed-time JSON measures actual printed content; verified
-  tiers stay explicitly pending R21. The full census has a 120-second execution budget.
+- [ ] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
+  Partial: the [delivered census foundation](docs/TESTING.md#hunt-guide-census-r01) covers complete bundled
+  catalogs and saved samples on empty and seeded databases. Fixed-time JSON measures actual printed
+  content. Verified runnable-tier outputs remain pending R21, so #156 stays open. The full census has
+  a 120-second execution budget.
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
   Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
   all six weights and reports per-guide/per-kind results. Missing relevance, verification and freshness
-  earn zero, limiting current credit to 55/100. Sourced populated archetypes (R05) and structured query
-  provenance remain outstanding; the explicit unclassified bucket does not complete acceptance.
+  earn zero, limiting current credit to 55/100. R05 supplies sourced, populated archetype aggregates;
+  structured query provenance remains outstanding, so full R02 acceptance stays open.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
   Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
   selected families and separately record sourced family expectations and missing examples. Complete
   archetype-family acceptance remains open for R23–R29 and R21; passing snapshots do not fill those gaps.
-- [ ] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
+- [x] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
+  [Reviewed static labels](docs/ACTOR_ARCHETYPES.md) give every bundled group one to three sourced
+  operational tags. Exact-ID enrichment drives overlapping R01 coverage and partial R02 score buckets;
+  future unmapped groups stay explicitly unclassified. No label establishes query verification.
 
 **P1 Quick wins**
 
 - [x] [#138](https://github.com/andrewjscott88/insight/issues/138) **R06** (S) One planning pipeline: restore behaviours and logs on actor guides. Uses the shared bounded planning sections in previews and exports.
-- [ ] [#139](https://github.com/andrewjscott88/insight/issues/139) **R07** (S) Conditional overview and one epistemics block. Depends on: none.
-- [ ] [#140](https://github.com/andrewjscott88/insight/issues/140) **R08** (M) Evidence-first technique ranking for every kind. Depends on: R06.
-- [ ] [#141](https://github.com/andrewjscott88/insight/issues/141) **R09** (S) Why block from catalog data already loaded. Depends on: none.
-- [ ] [#149](https://github.com/andrewjscott88/insight/issues/149) **R10** (S) Catalog references as unlinked public sources. Depends on: R09.
+- [x] [#139](https://github.com/andrewjscott88/insight/issues/139) **R07** (S) Conditional overview and one evidence-limits block. All nine guide kinds share four general limit lines; zero-query plans omit language setup. Query-specific limits and handling rules remain ([ADR 0062](docs/adr/0062-conditional-guide-overview-and-evidence-limits.md)).
+- [x] [#140](https://github.com/andrewjscott88/insight/issues/140) **R08** (M) Evidence-first technique ranking for every kind. Shared ranking, tactic-grouped top twelve, visible report overflow and complete JSON provenance ([ADR 0063](docs/adr/0063-evidence-first-guide-ranking.md)).
+- [x] [#141](https://github.com/andrewjscott88/insight/issues/141) **R09** (S) Why block from catalog data already loaded.
+  [Source-tagged context](docs/THREAT_HUNT.md#sourced-actor-and-software-context) shows all bundled actor
+  and software descriptions, sourced sectors, attributed campaigns and direct relationships. Missing
+  activity dates stay unknown; current analyst corrections retain their handling labels. [ADR 0064](docs/adr/0064-sourced-hunt-guide-context.md).
+- [x] [#149](https://github.com/andrewjscott88/insight/issues/149) **R10** (S) Catalog references as unlinked public sources. Depends on: R09.
+  All 528 bundled actor citations print separately from imported reports. Publisher/date fields retain
+  explicit unknowns when absent. The HUNTING action links an exact source to a current visible report
+  without fetching it; [workflow, JSON and bounds](docs/HUNT_GUIDE_SOURCES.md).
 - [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
 - [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
 - [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.

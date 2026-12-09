@@ -233,7 +233,9 @@ def test_aggregates_are_macro_means_with_missing_guides_separate_and_datasets_un
     assert actor['maximum'] == 55
     assert empty['by_kind']['campaign']['mean'] is None
     assert empty['by_kind']['campaign']['component_means']['context']['score_exact'] is None
-    assert empty['by_archetype'] == {'unclassified_pending_r05': actor}
+    assert empty['by_archetype']['unclassified_no_mapping'] == actor
+    assert empty['by_archetype']['ecrime']['scored'] == 0
+    assert empty['by_archetype']['ecrime']['mean'] is None
     assert empty['non_actor_attempts_excluded_from_archetypes'] == 2
     assert result['by_dataset']['seeded']['by_kind']['actor']['mean_exact'] == {
         'numerator': 0,
@@ -263,6 +265,32 @@ def test_aggregate_rounding_retains_exact_component_means_without_a_second_compo
         )
         == 17
     )
+
+
+def test_explicit_archetype_buckets_keep_macro_scores_and_unknown_provenance() -> None:
+    complete = _row('one', _guide(_full()))
+    complete['archetypes'] = ['ecrime', 'ransomware']
+    limited = _row('two', _guide())
+    limited['archetypes'] = ['ecrime']
+    missing = _row('three', None)
+    missing['archetypes'] = ['ransomware']
+    unknown = _row('future-group', _guide(context=False))
+    summary = summarize([complete, limited, missing, unknown])
+    groups = summary['by_dataset']['empty']['by_archetype']
+    assert summary['status'] == 'partial_pending_query_provenance'
+    assert summary['maximum_with_current_provenance'] == 55
+    assert groups['ecrime']['mean'] == 35
+    assert groups['ecrime']['mean_exact'] == {'numerator': 35, 'denominator': 1}
+    assert groups['ransomware']['mean'] == 55
+    assert groups['ransomware']['subject_missing'] == 1
+    assert groups['unclassified_no_mapping']['mean'] == 0
+    for name in ('verification', 'relevance', 'freshness'):
+        assert groups['ecrime']['component_means'][name] == {
+            'score_exact': {'numerator': 0, 'denominator': 1},
+            'unavailable_guides': 2,
+        }
+    assert groups['ics']['scored'] == 0
+    assert groups['ics']['mean'] is None
 
 
 def test_aggregate_reported_mean_stays_within_reported_extrema() -> None:

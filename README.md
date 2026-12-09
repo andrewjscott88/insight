@@ -59,7 +59,18 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   catalog. **Start a hunt** on a group guide selects that group in the builder. Plans use saved metadata
   and fixed guidance, with source references and TLP limits. Saving is audited; publication is separate.
   Actor guides include the shared **Behaviours to check** and **Logs and data to gather** sections alongside
-  their playbooks, in the preview and both downloads.
+  their playbooks, in the preview and both downloads. Every guide has one short **Gaps and limits** block;
+  query-language setup appears only for examples the guide actually contains.
+  All nine guide kinds rank exact techniques by visible report tags, starter availability, catalog
+  rarity and tactic spread. The top twelve show their reasons; extra report-tagged IDs remain visible.
+  JSON includes the full ranked set with provenance. [Selection policy](docs/THREAT_HUNT.md#technique-ranking)
+  Actor and software guides also show their catalog descriptions with source IDs. Actor background keeps
+  sourced sectors, attributed campaigns and their dates, and direct software links distinct from current
+  report evidence. Missing software activity dates stay unknown.
+  **Catalog sources** separates public citations from analyst-linked reports. All 528 bundled actor
+  references are shown; unknown publisher/date metadata is explicit. Analysts can link an exact source
+  to an already imported current report while preserving notes and sharing limits.
+  [Source workflow](docs/HUNT_GUIDE_SOURCES.md)
   Every built guide offers both file formats. Public visitors can download TLP:CLEAR guides directly
   from the page; saving packages still requires sign-in. Downloads recheck current evidence and access.
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
@@ -303,8 +314,9 @@ For a repeatable census of all nine hunt-guide kinds, run
 `python scripts/measure_hunt_guides.py --output guide-census.json` after installing the development
 dependencies. It uses only bundled catalogs and synthetic in-memory databases, records printed coverage
 and missing subjects, and reports a versioned partial documentation score. Missing structured query
-relevance, verification and freshness receive zero credit; the current maximum is 55/100. Sourced
-archetypes and full R02 acceptance remain pending. See the
+relevance, verification and freshness receive zero credit; the current maximum is 55/100. Reviewed
+[static archetype labels](docs/ACTOR_ARCHETYPES.md) cover all 178 bundled groups and support overlapping
+coverage and score summaries. Full R02 acceptance remains pending structured query provenance. See the
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
 [score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
 

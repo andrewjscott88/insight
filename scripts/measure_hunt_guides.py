@@ -22,7 +22,9 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from insight import actor_archetypes
 from insight.hunt_guide import HuntGuide
+from insight.hunt_guide_sources import source_line
 from insight.services.hunt_guides import _guide_parts
 from insight.threat_library import Library
 
@@ -38,9 +40,10 @@ from tests.quality.fixture_db import (
     subjects,
 )
 
+from scripts.guide_archetypes import summarize_coverage
 from scripts.guide_quality import score_guide, summarize
 
-FORMAT = 'insight-guide-census-2'
+FORMAT = 'insight-guide-census-3'
 MAX_SECONDS = 120
 HISTORICAL_COUNTS = {'actor': 178, 'theme': 13, 'industry': 15, 'software': 842}
 _TECHNIQUE = re.compile(r'\bT\d{4}(?:\.\d{3})?\b')
@@ -87,6 +90,8 @@ def metrics(
         for line in (technique_section.lines if technique_section else ())
         if (match := _TECHNIQUE.match(line))
     }
+    if extra := sections.get('Additional report techniques'):
+        shown_ids.update(tid for line in extra.lines for tid in _TECHNIQUE.findall(line))
     covered = {
         tid
         for line in lines
@@ -95,6 +100,14 @@ def metrics(
     }
     examples = [query for section in guide.sections for query in section.queries]
     description = ' '.join(subject.description.split())
+    source_section = sections.get('Catalog sources')
+    printed_sources = set(source_section.lines) if source_section else set()
+    group = catalog.groups.get(subject.ref) if subject.kind == 'actor' else None
+    catalog_references = (
+        {f'attack:{group.id}:reference:{number}' for number in range(1, len(group.references) + 1)}
+        if group
+        else set()
+    )
     return {
         'playbooks': sum(bool(section.queries) for section in guide.sections),
         'query_examples': len(examples),
@@ -127,6 +140,14 @@ def metrics(
             'shown_urls': sorted(shown_urls),
             'available_urls': sorted(references),
         },
+        'catalog_references': {
+            'available': len(catalog_references),
+            'shown': sum(
+                source.source_id in catalog_references and source_line(source) in printed_sources
+                for source in guide.catalog_sources
+            ),
+            'scope': 'Actor citation associations; primary catalog profiles excluded',
+        },
         'description': {
             'available_characters': len(description),
             'complete_shown': description in printed if description else None,
@@ -152,6 +173,19 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
                     if time.monotonic() - started >= MAX_SECONDS:
                         raise RuntimeError('The complete guide census exceeded its 120-second budget')
                     row: dict[str, Any] = {'dataset': dataset, 'kind': subject.kind, 'ref': subject.ref}
+                    group = catalog.groups.get(subject.ref) if subject.kind == 'actor' else None
+                    labels = group.archetypes if group else ()
+                    row.update(
+                        archetypes=[label.tag for label in labels],
+                        archetype_evidence=[asdict(label) for label in labels],
+                        archetype_status=(
+                            'not_applicable'
+                            if subject.kind != 'actor'
+                            else 'curated_static'
+                            if labels
+                            else 'unclassified_no_mapping'
+                        ),
+                    )
                     try:
                         guide, reports, techniques, _ = _guide_parts(
                             db, subject.kind, subject.ref, max_tlp='CLEAR', now=now
@@ -175,6 +209,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
                             metrics=metrics(guide, subject, techniques, catalog, report_urls),
                         )
                     rows.append(row)
+        mapping = actor_archetypes.catalog()
         catalog_info = {
             'edition': catalog.edition,
             'attack_version': catalog.attack_version,
@@ -183,6 +218,17 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'historical_catalog_counts': HISTORICAL_COUNTS,
             'historical_count_deltas': {
                 kind: counts[kind] - value for kind, value in HISTORICAL_COUNTS.items()
+            },
+            'archetypes': {
+                'version': mapping.version,
+                'sha256': mapping.sha256,
+                'reviewed_on': mapping.reviewed_on,
+                'notice': mapping.notice,
+                'taxonomy': dict(mapping.definitions),
+                'attack_version': mapping.attack_version,
+                'attack_source_url': mapping.attack_url,
+                'attack_source_sha256': mapping.attack_sha256,
+                'bundled_catalog_sha256': mapping.bundled_catalog_sha256,
             },
         }
     if time.monotonic() - started >= MAX_SECONDS:
@@ -199,10 +245,11 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'available': 'Full relevant bundled catalog plus selected fixture evidence, before display caps',
             'description': 'Full normalized catalog or campaign description; absent means not applicable',
             'references': 'Technique/detection, catalog and report URLs; other printed URLs are separate',
+            'catalog_references': 'Actor citation associations, counting the same source for each actor',
             'tier_verification': 'R21 pending; printed examples are not verified runnable hunts',
             'quality_score': 'Partial R02 documentation policy; not efficacy, verified quality or readiness',
             'quality_limits': 'Relevance, verification and freshness earn zero without structured evidence',
-            'archetypes': 'R05 pending; actor guides remain unclassified and R02 acceptance is incomplete',
+            'archetypes': 'Static ID labels; overlapping operational tags, not attribution or query evidence',
         },
         'summary': {
             dataset: {
@@ -218,6 +265,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             for dataset in ('empty', 'seeded')
         },
         'quality_summary': summarize(rows),
+        'archetype_summary': summarize_coverage(rows),
         'guides': rows,
     }
 

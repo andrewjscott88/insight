@@ -20,25 +20,46 @@ The unreleased actor-playbook enhancement supplies concrete, evidence-backed hun
 Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 ([ADR 0049](adr/0049-actionable-actor-hunts.md)). It adds no telemetry execution or new TIP milestone.
 
-- [x] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)): the
+- [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps
   and preserves explicit missing-subject results. Fixed-time output is repeatable and the full census has
-  a 120-second execution budget. Verified query tiers remain pending R21.
+  a 120-second execution budget. Verified runnable-tier outputs remain pending R21, so #156 stays open.
 - [ ] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)), partial:
   [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
-  fixed; absent relevance, verification and freshness limit current credit to 55/100. Sourced archetype
-  labels (R05) and structured query provenance remain outstanding; the unclassified bucket is not full
-  acceptance. R03's quality threshold remains separate.
+  fixed; absent relevance, verification and freshness limit current credit to 55/100. R05 now supplies
+  sourced archetype aggregates; structured query provenance remains outstanding and full R02 acceptance
+  stays open. R03's quality threshold remains separate.
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their
   gaps stay visible. The baseline has 32 case-family expectations, 26 with no matching query example;
   full family coverage and verification remain open.
+- [x] **R05** ([#160](https://github.com/andrewjscott88/insight/issues/160)):
+  [static, sourced archetype labels](ACTOR_ARCHETYPES.md) cover every one of the 178 bundled groups with
+  one to three tags. Census format 3 groups R01 coverage and partial R02 scores by these overlapping
+  labels, using exact IDs and explicit unknowns. No names, report text or query-verification claims are inferred.
 - [x] **R06** ([#138](https://github.com/andrewjscott88/insight/issues/138)): actor guides retain the shared
   **Behaviours to check** and **Logs and data to gather** sections, alongside their actor playbooks.
   The preview, JSON, Markdown and PDF use the same bounded plan and preserve the existing sharing limits.
+- [x] **R07** ([#139](https://github.com/andrewjscott88/insight/issues/139)): all nine guide kinds use one
+  four-line **Gaps and limits** block for evidence meaning, unrun checks and sharing/source rules.
+  Query-language setup appears only for supported examples. Technical query limits, indicator exclusions
+  and source-selection caps remain explicit ([ADR 0062](adr/0062-conditional-guide-overview-and-evidence-limits.md)).
+- [x] **R08** ([#140](https://github.com/andrewjscott88/insight/issues/140)): every guide kind uses
+  [evidence-first technique ranking](THREAT_HUNT.md#technique-ranking). The first twelve show tactic
+  groups and reasons; extra report tags remain visible and JSON carries every ranked method and its basis.
+- [x] **R09** ([#141](https://github.com/andrewjscott88/insight/issues/141)):
+  [sourced actor and software context](THREAT_HUNT.md#sourced-actor-and-software-context) prints all
+  bundled descriptions, source-labelled sectors, attributed campaigns and direct relationship records.
+  Campaign dates remain campaign-specific, software activity dates stay unknown, and visible analyst
+  corrections retain their effective handling labels. [ADR 0064](adr/0064-sourced-hunt-guide-context.md).
+- [x] **R10** ([#149](https://github.com/andrewjscott88/insight/issues/149)):
+  [Catalog sources](HUNT_GUIDE_SOURCES.md) shows all 528 bundled actor citations separately from imported
+  report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
+  can link an exact citation to a current visible imported report; stale access, notes, labels and audit
+  attribution retain the existing controls. Source display and confirmation make no network request.
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand

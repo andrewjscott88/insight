@@ -678,10 +678,20 @@ curl -fsS -X DELETE "$INSIGHT_URL/api/hunt-packages/$PKG_ID" -H "Authorization: 
 
 ### Hunt guide previews and downloads
 
+Actor/software responses also include `catalog_sources`, separate from imported report evidence.
+Items contain `{source_id, title, url, publisher, published_at, linked}`; unknown publisher/date fields
+are empty strings. Link state reflects only current reports and associations within your TLP limit.
+Other kinds return an empty array. [Full field semantics and workspace linking](HUNT_GUIDE_SOURCES.md).
+
 Actor guides include up to four evidence-backed playbooks and static Defender KQL, Splunk SPL, Elastic EQL
 and Security Onion Hunt examples. JSON sections add a `queries` array; both file formats preserve the code.
 Choose dates, indexes and required log mappings in your own tool before using an example. For a catalog
 actor, use a returned reference such as `actor/G1054` with the same `format=json`, `md` or `pdf` routes below.
+
+Every kind's JSON also has an ordered `techniques` array. Read its `report_ids`, `reason`, `tactics` and
+catalog counts to see why a method ranked where it did. It includes methods beyond the twelve detailed
+entries in the preview. A `has_playbook` flag describes starter availability, not verification or execution.
+The examples below request the same array without any extra parameter.
 
 These reads work with a session or any valid key that has read access. They respect both the key and instance
 sharing ceilings. The guide uses saved metadata and fixed advice; it neither contacts a source nor runs a

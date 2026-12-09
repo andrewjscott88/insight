@@ -8,15 +8,18 @@ from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from ..hunt_guide import GuideSection, HuntGuide
+from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
-from ..models import Document, DocumentTechnique, Entity, KEVRecord, Observation
+from ..hunt_guide_ranking import rank_techniques
+from ..models import Document, Entity, KEVRecord, Observation
 from ..schemas import most_restrictive
+from ..threat_library import library
 from .actor_reports import ReportRef
 from .campaigns import get_campaign, list_campaigns, list_threat_links
 from .common import like_pattern
 from .exploits import exploit_context
+from .hunt_guide_ranking import _report_techniques
 from .search import DocumentQuery, search_documents
-from .techniques import TAGGED
 from .threat_guides import SweepEntry
 from .tlp import _visible
 
@@ -106,18 +109,15 @@ def _flaw_context(db: Session, cve: str, max_tlp: str | None) -> tuple[list[str]
         lines += [
             f'CISA lists this flaw as used in real attacks. Listed since {kev.date_added}. '
             f'Product: {_text(kev.vendor)} {_text(kev.product)}.',
-            'Check the vendor notice for fixed versions and steps to reduce risk. '
-            'Patching closes the flaw; it does not tell you whether an earlier attack succeeded.',
+            'Check the vendor notice for fixed versions and steps to reduce risk.',
         ]
     context = exploit_context(db, [cve], max_tlp=max_tlp).get(cve)
     if context and context.public_exploit:
-        lines.append(
-            'Saved evidence says exploit code is public. Public code does not prove an attack occurred.'
-        )
+        lines.append('Saved evidence says exploit code is public.')
     if context and context.reported_exploited:
         lines.append('The saved VulnCheck catalog answer lists this flaw as used in attacks.')
     if not kev and not (context and context.reported_exploited):
-        lines.append('The saved catalogs do not confirm use in attacks. This is not proof that it is unused.')
+        lines.append('The saved catalogs do not confirm use in attacks.')
     # Context counts can include more reports than the 20 shown in the plan. Include every contributing
     # visible report's label, so an AMBER exploit claim never becomes a CLEAR export.
     from ..models import ExploitSignal
@@ -162,10 +162,7 @@ def _campaign(
         )
     ]
     techniques = [link.target_id for link in links if link.target_kind == 'technique']
-    why = [
-        'Start with reports and techniques an analyst linked to this campaign. '
-        'Shared names, methods or indicators do not prove that events are related.'
-    ]
+    why = ['Start with reports and techniques an analyst linked to this campaign.']
     if len(links) == 200:
         why.append('This plan uses the first 200 visible links. Review the campaign page for more.')
     if any(link.target_kind in ('indicator', 'software') for link in links):
@@ -222,8 +219,7 @@ def _subject_parts(
         name, reports = doc.title, [_ref(doc)]
         why = [
             f'Start with this saved report or advisory from {_text(doc.source_name)}.',
-            'Read the source for affected products, dates and attack methods. '
-            'A bulletin may describe a risk without saying that an attack happened.',
+            'Read the source for affected products, dates and attack methods.',
             f'Source reference: {_text(doc.source_url) or "No source URL was saved."}',
         ]
         flaws, label = _report_flaws(db, doc.id, max_tlp)
@@ -250,42 +246,24 @@ def _subject_parts(
         else:
             why = [
                 f'Start by reviewing this {entity.kind} value: {_text(entity.value)}.',
-                'A mention is not a harmful verdict. Check its source, review state and age first. '
-                'A match in your logs is a lead to review, not proof of an attack.',
+                'Check its source, review state and age first.',
             ]
     else:
         raise LookupError('Hunt guide choice not found')
-    techniques += list(
-        db.scalars(
-            select(DocumentTechnique.technique_id)
-            .where(
-                DocumentTechnique.document_id.in_([r.document_id for r in reports[:_REPORT_CAP]]),
-                DocumentTechnique.status == TAGGED,
-            )
-            .distinct()
-            .order_by(DocumentTechnique.technique_id)
-        )
+    ranking = rank_techniques(
+        techniques,
+        _report_techniques(db, (r.document_id for r in reports[:_REPORT_CAP]), max_tlp=max_tlp),
+        evidence_kind='linked report' if kind == 'campaign' else 'selected report',
     )
+    techniques = [item.id for item in ranking]
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, now)
+    limits, selection = evidence_sections(kind, attack_version=library().attack_version)
     sections = (
         GuideSection('Why this hunt matters', tuple(_text(line) for line in why)),
-        *planning_sections(techniques),
+        limits,
+        *planning_sections(techniques, ranking=ranking),
         *evidence,
-        GuideSection(
-            'Gaps and limits',
-            (
-                'This is a plan, not proof that your systems are affected. '
-                'No search, exploit or rule has run.',
-                'Only current reports within your sharing limit are used. Publisher text and private notes '
-                'are left out. Open the report for full context and reuse terms.',
-                'Techniques come from saved report tags or explicit campaign links. '
-                'They are context to review, not proof that a flaw has a specific attack method.',
-                'Only eligible reviewed indicators are listed for checks. Known safe, warning-listed and '
-                'expired-verdict indicators are left out. '
-                'An accepted indicator may still have an unknown verdict.',
-                'No match does not prove safety. Confirm the time range and log coverage in your hunt tool.',
-            ),
-        ),
+        selection,
     )
     guide = HuntGuide(
         kind,
@@ -295,6 +273,7 @@ def _subject_parts(
         most_restrictive(label, evidence_label),
         now.isoformat(),
         sections,
+        ranking,
     )
     return guide, reports, tuple(techniques), sweep
 

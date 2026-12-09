@@ -7,8 +7,12 @@ from datetime import UTC, datetime
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ..hunt_guide import GuideSection, HuntGuide, bounded
+from ..hunt_guide import GuideSection, HuntGuide, bounded, query_languages
+from ..hunt_guide_context import SectorDecision, actor_context, software_context
+from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
+from ..hunt_guide_ranking import rank_techniques
+from ..hunt_guide_sources import sources_section
 from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
 from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
@@ -16,9 +20,11 @@ from ..schemas import most_restrictive
 from ..themes import THEMES, THEMES_BY_KEY, Theme
 from ..threat_library import library
 from .actor_reports import ReportRef
-from .actors import actor_aliases, linked_reports, resolve_group
+from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group
 from .assessments import visible_assessments
 from .common import fold, like_pattern
+from .hunt_guide_ranking import _report_techniques
+from .hunt_guide_sources import _catalog_sources
 from .techniques import TAGGED
 from .threat_guides import SWEEP_KINDS, SweepEntry, sweep_list
 from .tlp import _visible, visible_levels
@@ -212,15 +218,24 @@ def _actor(
         ReportRef(d.id, d.title, most_restrictive(d.tlp, link.tlp), d.created_at, d.source_name, 'linked', '')
         for d, link in linked_reports(db, subject.ref, max_tlp=max_tlp, current_only=True)
     ][: _MAX_REPORTS + 1]
-    techniques: dict[str, list[str]] = {}
-    for tid, document_id in db.execute(
-        select(DocumentTechnique.technique_id, DocumentTechnique.document_id).where(
-            DocumentTechnique.document_id.in_([r.document_id for r in reports[:_MAX_REPORTS]]),
-            DocumentTechnique.status == TAGGED,
-        )
-    ):
-        techniques.setdefault(tid, []).append(document_id)
+    techniques = _report_techniques(db, (r.document_id for r in reports[:_MAX_REPORTS]), max_tlp=max_tlp)
     group = subject.catalog
+    claims = analyst_claims(db, group_ref=subject.ref, max_tlp=max_tlp)
+    context = actor_context(
+        library(),
+        ref=subject.ref,
+        description=subject.description,
+        group=group,
+        decisions=tuple(
+            SectorDecision(
+                claim.id,
+                claim.industry,
+                claim.decision,
+                claim.citation_url or (f'report:{claim.document_id}' if claim.document_id else ''),
+            )
+            for claim in claims
+        ),
+    )
     plan = actor_plan(
         group.techniques if group else (),
         techniques,
@@ -233,11 +248,8 @@ def _actor(
     return (
         subject.ref,
         subject.name,
-        subject.tlp,
-        [
-            'Start with the methods in the threat library and reports an analyst linked to this group. '
-            'A shared method or indicator does not prove who is behind an event.'
-        ],
+        most_restrictive(subject.tlp, *(claim.effective_tlp for claim in claims)),
+        list(context),
         reports,
         plan,
     )
@@ -256,31 +268,22 @@ def _guide_parts(
     if kind == 'actor':
         ref, name, label, why, reports, plan = _actor(db, ref, max_tlp)
         techniques = plan.techniques
-        # The actor plan supplies its own opening, then shares the same checks, logs and references.
-        planning = (*plan.sections, *planning_sections(techniques)[1:])
+        planning = plan.sections
     elif kind == 'theme':
         theme = THEMES_BY_KEY.get(ref)
         if theme is None:
             raise LookupError('Hunt guide choice not found')
         name, label = theme.name, 'CLEAR'
         why = [theme.what, theme.impact, theme.check]
-        why.append(
-            'Reports match the words or techniques used by this threat type in Intel Brief. '
-            'A match is context to review; it is not proof of an attack or who caused it.'
-        )
+        why.append('Reports match the words or techniques used by this threat type in Intel Brief.')
         reports, techniques = _theme_reports(db, theme, max_tlp), theme.techniques
-        planning = planning_sections(techniques)
     elif kind == 'software':
         item = library().software.get(ref.strip().upper())
         if item is None:
             raise LookupError('Hunt guide choice not found')
         ref, name, label = item.id, item.name, 'CLEAR'
-        why = [
-            f'Look for the methods the ATT&CK library lists for {item.name}. '
-            'Only reports an analyst linked to this software are used. A match does not identify an actor.'
-        ]
+        why = list(software_context(item, library()))
         reports, techniques = _software_reports(db, ref, max_tlp), item.techniques
-        planning = planning_sections(techniques)
     elif kind in _KINDS:
         from .hunt_guide_subjects import _subject_parts
 
@@ -288,25 +291,26 @@ def _guide_parts(
         return bounded(guide), reports, techniques, sweep
     else:
         raise LookupError('Hunt guide choice not found')
+    ranking = rank_techniques(
+        techniques,
+        _report_techniques(db, (r.document_id for r in reports[:_MAX_REPORTS]), max_tlp=max_tlp),
+        evidence_kind='matching report' if kind == 'theme' else 'linked report',
+    )
+    techniques = tuple(item.id for item in ranking)
+    shared = planning_sections(techniques, ranking=ranking)
+    planning = (*planning, *shared[1:]) if kind == 'actor' else shared
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, when)
+    sources, sources_label, omitted = _catalog_sources(db, kind, ref, max_tlp=max_tlp)
+    limits, selection = evidence_sections(
+        kind, attack_version=library().attack_version, has_queries=bool(query_languages(planning))
+    )
     sections = (
         GuideSection('Why this hunt matters', tuple(_text(line) for line in why)),
+        limits,
         *planning,
         *evidence,
-        GuideSection(
-            'Gaps and limits',
-            (
-                'This is a starting plan, not proof that your systems are affected. '
-                'No search or rule has run.',
-                'Confirm the scope, dates and log coverage before using it. No match does not prove safety.',
-                'Only current reports within your sharing limit are used. Publisher text and analyst notes '
-                'are left out; open the report in Insight for context and reuse terms.',
-                'Unreviewed, known safe, warning-listed and expired-verdict indicators are left out. '
-                'An accepted indicator can still have an unknown verdict.',
-                f'Technique and log guidance comes from MITRE ATT&CK {library().attack_version}. '
-                'Some techniques have no log-based check in this edition.',
-            ),
-        ),
+        *sources_section(sources, omitted),
+        selection,
     )
     guide = bounded(
         HuntGuide(
@@ -314,9 +318,11 @@ def _guide_parts(
             ref,
             _text(f'Threat hunt guide: {name}'),
             'A plan to check your own logs, review leads and record what needs a closer look.',
-            most_restrictive(label, evidence_label),
+            most_restrictive(label, evidence_label, sources_label),
             when.isoformat(),
             sections,
+            ranking,
+            catalog_sources=sources,
         )
     )
     return guide, reports, techniques, sweep

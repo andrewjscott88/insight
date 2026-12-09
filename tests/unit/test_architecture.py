@@ -136,7 +136,7 @@ TLP_AWARE_SERVICES = {
     'digest_preview', 'preview_digest_edition', 'publish_digest_edition',
     'get_digest_edition', 'list_digest_editions', 'withdraw_digest_edition', 'digest_archive_page',
     'cached_censys_context', 'eligible_censys_ip', 'store_censys_context',
-    'hunt_guide', 'hunt_guide_choices',
+    'hunt_guide', 'hunt_guide_choices', 'hunt_guide_source_choices', 'link_hunt_guide_source',
     'actor_timeline', 'actor_campaigns', 'link_actor_campaign', 'unlink_actor_campaign',
     'mcp_read',
     'cached_pivots', 'eligible_pivot', 'store_pivot',
@@ -171,13 +171,17 @@ TLP_AWARE_SERVICES = {
 
 
 def test_api_routes_pass_the_callers_tlp_limit_to_services() -> None:
-    # Digests add a workspace-only publication boundary. Check it and its composer call too;
+    # Digest publication and catalog source linking have workspace-only boundaries. Check those too;
     # this does not add an anonymous API exception or relax the existing API sweep.
-    digest_boundaries = [PACKAGE / 'ui' / 'digests.py', PACKAGE / 'services' / 'digest_editions.py']
+    workspace_boundaries = [
+        PACKAGE / 'ui' / 'digests.py',
+        PACKAGE / 'services' / 'digest_editions.py',
+        PACKAGE / 'ui' / 'hunt_guide_sources.py',
+    ]
     tree = ast.Module(
         body=[
             node
-            for p in [*WEB_MODULES, PACKAGE / 'pivots.py', PACKAGE / 'censys.py', *digest_boundaries]
+            for p in [*WEB_MODULES, PACKAGE / 'pivots.py', PACKAGE / 'censys.py', *workspace_boundaries]
             for node in ast.parse(p.read_text()).body
         ],
         type_ignores=[],

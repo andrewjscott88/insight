@@ -80,7 +80,7 @@ def test_actor_guide_uses_current_explicit_links_and_metadata_only(db: Session) 
     ):
         assert forbidden not in rendered
     assert 'not proof' in rendered
-    assert 'No search or rule has run' in rendered
+    assert 'No search, exploit or rule has run' in rendered
 
 
 def test_actor_and_software_link_labels_are_preserved(db: Session) -> None:
