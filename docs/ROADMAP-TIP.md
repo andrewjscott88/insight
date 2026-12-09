@@ -601,6 +601,1432 @@ writes nothing with a model ([LLM_EXTENSION.md](LLM_EXTENSION.md); LLM proposals
 Eight read tools share a stateless `POST /mcp` endpoint for protocols 2026-07-28 and 2025-11-25.
 The per-key sharing ceiling applies to each result. [MCP guide](MCP.md), [ADR 0039](adr/0039-read-only-mcp.md).
 
+## Phase 5 — Blue-team improvement program (planned 8 December 2026)
+
+Proposed, not scheduled, and not part of the milestone checklist total below. Phases 0 to 4 make Insight a
+strong single-team workbench. Insight is single-user for now (8 December 2026). Phase 5 is the plan to make it the
+TIP its analyst works from every day, and that a whole blue team can work from once Insight goes multi-user:
+triage, the indicator lifecycle, hunting, detection engineering, vulnerability prioritisation, incident support,
+adversary tracking, finished intelligence, sharing, integrations with any SIEM, SOAR, EDR or ticketing stack, a
+read-only interface for outside agents, and analyst training. It is vendor- and SIEM-agnostic: Sigma is the
+portable detection format (translated to Splunk SPL, Microsoft Sentinel and Defender KQL, Elastic EQL and ES|QL,
+Google SecOps YARA-L, QRadar AQL and others) and STIX 2.1, TAXII 2.1 and MISP are the exchange formats. It is based
+on `main` at `3ec562a` (4 December 2026) and the 1.1.0 release.
+
+**How to read it.** Every item has an ID `RM-nn`, a theme, effort, impact, dependencies and acceptance criteria.
+`TIP n.n` items are the sections above; `Rnn` items are the hunt-guide plan in [ROADMAP.md](../ROADMAP.md)
+(tracking issue [#154](https://github.com/andrewjscott88/insight/issues/154), issues #138 to #182). Effort sizes and
+every target number are estimates, not measurements, unless marked *(measured)*. Effort scale (one maintainer working
+with coding agents): **S** up to 2 days, **M** up to 1 week, **L** 1 to 4 weeks, **XL** more than a month. In the
+hunt-guide plan L means more than one week.
+
+**Standing constraints.** These are maintainer decisions of 26 November 2026, reaffirmed on 8 December 2026. No
+item in this phase may contradict them, and RM-05 records them in `ROADMAP.md`.
+
+- **Single user for now** (8 December 2026). One analyst runs Insight, plus the read-only public view. Items that
+  only serve several people, RM-26, RM-57, RM-58 and RM-59, are deferred until Insight goes multi-user; they are
+  not retired. Items that depend on RM-26 deliver their single-user parts first.
+
+- **Single worker.** Insight runs as one worker with an in-process job runner (TIP 3.5, multi-worker deployments,
+  #16, was taken off the roadmap). Rate limits stay in memory. Reliability work stays on one node: PostgreSQL,
+  backup and recovery, observability and restart safety. Sandboxed subprocesses that parse or validate one input,
+  like `_pdf_worker.py`, are not workers.
+- **No AI inside Insight.** TIP 3.6 (opt-in LLM proposals) was taken off the roadmap. Insight writes nothing with a
+  model and calls or embeds none ([LLM_EXTENSION.md](LLM_EXTENSION.md), ADR 0049). Extraction, digests, briefs and
+  hunt guides stay deterministic.
+- **Read-only MCP for outside agents.** Outside agents, such as Shift, may read Insight through the read-only MCP
+  endpoint ([ADR 0039](adr/0039-read-only-mcp.md)). MCP gains no write tools, and returned report text is untrusted
+  data for the consuming agent. **Shift posting hunt results back** (R33, R42) was approved on 8 December 2026
+  through a scoped REST write path (the hunt results endpoint, a named key with a write scope). It never goes
+  through MCP: MCP stays read-only for outside agents.
+
+**Reconciliation with the hunt-guide plan.** The improvement roadmap has 71 items: RM-01 to RM-78 with seven retired
+IDs (RM-35, RM-37, RM-38, RM-39, RM-40, RM-47, RM-60; see below). Three are folded into existing hunt-guide items and
+keep the existing ID. The other 68 are listed in this phase.
+
+| Improvement item | Folded into | What it adds there |
+|---|---|---|
+| RM-06 Land the hunt-guide foundations (P0 and P1) | R01 to R16 (PR #155) | Delivery order only: land the measurement gate and the quick wins first, and publish the Guide Quality Score baseline in `docs/METRICS.md` (RM-09) |
+| RM-20 Sigma translation and real rule validation | R20 ([#147](https://github.com/andrewjscott88/insight/issues/147)) | The same conversion covers every stored Sigma rule, adds more pySigma backends (YARA-L, QRadar AQL, OpenSearch, LogScale and others, where maintained) with Sysmon, ECS and Windows pipelines, and validates with the real tools (`sigma check`, `yara`, `suricata -T`, `snort -T`) in a network-less sandboxed subprocess with a time limit. Output is labelled "machine-converted, review before deploying"; an invalid rule cannot enter a hunt package |
+| RM-70 Telemetry readiness check | R36 ([#178](https://github.com/andrewjscott88/insight/issues/178)) with R30 and R31 | A readiness panel per guide: ready, partial or missing with the reason, an overall score, a "what to enable" list and a "show only hunts I can run" filter. Metadata only; recomputed when the inventory changes |
+
+Items that extend an existing hunt-guide item but add a separate deliverable stay as RM items, with the existing
+item in their dependencies: RM-64 (R17, R38), RM-65 and RM-66 (R18), RM-67 (R38), RM-68 (R20, R30), RM-69 (R37),
+RM-71 (R21 fixtures), RM-72 (R38), RM-73 (R33), RM-74 (R15, R40), RM-75 (R17, R41), RM-77 (R03, R21).
+
+**Retired IDs (not reused).** RM-35 AI evaluation harness, RM-37 AI-assisted extraction, RM-38 AI drafting, RM-39 AI
+triage assistant, RM-40 AI-assisted hunt and detection drafting (all model features inside Insight, contrary to TIP
+3.6 and ADR 0049); RM-47 separate workers, a durable queue and high availability (contrary to single-worker); RM-60
+agentic SOC loop with outside agents (a two-way agent loop). The approved Shift result write-back is narrower: a
+scoped REST write path only, never MCP. New IDs continue from RM-79.
+
+**Hunt and incident support scope.** Phase 4 says response and incident tracking belong to a separate tool, and ADR
+0036 replaced incident-style cases with intelligence products. RM-15 (false-positive workflow), RM-23
+(incident-support workspace), RM-67 (progress tracker) and RM-72 (hunt notebook) all stay. They need an ADR that
+amends or supersedes ADR 0036's "doesn't track response" scope. The scope of that ADR is **hunt and incident
+support**: analysts record hunt runs, evidence and the intelligence support they give to an incident. It is not a
+full IR or case platform. This ADR is needed and approved in principle; the ADR file is not written yet.
+
+### Themes at a glance
+
+
+| Code | Theme | Items |
+|---|---|---|
+| HG | Flagship: guided hunts | RM-64, RM-65, RM-66, RM-67, RM-68, RM-69, RM-71, RM-72, RM-73, RM-74, RM-75, RM-76, RM-77, RM-78 |
+| PLT | Platform, security by default and single-node reliability | RM-01, RM-02, RM-03, RM-04, RM-08, RM-12, RM-30, RM-31, RM-32, RM-48, RM-57, RM-58 |
+| GOV | Decisions and maintainership | RM-05, RM-11 |
+| QA | Quality and published trust | RM-07, RM-09, RM-33, RM-51 |
+| TRI | SOC triage and enrichment | RM-18 |
+| IOC | Indicator lifecycle | RM-10, RM-14, RM-15, RM-16, RM-17 |
+| DET | Detection engineering | RM-21, RM-41, RM-52 |
+| VULN | Vulnerability intelligence | RM-22 |
+| IR | Incident support | RM-23, RM-27 |
+| ADV | Adversaries and requirements | RM-24, RM-25 |
+| RPT | Finished intelligence and leadership reporting | RM-29, RM-53 |
+| MAL | Malware and phishing hand-offs | RM-28, RM-54 |
+| EASM | Attack surface, brand and typosquats | RM-42 |
+| CLD | Cloud, identity and SaaS | RM-43 |
+| SHR | Sharing | RM-26, RM-44, RM-61 |
+| INT | Integrations and SDK | RM-13, RM-19, RM-45, RM-63 |
+| GRA | Graph and analytics | RM-46 |
+| RO | Read-only agent interface (MCP) | RM-34 |
+| TRN | Blue-team training | RM-36, RM-49, RM-50 |
+| COM | Commercialisation | RM-55, RM-56, RM-59, RM-62 |
+
+Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Later (3–6 months)** 20 items; **Future (6–12+ months)** 6 items. Total 68 items in this phase (71 in the source plan, less the three folded into hunt-guide items).
+
+### 5.1 Flagship: guided hunts (HG)
+
+#### RM-64. Guided-hunt flow: hypothesis to write-up
+
+- **Phase:** Next (1–3 months) · **Theme:** HG (flagship) · **Effort:** L · **Impact:** High
+- **Depends on:** R01–R16, R17 (#145), R38 (#180)
+- **Links:** ADR 0049, `docs/THREAT_HUNT.md`
+- **What:** Turn every guide into a six-stage guided hunt with a progress stepper across the top:
+  1. **Hypothesis.** A testable statement, its evidence (catalog method or linked report, with citation), and
+     what would confirm or refute it.
+  2. **Data sources and telemetry prerequisites.** The ATT&CK data components and log sources needed, with
+     retention and field requirements, plus the readiness result (R36, #178).
+  3. **Step-by-step pivots.** Numbered steps; each has a purpose, a query per supported platform, the expected
+     output shape and the next pivot.
+  4. **Decision tree.** Branching checks that separate benign causes from malicious activity (RM-65).
+  5. **Findings and evidence.** Captured queries, screenshots, result hashes and analyst notes (RM-72).
+  6. **Write-up.** A finished report generated from a template (RM-72).
+  Stages are fixed by the template; content comes from reviewed templates and cited evidence only.
+- **Why:** Analysts, especially newer ones, need a method, not a list of queries. A clear flow is what makes a
+  guide feel like an expert sitting beside you.
+- **Current state:** Actor playbooks already carry a hypothesis, required logs, numbered steps, benign matches
+  and follow-up checks (ADR 0049). R38 proposes a hunt run workspace.
+- **Acceptance criteria:**
+  - All six stages render for every guide kind, or show an explicit "not available for this guide" state.
+  - Every hypothesis cites at least one source.
+  - The stepper state is saved per analyst and per hunt run.
+  - Keyboard navigation works between stages, and axe passes.
+
+#### RM-65. Decision trees for benign versus malicious
+
+- **Phase:** Next (1–3 months) · **Theme:** HG · **Effort:** M · **Impact:** High
+- **Depends on:** R18 (#146)
+- **Links:** ADR 0049 (benign causes in playbooks)
+- **What:** Add reviewed, deterministic decision trees as data files in the template catalog. Each node is a
+  yes/no or multi-choice check ("Is the requesting host a domain controller?", "Is the SPN tied to a known
+  service account?"), with a pivot to run and an outcome label: `benign`, `suspicious`, `malicious` or
+  `inconclusive`. Outcomes feed the hunt result and sighting disposition (RM-16). Trees are rendered as a
+  mermaid flowchart and as an accessible nested list.
+- **Why:** The hardest part of hunting is deciding whether a hit matters. Explicit trees capture senior
+  analysts' judgement and speed up triage.
+- **Acceptance criteria:** Every tree is validated by a schema (no unreachable nodes, no cycles); each leaf
+  has a documented rationale and source where one exists; the list view is screen-reader friendly; trees print
+  in PDF exports.
+
+#### RM-66. Difficulty levels and estimated time
+
+- **Phase:** Next (1–3 months) · **Theme:** HG · **Effort:** S · **Impact:** Medium
+- **Depends on:** R18 (#146)
+- **Links:** —
+- **What:** Give each hunt a difficulty (`foundation`, `intermediate`, `advanced`) and an estimated time band
+  (for example 30 min, 1–2 h, half a day), set by reviewers in the template data, plus the skills and roles it
+  suits. Show them as badges on guide cards and in the builder, and let analysts filter and sort by them.
+- **Why:** Teams can match hunts to analyst level and shift length, and training paths (RM-50) can sequence
+  them.
+- **Acceptance criteria:** Every published hunt has both values; filters work; values come from template data,
+  never from runtime computation on report text.
+
+#### RM-67. Progress tracker and checklists
+
+- **Phase:** Next (1–3 months) · **Theme:** HG · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-64, R38 (#180)
+- **Links:** roles (ADR 0046)
+- **What:** Add per-analyst hunt runs with a checklist per step and decision node: done, skipped (with reason)
+  or blocked (for example missing telemetry). Show a progress bar, time spent (optional, started and stopped by
+  the analyst) and a "resume where you left off" link. Team leads can see runs by analyst within their recipient
+  group.
+- **Why:** Hunts span shifts. A tracker keeps them moving and gives leads visibility.
+- **Acceptance criteria:** Runs persist across sessions; skipped and blocked steps need a reason; checklist state
+  appears in the write-up; role and TLP rules apply to viewing others' runs.
+
+#### RM-68. Query formats, one-click copy and export, and field-mapping profiles
+
+- **Phase:** Next (1–3 months) · **Theme:** HG/DET · **Effort:** L · **Impact:** High
+- **Depends on:** R20 (#147)
+- **Links:** ADR 0049 (four query languages today)
+- **What:**
+  - **Formats.** Extend R20 from SPL, KQL, EQL and ES|QL to **Wazuh** (rule XML for the Wazuh ruleset, or a
+    query where the console supports it) and **Security Onion** (OQL for Hunt and Elastic queries for its Elastic
+    stack). Show the Sigma source alongside every conversion.
+  - **One-click actions.** Copy, download as a file, and download all formats as a ZIP with a manifest
+    (language, backend version, field profile, TLP).
+  - **Field-mapping profiles.** Operator-defined profiles map Sigma fields to their environment's schema:
+    ECS, Sysmon, Windows Security, Splunk CIM, Microsoft Defender tables, Google SecOps UDM, or custom names.
+    Profiles also set index, sourcetype and time-window defaults. The profile is chosen per user or per instance
+    and shown on every query ("Rendered with profile: Splunk CIM Endpoint").
+  - **Safety.** Query text comes only from reviewed Sigma templates and profiles, never from report text
+    (ADR 0049).
+- **Why:** An analyst should never have to rewrite a query for their SIEM or schema. One click, right format,
+  right fields.
+- **Acceptance criteria:**
+  - Each supported format has golden-output tests.
+  - Profiles are validated against a schema, and unmapped fields produce a visible warning, never a silently
+    wrong query.
+  - Copy rechecks current access, as today.
+  - Unsupported conversions are shown as "not available for this backend", never as broken text.
+
+#### RM-69. ATT&CK technique context and visuals
+
+- **Phase:** Next (1–3 months) · **Theme:** HG · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-21, R37 (#179)
+- **Links:** ADR 0019, ADR 0042, `attack.py`
+- **What:**
+  - **Technique cards** in each hunt: name, tactic, data components, detection guidance and mitigations from
+    the bundled ATT&CK catalogs, plus the cited evidence that links the technique to the guide's subject.
+  - **A mini ATT&CK matrix** highlighting the hunt's techniques, with the Navigator layer download.
+  - **A "related hunts" strip** for neighbouring techniques in the same tactic.
+- **Why:** Visual context helps analysts explain a hunt to others and spot coverage gaps.
+- **Acceptance criteria:** Cards use bundled catalog text with version shown; the mini-matrix has a table
+  equivalent for accessibility; the Navigator export matches the highlighted cells.
+
+#### RM-71. Sample logs and expected hits for rehearsal
+
+- **Phase:** Later (3–6 months) · **Theme:** HG/TRN · **Effort:** L · **Impact:** High
+- **Depends on:** RM-41, RM-36
+- **Links:** R21 (#148)
+- **What:** Attach synthetic or permissively licensed **sample log sets** to hunts. Each set has benign and
+  malicious examples and an **expected-hits manifest** per step: which rows the query should return, and why. In
+  **lab mode** (RM-36), an analyst can:
+  - Step through the hunt against the sample data in the browser, using the detection test evaluator from
+    RM-41 for Sigma-expressible steps.
+  - Compare their own answers with the expected hits.
+  - Export the sample data (JSON, CSV, NDJSON) to replay it in their own SIEM or lab.
+- **Why:** Rehearsal builds confidence and makes training realistic, without touching production data.
+- **Acceptance criteria:** Sample data uses reserved address space and `.example` domains; licences are recorded
+  per set; expected hits are verified by the evaluator in CI; lab rehearsal never mixes with production hunt
+  runs.
+
+#### RM-72. Hunt notebook, evidence capture and template-generated write-up
+
+- **Phase:** Later (3–6 months) · **Theme:** HG/RPT · **Effort:** L · **Impact:** High
+- **Depends on:** RM-64, RM-29, R38 (#180)
+- **Links:** ADR 0036 (finished products)
+- **What:**
+  - **Notebook.** A per-run notebook with timestamped entries: notes, query text and profile used, result
+    counts, attached files (screenshots, CSV exports) stored with a SHA-256, and links to indicators,
+    reports, actors and CVEs.
+  - **Evidence capture.** Every entry records who, when and what, and is audited.
+  - **Write-up.** One click generates a finished intelligence product (ADR 0036) from a **hunt report
+    template**: hypothesis, scope, telemetry used, steps run, findings by decision outcome, evidence list, gaps,
+    recommendations, and proposed detections and sightings. The analyst edits it before publishing.
+  - **Deterministic assembly.** The write-up is assembled from stored fields and templates only; nothing is
+    written by a model.
+- **Why:** The write-up is where hunts create lasting value, and it is usually the most tedious part.
+- **Acceptance criteria:** Attachments are size-limited and type-checked; the write-up carries the most
+  restrictive TLP of its entries; generated text is reproducible from stored data (snapshot tests); every write
+  is audited.
+
+#### RM-73. From hunt to detection and sightings
+
+- **Phase:** Later (3–6 months) · **Theme:** HG/DET/IOC · **Effort:** M · **Impact:** High
+- **Depends on:** RM-16, RM-52, RM-41
+- **Links:** R33 (#150)
+- **What:** At the end of a hunt, offer three feedback actions:
+  1. **Promote to detection.** Turn a successful hunt step's Sigma query, with its tests and ATT&CK metadata,
+     into a detection candidate. It goes through review (RM-77) and the detection-as-code export (RM-52).
+  2. **Record sightings.** Record indicators found, with disposition (`true_positive`, `benign_true_positive`,
+     `false_positive`) (RM-16), linked to the hunt run.
+  3. **Close the loop on requirements.** Update the linked PIR or RFI with the outcome (RM-24).
+- **Why:** Hunts that become detections and feed intelligence back are how a program compounds.
+- **Acceptance criteria:** Promoted detections keep their provenance (hunt run, guide version, template); no
+  detection is published without review and passing tests; sightings carry the hunt run reference.
+
+#### RM-74. Links to actors, campaigns, CVEs and threat guides, plus a freshness signal
+
+- **Phase:** Next (1–3 months) · **Theme:** HG/ADV · **Effort:** M · **Impact:** Medium
+- **Depends on:** R15 (#143), R40 (#182)
+- **Links:** ADR 0025, ADR 0038, ADR 0049
+- **What:**
+  - **Link panel.** Every guide shows a "Connected intelligence" panel: linked actors and campaigns (explicit
+    analyst links only), CVEs with KEV, EPSS and exploit signals, threat guides, hunt packages and products.
+  - **Freshness signal.** A badge shows how current the intel behind the guide is:
+    - The date of the newest cited report.
+    - The pinned catalog version and date.
+    - The template review date.
+    - A status: `current`, `aging` or `stale`, using configurable thresholds.
+    Guides also show "what changed since" (R40).
+- **Why:** Analysts trust guides that say where their evidence comes from and how old it is.
+- **Acceptance criteria:** Freshness is computed only from stored dates; thresholds are configurable; stale
+  guides show a banner and a link to refresh sources; links respect TLP per reader.
+
+#### RM-75. Shareable hunt-guide format and community packs
+
+- **Phase:** Later (3–6 months) · **Theme:** HG/SHR · **Effort:** L · **Impact:** High
+- **Depends on:** R17 (#145), R41 (#152), RM-68
+- **Links:** ADR 0034, `docs/TAXII.md`
+- **What:**
+  - **Portable format.** Publish `insight-hunt-guide` as a documented YAML and JSON format built on R17's
+    schema. It holds the stages, decision trees, Sigma sources, field profiles, sample-log references, difficulty,
+    time, ATT&CK links, evidence citations, TLP and licence.
+  - **Import and export** in the UI, CLI and API, with validation on import; imported guides land in review.
+  - **STIX 2.1 and TAXII distribution** through R41, as a hunt-guide object or extension in a TAXII collection.
+  - **Community packs.** Signed bundles of guides (for example "Identity hunts pack") with a manifest, publisher,
+    licence and provenance. Packs install pinned by digest, like RM-63.
+- **Why:** A shareable format lets the community and partners contribute, which multiplies content beyond what
+  one team can write.
+- **Acceptance criteria:** Round-trip export and import preserves content byte-for-byte for canonical YAML; the
+  schema is versioned; signature verification rejects tampered packs; TLP and reuse rules apply on export.
+
+#### RM-76. Hunt-guide UX polish: layout, flow view, shortcuts, dark mode, print
+
+- **Phase:** Next (1–3 months) · **Theme:** HG · **Effort:** M · **Impact:** High
+- **Depends on:** RM-64
+- **Links:** ADR 0016 (themes), ADR 0017 (readability), ADR 0050
+- **What:**
+  - **Layout.** A clean three-pane layout on wide screens (steps, content, context and queries), collapsing to
+    one column on phones.
+  - **Flow view.** A mermaid-rendered hunt-flow diagram, with an accessible list equivalent.
+  - **Keyboard shortcuts.** For example `c` to copy the query, `n`/`p` for next and previous step, `e` to add
+    evidence, `?` for the shortcut list. Shortcuts are disabled while typing.
+  - **Dark mode.** Check the dark theme on every hunt screen.
+  - **Print and PDF.** A print stylesheet and a polished PDF with a cover block (title, difficulty, time,
+    freshness, TLP), a table of contents and syntax-highlighted, monospaced queries.
+  - **Accessibility.** All of it meets the ADR 0017 readability standard.
+- **Why:** Polish is what makes users say "wow". Keyboard speed is what makes power users stay.
+- **Acceptance criteria:** Axe passes on all hunt screens in light and dark themes; shortcuts are documented
+  and don't conflict with browser or screen-reader keys; PDF snapshots are tested; mobile layout is tested.
+
+#### RM-77. Hunt-guide quality gates: linting, backend validation, review and approval
+
+- **Phase:** Next (1–3 months) · **Theme:** HG/QA · **Effort:** M · **Impact:** High
+- **Depends on:** RM-68, R20 (#147), R21 (#148), R03 (#158)
+- **Links:** ADR 0006
+- **What:**
+  - **Lint.** A linter for guide templates and queries checks required sections, citation presence, ATT&CK ID
+    validity, Sigma syntax, bounded query size (ADR 0049 limits), defang hygiene (R14) and no report text in
+    query code.
+  - **Backend validation.** Each conversion is checked by its backend's tooling where available (for example
+    `sigma check` and backend conversion, offline), in an isolated subprocess.
+  - **Review workflow.** A lifecycle of `draft` → `in review` → `approved` → `published` → `retired`, with
+    reviewer sign-off, version history and a changelog. Only approved guides are published to TAXII or the
+    public view. Tiers from R21 (silver and gold) are shown as quality badges, and the Guide Quality Score gate
+    (R03) runs in CI.
+- **Why:** "Dazzling" only lasts if every guide is right. Gates keep quality high as content grows, including
+  community packs.
+- **Acceptance criteria:** CI fails on lint errors in shipped templates; the lifecycle is enforced by
+  permissions (roles, ADR 0046); the review history is audited; golden fixtures (R04) pass.
+
+#### RM-78. The "wow" demo path
+
+- **Phase:** Later (3–6 months) · **Theme:** HG · **Effort:** M · **Impact:** High
+- **Depends on:** RM-64, RM-68, R36 (#178), RM-71, RM-72, RM-76, RM-36
+- **Links:** `demo.py`
+- **What:** A scripted, 10-minute demo in lab mode with synthetic data, runnable offline:
+  1. Open Threat Hunt and pick "Kerberoasting".
+  2. See the cited hypothesis, freshness badge, difficulty and time.
+  3. Check telemetry readiness: "Sysmon and Windows Security present; 90-day retention".
+  4. Copy the Sigma-derived query in the analyst's SIEM format with their field profile.
+  5. Rehearse against sample logs and see expected hits.
+  6. Walk the decision tree to a `suspicious` outcome.
+  7. Capture evidence in the notebook and generate the write-up.
+  8. Promote the step to a detection and export it as detection-as-code.
+  The demo comes with a presenter script, screenshots and a short recorded walkthrough.
+- **Why:** Investors, design partners and trainees should see the full value in one sitting.
+- **Acceptance criteria:** The demo runs from a fresh lab instance in one command; it uses only synthetic data;
+  the presenter script is in `docs/`; the demo is re-tested at each milestone gate.
+
+### 5.2 Platform, security by default and single-node reliability (PLT)
+
+#### RM-01. Green nightly, patched image, close #91
+
+- **Phase:** Now (0–30 days) · **Theme:** PLT/QA · **Effort:** S · **Impact:** High
+- **Depends on:** none
+- **Links:** #91, ADR 0005, ADR 0006, `docs/CI_CD.md`
+- **What:** Rebuild the image on a patched `python:3.15-slim` digest, since the open Dependabot branch
+  `dependabot/docker/python-3.15-slim` exists. Ship it as a 1.1.x patch so the released-image re-scan passes.
+  Then get one complete run of the sharded weekly mutation workflow and close #91.
+- **Why:** The nightly failed on 5, 6, 7 and 8 Dec 2026 *(measured)*. On 8 Dec the released v1.1.0 image
+  failed Trivy with 6 HIGH OpenSSL findings that already have Debian fixes. A red nightly undermines the
+  "proven, not claimed" story, and a stale open issue is the first thing a diligence reviewer notices.
+- **Current state:** `.github/workflows/nightly.yml` re-scans the latest released image. `docs/VALIDATION.md`
+  (1.1.0) records the mutation job hitting its 120-minute limit and the rework into eight shards.
+- **Acceptance criteria:**
+  - Seven consecutive green nightlies, including one full weekly mutation run at a score of at least 86%.
+  - The released image re-scan reports zero CRITICAL or HIGH findings with an available fix.
+  - #91 is closed with links to the passing runs, and `docs/VALIDATION.md` is updated.
+  - A runbook note says how to cut a patch release for an image-only CVE in under a day (estimate).
+
+#### RM-02. Release 1.2.0 and remove documentation drift
+
+- **Phase:** Now (0–30 days) · **Theme:** PLT · **Effort:** S · **Impact:** Medium
+- **Depends on:** RM-01
+- **Links:** `CHANGELOG.md` (Unreleased), ADR 0047, 0049–0052, `docs/RELEASING.md`
+- **What:** Tag the unreleased digests, the Investigate workspace and actor playbooks as 1.2.0 through the
+  normal release gate. Fix README lines that contradict shipped features. For example, *Scope and known
+  limits* still says "No full-text relevance ranking engine or drawn graph visualization yet", but TIP 3.2 /
+  ADR 0027 shipped. Prune or archive the roughly 80 remote branches that are 0 commits ahead of `main`.
+- **Why:** Users and evaluators read the README and the releases page, not `main`. Drift makes strong work look
+  unfinished.
+- **Acceptance criteria:** A v1.2.0 release with signed image, fixture and validation notes; a docs-consistency
+  test that fails on known stale phrases; fewer than 15 remote branches, each with a purpose.
+
+#### RM-03. Content-Security-Policy and the remaining browser headers
+
+- **Phase:** Now (0–30 days) · **Theme:** PLT · **Effort:** M · **Impact:** High
+- **Depends on:** none
+- **Links:** `docs/VALIDATION.md` (1.1.0 ZAP findings), `docs/SECURITY.md`, `web/boundary.py`
+- **What:** Send a strict CSP, using nonces or hashes because NiceGUI injects inline scripts and styles. Start
+  with `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'` and
+  `form-action 'self'`, plus a `report-to` endpoint that writes audit events. Add `Permissions-Policy`,
+  `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy`. Roll out in `Content-Security-Policy-Report-Only`
+  for one release, then enforce.
+- **Why:** ZAP's signed-in active scan flagged the missing CSP as its only medium alert, with Permissions-Policy
+  and cross-origin isolation as low alerts. Insight renders untrusted report text all day, so CSP is the last
+  line of defence against an XSS slip.
+- **Current state:** `web/boundary.py` sets `nosniff`, `X-Frame-Options`, `Referrer-Policy: same-origin`,
+  `no-store` and HSTS when secure cookies are on. No CSP is present anywhere in `src/` *(measured)*.
+- **Acceptance criteria:** ZAP reports no CSP, Permissions-Policy or COOP alerts; Playwright with axe passes on
+  every screen with CSP enforced; a test asserts the header on HTML, API and static responses; violations show
+  in the audit log.
+
+#### RM-04. Secure by default for any non-loopback deployment
+
+- **Phase:** Now (0–30 days) · **Theme:** PLT · **Effort:** M · **Impact:** High
+- **Depends on:** none
+- **Links:** TIP 0.3, ADR 0015, `config.py`, `web/app.py`, `docs/RUNBOOK.md`
+- **What:**
+  1. When the bind address is not loopback, behave as if `INSIGHT_REQUIRE_HARDENED=on` unless the operator
+     explicitly sets `off`, which is logged at every start and shown in Settings.
+  2. Make `INSIGHT_MFA=on` the default for the built-in operator password. People who sign in through OIDC keep
+     the provider's second factor.
+  3. Limit `INSIGHT_DEV_NO_AUTH=on` to loopback binds, and make the release image refuse it outright (a build
+     argument compiled out of release images). The read-only public view (ADR 0046) is the supported way to
+     share TLP:CLEAR without signing in.
+  4. Add a start-up self-check page listing every gap from `Settings.hardening_gaps()` (`config.py:184-195`) with a
+     fix-it link.
+- **Why:** Most real breaches of self-hosted tools come from convenience switches left on. The safe path should
+  need no knowledge.
+- **Acceptance criteria:** Upgrade notes and a migration path for existing operators; tests for every bind and
+  flag combination; the release image refuses open access in a container test; the milestone gate runs with
+  defaults only.
+
+#### RM-08. Named, scoped, multiple API keys
+
+- **Phase:** Now (0–30 days) · **Theme:** PLT/INT · **Effort:** M · **Impact:** High
+- **Depends on:** none
+- **Links:** ADR 0012, ADR 0014, `models.py` (`ApiKey`: "At most one key is active"), `apikeys.py`, `docs/ARCHITECTURE.md` (deferred "several named keys per user")
+- **What:** Allow many active keys, each with a name, owner (person or service), scopes (for example
+  `read-intel`, `read-blocklist`, `taxii`, `mcp`, `write-sightings`, `read-feedback`, `admin`), a TLP ceiling, an
+  expiry, optional source-IP restrictions and last-used telemetry. Rotate keys without downtime, with an overlap
+  window. Show per-key audit and usage in Settings, and add `insight api-key` subcommands.
+- **Why:** Every integration (SIEM, SOAR, EDR, outside agents such as Shift, MCP clients) needs its own revocable credential.
+  With one key, revoking a leaked SIEM token breaks everything else.
+- **Acceptance criteria:** A migration from the single key that keeps it working; the permission matrix extended
+  and tested per scope; key creation, rotation and revocation audited; the TAXII, MCP and REST tests pass per
+  scope.
+
+#### RM-12. Versioned, documented API (`/api/v1`)
+
+- **Phase:** Next (1–3 months) · **Theme:** PLT/INT · **Effort:** L · **Impact:** High
+- **Depends on:** RM-08
+- **Links:** `docs/ARCHITECTURE.md` ("API work designed but deferred"), `docs/API.md`, `web/routes/`
+- **What:** Deliver the already-designed API work: `/api/v1` with deprecation and sunset headers, a published
+  OpenAPI 3.1 contract with typed response models, RFC 9457 problem details, cursor pagination everywhere,
+  `202 Accepted` jobs for syncs and large exports, and `Idempotency-Key` on writes. Keep `/api` as an alias for
+  one major version. Generate thin Python and TypeScript clients from the contract.
+- **Why:** Integrations, the connector SDK, SOAR playbooks and agents all need a contract that will not break
+  silently. Today, breaking changes are only listed in CHANGELOG upgrade notes.
+- **Acceptance criteria:** A contract test fails on any undeclared change; the OpenAPI spec is published with each
+  release; the pagination ends the 200-row inbox ceiling for API callers; a documented deprecation policy
+  (at least two minor releases).
+
+#### RM-30. PostgreSQL-first production profile and single-node capacity proof
+
+- **Phase:** Next (1–3 months) · **Theme:** PLT · **Effort:** M · **Impact:** High
+- **Depends on:** RM-12
+- **Links:** ADR 0030, `benchmarks/performance-budget-postgres.json`, README *Scope and known limits*
+- **What:** Make PostgreSQL the documented production default, with SQLite for labs and single-analyst use.
+  Publish a reference dataset generator (for example 1M indicators, 100k reports and 10M sightings, as target
+  sizes) and published budgets for search, enrichment (RM-18), TAXII paging and exports, all measured on one
+  worker. Remove the 200-row UI inbox ceiling through paging. Make the in-process job runner keep analyst
+  requests responsive during large syncs: run jobs in bounded chunks, give the job runner a per-tick time budget
+  and show job progress.
+- **Why:** "How big can it get?" is a standard evaluation question, and the honest answer today is "pilot-scale".
+  Insight stays single-worker by decision, so capacity has to come from one node: PostgreSQL, indexing and
+  cooperative job scheduling.
+- **Acceptance criteria:** Capacity tests on a single worker in the milestone gate, with published p50 and p95
+  numbers; index review; documented hardware sizing for one node; analyst-request latency during a large sync
+  stays within the performance budget.
+
+#### RM-31. Observability
+
+- **Phase:** Next (1–3 months) · **Theme:** PLT · **Effort:** M · **Impact:** Medium
+- **Depends on:** none
+- **Links:** TIP 0.5 (`/health`), `jobs.py`
+- **What:** Add an authenticated Prometheus `/metrics` endpoint (requests, latency, job queue depth, source sync
+  results, enrichment quota use, export counts), structured JSON logs with request IDs, optional OpenTelemetry
+  traces, a `/ready` readiness probe, and a sample Grafana dashboard.
+- **Why:** Operators need to know when a feed silently stops or a job backs up, especially once integrations
+  depend on Insight. On a single worker, job queue depth and job duration are the key health signals.
+- **Acceptance criteria:** No secrets or indicator values in metrics labels (tested); the dashboard JSON lives in
+  `docs/examples/`; metrics stay off unless configured.
+
+#### RM-32. Tamper-evident audit and audit export
+
+- **Phase:** Next (1–3 months) · **Theme:** PLT · **Effort:** M · **Impact:** High
+- **Depends on:** none
+- **Links:** README ("Audit events are application records, not tamper-proof logs"), `services/audit.py`
+- **What:** Hash-chain audit events, so each event stores the hash of the previous one. Add periodic signed
+  checkpoints, a `insight audit verify` command and streaming export to a SIEM (syslog over TLS, HTTPS JSON) or
+  to append-only object storage with an object lock.
+- **Why:** Regulated buyers, CMMC and FedRAMP assessments, and any serious IR process need audit integrity that
+  local database administrators cannot quietly rewrite.
+- **Acceptance criteria:** Verification detects an edited, deleted or reordered event in tests; the export is
+  resumable; the performance cost is measured and documented.
+
+#### RM-48. Backup and disaster recovery, version 2
+
+- **Phase:** Later (3–6 months) · **Theme:** PLT · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-30
+- **Links:** README *Backup and restore*, `insight backup`, milestone-gate restore drill
+- **What:** Encrypted backups with key separation, a PostgreSQL point-in-time recovery recipe, documented RPO
+  and RTO targets per deployment tier, and verified restore of attachments (PDF and e-mail evidence) and
+  configuration. Add single-node restart safety: confirm that jobs left running by a stopped process are
+  re-queued on start (`jobs.py`, `_recover`) and that each job type either resumes or restarts cleanly. Add a
+  restore-drill report to `docs/METRICS.md`.
+- **Why:** A TIP becomes system-of-record quickly, and losing it loses years of analyst judgement. With one
+  worker, fast and proven restore is the availability strategy.
+- **Acceptance criteria:** The automated drill restores to a fresh instance and verifies the audit chain (RM-32);
+  documented recovery for each backend.
+
+#### RM-57. SAML 2.0 and SCIM provisioning
+
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** PLT · **Effort:** L · **Impact:** Medium
+- **Depends on:** RM-26 (deferred)
+- **Links:** ADR 0046 (OIDC only), `oidc.py`
+- **What:** SAML 2.0 sign-in for identity providers without OIDC, and SCIM 2.0 for automated joiner, mover and
+  leaver handling, with group mapping to roles and recipient groups. Test against Entra ID, Okta and Keycloak in
+  the gate, closing the untested providers noted in `docs/VALIDATION.md`.
+- **Why:** Enterprise procurement checklists require SCIM, and some organisations still require SAML.
+- **Acceptance criteria:** Same security bar as ADR 0046 (signature, audience and replay checks); deprovisioning
+  ends sessions within one sync.
+
+#### RM-58. Multi-tenancy for MSSPs and federations
+
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** PLT/COM · **Effort:** XL · **Impact:** High
+- **Depends on:** RM-26, RM-30
+- **Links:** ADR 0003 (single query layer)
+- **What:** Tenant isolation on PostgreSQL using row-level security, with a tenant ID on every table and the
+  services layer setting the tenant context. Add per-tenant sources, keys, TLP policy, branding and retention, a
+  provider console with cross-tenant intel sharing through explicit publish rules, and per-tenant backups and
+  exports.
+- **Why:** MSSPs and MDR providers are the natural scaling channel for a TIP. Isolation must be designed in, not
+  bolted on.
+- **Acceptance criteria:** An automated cross-tenant leak test suite (every route, export, TAXII, MCP and job);
+  an external pen test (RM-33) re-run on multi-tenant; a migration from single-tenant.
+
+### 5.3 Decisions and maintainership (GOV)
+
+#### RM-05. Record the standing constraints and the integration posture
+
+- **Phase:** Now (0–30 days) · **Theme:** GOV · **Effort:** S · **Impact:** High
+- **Depends on:** none
+- **Links:** `ROADMAP.md` ("Taken off the roadmap (26 November 2026)"), `docs/LLM_EXTENSION.md`, ADR 0049, ADR 0039, #16 (closed)
+- **What:**
+  1. **Reaffirm the two standing constraints of 26 Nov 2026,** which the maintainer reaffirmed on 8 December 2026. Record them
+     in `ROADMAP.md` and in this roadmap's guiding principles (principles 6 and 7):
+     - **No AI in Insight.** TIP 3.6 (opt-in LLM proposals) stays off the roadmap. "Insight writes nothing with
+       a model" (`docs/LLM_EXTENSION.md`). Hunt guides carry no runtime model content (ADR 0049).
+     - **Single worker.** TIP 3.5 (multi-worker deployments) stays off the roadmap, and #16 stays closed.
+       Rate limits stay in memory, and the job runner stays in-process.
+  2. **External agents are read-only consumers.** Record in the MCP guide (`docs/MCP.md`) and ADR 0039 that
+     outside agents, such as Shift, may query Insight through the read-only MCP endpoint, and that Insight never
+     calls or embeds a model.
+  3. **Integration posture ADR** (the next free ADR number, 0053 or later). **Approved decision (8 December 2026);
+     the ADR file is still to be written.** It is a new decision, not a reversal of the constraints above.
+     Insight may push labelled, expiring indicators and detection content to operator-named destinations,
+     including EDR and SIEM. It never runs searches against telemetry, and it never pushes without an explicit
+     per-destination switch.
+- **Why:** Clear standing constraints keep the decision history trustworthy. They also shape the design:
+  deterministic, evidence-first content, and reliability work on one node.
+- **Acceptance criteria:** The standing-constraints note is on `ROADMAP.md` and cites the 26 Nov decisions and
+  the maintainer's 8 December 2026 reaffirmation. The MCP guide states the read-only boundary for outside agents. The integration
+  posture ADR is written and accepted (the decision is already approved). No roadmap item adds model features or multiple workers.
+
+#### RM-11. Second-maintainer readiness
+
+- **Phase:** Now (0–30 days) · **Theme:** GOV · **Effort:** S · **Impact:** Medium
+- **Depends on:** none
+- **Links:** `CONTRIBUTING.md`, `AGENTS.md`, `docs/REVIEW_GUIDE.md`
+- **What:** Add a `CODEOWNERS` file, a "first week as a maintainer" guide (architecture tour, how to cut a
+  release, how to triage the nightly) and a labelled `good-first-issue` set from this roadmap. Write down the
+  agent-assisted development workflow and its human review gates. Record the bus-factor plan (who holds release
+  approval, signing identity and repository admin).
+- **Why:** The commit history shows one human author working with coding agents. That is efficient, but
+  evaluators will ask whether anyone else could carry the project.
+- **Acceptance criteria:** A new contributor can set up, run the test tiers and open a passing PR using only the
+  docs (to be tested with one outside volunteer); release approval has a documented backup.
+
+### 5.4 Quality and published trust (QA)
+
+#### RM-07. Extraction corpus, phase 1, and two known defects
+
+- **Phase:** Now (0–30 days) · **Theme:** QA/IOC · **Effort:** M · **Impact:** High
+- **Depends on:** none
+- **Links:** TIP 1.7 (#9), ADR 0007, `docs/EXTRACTION.md`, `scripts/benchmark_extraction.py`, `tests/corpus/`
+- **What:**
+  - Fix MD5 false positives taken from inside longer hex strings, and the missed SHA-256 in
+    `notional-salt-meridian` (MD5 precision 66.7%, SHA-256 recall 80%, *measured*).
+  - Grow the labelled corpus from 39 entries to at least 250 (target, estimate). Use permitted public
+    advisories (CISA, NCSC, CERT-EU and vendor research with reuse rights), each with its source, licence and
+    labelling notes. Cover every indicator kind, defanging styles, tables, PDFs, non-English text and adversarial
+    cases such as hashes split across lines and IPs inside version strings.
+  - Report per-kind results with confidence intervals, not just overall numbers.
+- **Why:** "98% precision" on 39 snippets will not survive diligence. A large, published, permissively licensed
+  corpus is a moat, and it measures every extraction change against a stable, published baseline.
+- **Acceptance criteria:** Both defects fixed with regression entries; at least 250 entries with
+  `source`/`licence` fields; per-kind precision and recall with 95% intervals in CI output; the CI regression
+  gate unchanged.
+
+#### RM-09. Public metrics and trust page
+
+- **Phase:** Now (0–30 days) · **Theme:** QA · **Effort:** S · **Impact:** Medium
+- **Depends on:** RM-01, RM-07
+- **Links:** `docs/VALIDATION.md`, `docs/CI_CD.md`
+- **What:** Add a generated `docs/METRICS.md`, refreshed by CI, covering test counts, branch coverage, the
+  mutation score, per-kind extraction metrics with sample size, the hunt Guide Quality Score (R02), ZAP results,
+  image CVE status, SBOM and provenance links, and the date of the last independent review (RM-33).
+- **Why:** It turns engineering quality into evidence that users and investors can check without reading CI
+  logs.
+- **Acceptance criteria:** Generated from CI artifacts, never typed by hand; linked from the README; stale data
+  (older than 8 days) is flagged.
+
+#### RM-33. Independent penetration test and code review
+
+- **Phase:** Next (1–3 months) · **Theme:** QA · **Effort:** M (internal effort; vendor calendar time extra) · **Impact:** High
+- **Depends on:** RM-03, RM-04, RM-08
+- **Links:** `SECURITY.md`, `docs/REVIEW_GUIDE.md`
+- **What:** Commission an external web application pen test and a focused code review (authentication, OIDC,
+  TLP enforcement, egress, parsers). Publish a summary letter and fix all high and medium findings before
+  publishing. Optionally, run a time-boxed public bug bounty or a responsible-disclosure hall of fame.
+- **Why:** Almost all security review so far was done by the same agent-assisted process that wrote the code, as
+  `docs/VALIDATION.md` itself notes for earlier releases. Independent evidence changes the conversation.
+- **Acceptance criteria:** A report on file; findings tracked as issues; a public summary in `docs/METRICS.md`
+  (RM-09).
+
+#### RM-51. Extraction corpus, phase 2, and a published benchmark
+
+- **Phase:** Later (3–6 months) · **Theme:** QA · **Effort:** L · **Impact:** Medium
+- **Depends on:** RM-07, RM-17
+- **Links:** `docs/EXTRACTION.md`
+- **What:** Grow to at least 1,000 labelled entries (target) across all indicator kinds and languages. Measure
+  inter-annotator agreement on a sample, publish the corpus under a permissive licence where source terms allow,
+  and publish a comparison against other open extractors (for example iocextract or ioc-finder) using the same
+  method.
+- **Why:** A public, reproducible benchmark turns "precision-first" into a credible, citable claim, and gives the
+  community a reason to contribute.
+- **Acceptance criteria:** Corpus licence and provenance per entry; the comparison script in `scripts/`; results
+  in `docs/METRICS.md` with sample sizes.
+
+### 5.5 SOC triage and enrichment (TRI)
+
+#### RM-18. Triage enrichment API and bulk lookup
+
+- **Phase:** Next (1–3 months) · **Theme:** TRI · **Effort:** M · **Impact:** High
+- **Depends on:** RM-12, RM-14
+- **Links:** `services/entities.py`, `services/confidence.py`, `services/sightings.py`, `services/cves.py`, `mcp.py` (`get_indicator`)
+- **What:** Add `POST /api/v1/enrich`, which takes up to 1,000 mixed observables (IPs, domains, URLs, hashes,
+  CVEs, e-mail addresses) and returns, per value:
+  - The verdict, the confidence with its explanation, and the lifecycle state.
+  - Allowlist hits, sightings, and linked reports, actors, campaigns and ATT&CK techniques.
+  - KEV and EPSS data for CVEs, and the TLP of everything returned.
+  It reads only from Insight's own data, and cached enrichment is marked as such. Add a matching **Quick lookup**
+  bulk-paste screen with CSV export, and a webhook-friendly compact format for SOAR.
+- **Why:** The most common SOC question is "have we seen this, and do we care?" Today it takes several calls or
+  screens. One fast call makes Insight the first stop for every alert and SOAR playbook.
+- **Acceptance criteria:** p95 under 500 ms for 100 observables on the PostgreSQL reference dataset (target,
+  RM-30); TLP ceilings per key enforced and tested; no outbound lookups unless explicitly requested and approved;
+  defanged input accepted.
+
+### 5.6 Indicator lifecycle (IOC)
+
+#### RM-10. Operator allowlists for known-good values
+
+- **Phase:** Now (0–30 days) · **Theme:** IOC · **Effort:** M · **Impact:** High
+- **Depends on:** none
+- **Links:** `flags.py`, ADR 0033, `GET /api/iocs/blocklist`
+- **What:** Add operator-managed allowlists for domains (with subdomain matching), CIDRs, hashes, URLs and
+  e-mail domains. Support imports from the organisation's own asset lists and optional curated lists (for
+  example the Tranco or Cisco Umbrella top lists, cloud provider IP ranges and Microsoft 365 endpoints), each with
+  its source, licence and refresh date. Allowlisted values carry a warning in the reader, are kept out of
+  blocklists, sensor rules and TAXII by default, and show why.
+- **Why:** False positives that block business traffic are the fastest way for a SOC to stop trusting a TIP.
+  Today's warnings cover a fixed set of reserved and big-vendor values only.
+- **Acceptance criteria:** CRUD in the UI, CLI and API; exports exclude allowlisted values, and a test plants one
+  in every export path; allowlist changes are audited; per-list hit counts are shown.
+
+#### RM-14. Indicator expiry and lifecycle states
+
+- **Phase:** Next (1–3 months) · **Theme:** IOC · **Effort:** M · **Impact:** High
+- **Depends on:** RM-10
+- **Links:** ADR 0033, `services/confidence.py` (`HALF_LIFE_DAYS`, per-source `half_life_days`), verdict end dates, TAXII revocation (ADR 0034)
+- **What:** Build on the existing half-life decay. Add explicit lifecycle states (`active`, `aging`, `expired`,
+  `revoked`, `false_positive`) and per-kind, per-source expiry policies, such as "IPs expire from blocklists at
+  confidence below 40 or 90 days without a sighting" (example values). Expired or revoked indicators leave
+  blocklists, sensor rules and TAXII reviewed collections, and TAXII serves them as `revoked`/`valid_until` so
+  downstream SIEMs and EDRs stop alerting. A "recertify" queue lets analysts review what is about to expire.
+- **Why:** Stale IOCs cause alert fatigue and business-impacting blocks. Decay already lowers scores, but nothing
+  ever removes an indicator from the feeds that act on it.
+- **Acceptance criteria:** The policy is configurable in the UI and CLI and audited; STIX exports carry
+  `valid_until` and `revoked`; a test proves an expired IP leaves every export path; a dashboard counts indicators
+  by state and kind.
+
+#### RM-15. False-positive workflow
+
+- **Phase:** Next (1–3 months) · **Theme:** IOC/TRI · **Effort:** M · **Impact:** High
+- **Depends on:** RM-10, RM-14, RM-16
+- **Links:** ADR 0033 (source statistics already show rejection rates), `ui/verdicts.py`
+- **What:** Add a one-click "false positive" action from the reader, the indicator explorer, the API and inbound
+  sightings, with a reason taxonomy (shared hosting, CDN, sinkhole, security vendor, research scanner, internal
+  asset, parser error). An FP can promote the value to an allowlist, lowers the reporting source's statistics and
+  is shared downstream as revoked or negative sightings where policy allows.
+- **Why:** Analysts need a single place to kill a bad indicator everywhere, and sources that keep producing FPs
+  should lose weight visibly.
+- **Acceptance criteria:** FP decisions are audited and reversible; source reliability statistics show FP rates;
+  an FP-marked value is removed from all exports within one job cycle.
+
+#### RM-16. Sightings feedback, version 2
+
+- **Phase:** Next (1–3 months) · **Theme:** IOC/TRI · **Effort:** M · **Impact:** High
+- **Depends on:** RM-08
+- **Links:** ADR 0035, `models.py` (`Sighting`), `services/sightings.py`, R33 (#150)
+- **What:** Add a disposition to sightings (`true_positive`, `benign_true_positive`, `false_positive`,
+  `blocked`, `unknown`), plus the detection or rule that fired, an asset criticality band and optional STIX 2.1
+  Sighting import. Batch ingest via `POST /api/v1/sightings:batch` for SIEMs and EDRs. Confidence uses the
+  disposition with an explanation ("seen 14 times as TP in your SOC in 7 days"). Align the shape with the hunt
+  results contract (R33).
+- **Why:** The `Sighting` model today records when, where and by whom, and explicitly not what was done.
+  Disposition is what turns sightings into a learning loop for IOC quality and detection tuning.
+- **Acceptance criteria:** Backward-compatible API; each disposition has a documented effect on confidence and
+  tests; per-source and per-feed TP and FP rates appear in source statistics.
+
+#### RM-17. More indicator kinds, precision-first
+
+- **Phase:** Next (1–3 months) · **Theme:** IOC · **Effort:** L · **Impact:** Medium
+- **Depends on:** RM-07
+- **Links:** ADR 0007, review D2, `extraction.py`, `docs/EXTRACTION.md`
+- **What:** Add, one kind at a time with corpus entries first:
+  - Network fingerprints: JA3, JA3S, JA4 and JA4+ variants, and X.509 certificate SHA-1 and SHA-256.
+  - File and host artifacts: file names and paths (only when explicitly marked), Windows registry keys, mutex
+    names, named pipes, scheduled task names.
+  - Fuzzy hashes: ssdeep, TLSH, imphash, authentihash.
+  - Infrastructure and finance: ASNs, cryptocurrency wallet addresses (BTC, ETH, XMR), user agents (only when
+    explicitly marked).
+  - Cloud and identity identifiers, covered in RM-43.
+  Each kind gets canonicalisation, warnings and STIX and MISP mappings.
+- **Why:** Modern reports and hunts lean on TLS fingerprints, host artifacts and fuzzy hashes. Precision-first
+  extraction of these is hard, which is exactly why doing it well is valuable.
+- **Acceptance criteria:** Each kind has at least 20 labelled positive and negative corpus entries (target),
+  precision of at least 97% on them before enabling, STIX pattern and MISP attribute round-trip tests, and appears
+  in exports only after review.
+
+### 5.7 Detection engineering (DET)
+
+#### RM-21. ATT&CK coverage map: threat versus defence
+
+- **Phase:** Next (1–3 months) · **Theme:** DET/HUNT · **Effort:** M · **Impact:** High
+- **Depends on:** R20 (#147), R30 (#173), R37 (#179)
+- **Links:** `attack.py`, ADR 0019, ADR 0042, `services/threat_profiles.py`
+- **What:** Combine three layers into one heatmap, plus a Navigator export:
+  - Techniques that matter: from PIRs, industry profiles and tracked actors.
+  - Techniques with detection content: Sigma and other rules mapped to techniques.
+  - Techniques with telemetry: the R30 inventory.
+  The output is a ranked gap list ("used by 6 tracked actors, no detection, telemetry present: build a
+  detection") that links to hunt guides and RFIs. Covers Enterprise, Mobile and ICS domains.
+- **Why:** This is the threat-informed defence view leadership and detection engineers both ask for. It is
+  common in commercial TIPs and rare in open-source ones.
+- **Acceptance criteria:** Reproducible scores with an explanation per cell; multi-layer Navigator JSON export;
+  sensible empty states when there is no telemetry inventory; tests on a synthetic profile.
+
+#### RM-41. Detection test harness with sample logs
+
+- **Phase:** Later (3–6 months) · **Theme:** DET · **Effort:** L · **Impact:** High
+- **Depends on:** R20 (#147)
+- **Links:** R21 (#148, verification harness and tiers), `services/rules.py`
+- **What:** Attach true-positive and true-negative sample events to Sigma rules, stored as data and drawn from
+  synthetic or permissively licensed datasets. Run them through a local evaluator (pySigma-based or an
+  embedded rule engine) in an isolated worker, and record pass or fail per rule and backend. Results feed R21's
+  silver and gold tiers.
+- **Why:** "Detection as code" needs tests. This is what makes Insight's detection content trustworthy enough to
+  push into SIEMs (RM-19, RM-52).
+- **Acceptance criteria:** Every published Sigma rule has at least one positive and one negative test (target);
+  a CI gate on the shipped content; test data licences recorded.
+
+#### RM-52. Detection-as-code export
+
+- **Phase:** Later (3–6 months) · **Theme:** DET/INT · **Effort:** L · **Impact:** High
+- **Depends on:** R20 (#147), RM-41
+- **Links:** ADR 0034, hunt packages over TAXII
+- **What:** Export detection content as a Git repository layout with Sigma sources, converted queries per backend,
+  tests, ATT&CK metadata and a changelog. Sync to the operator's own GitHub or GitLab repository through pull
+  requests (operator token, off by default). Ship CI templates that run conversion and tests, and import detection
+  status back (deployed, tuned, retired) as feedback.
+- **Why:** Mature detection teams run detection-as-code pipelines. Insight should feed them, not replace them.
+- **Acceptance criteria:** Round-trip import of the exported repository; PRs are never merged automatically; TLP
+  and reuse filters are applied before export.
+
+### 5.8 Vulnerability intelligence (VULN)
+
+#### RM-22. Vulnerability prioritisation, version 2
+
+- **Phase:** Next (1–3 months) · **Theme:** VULN · **Effort:** L · **Impact:** High
+- **Depends on:** RM-14
+- **Links:** ADR 0023, 0024, 0028, `cve_priority.py`, `exploit_signals.py`, `services/cves.py`
+- **What:**
+  - **Technology-stack watchlist:** vendors, products and versions as CPEs or purl, imported from a CSV or an
+    SBOM in CycloneDX or SPDX.
+  - **Relevance ranking:** CVEs scored by whether they affect your stack.
+  - **CISA SSVC decision support**, with each decision explained.
+  - **EPSS trend** over time, **KEV due dates**, and exploitation evidence from reports and sightings.
+  - **Broader advisory intake:** vendor CSAF 2.0 feeds and other public advisory feeds via operator sources (TIP
+    4.5).
+  - **A weekly "patch these first" product.**
+  Exposure data such as scanner results comes in only as imported metadata. Insight does not scan.
+- **Why:** Vulnerability management teams drown in CVSS. Relevance plus exploitation plus SSVC is how mature
+  teams prioritise, and Insight already has the KEV, EPSS and exploit-signal pieces.
+- **Acceptance criteria:** A ranked list states its rules and reasons, as the existing *Prioritised CVEs* tab
+  does; SBOM import tests; SSVC outputs match CISA's published decision tree on test cases.
+
+### 5.9 Incident support (IR)
+
+#### RM-23. Incident-support workspace
+
+- **Phase:** Next (1–3 months) · **Theme:** IR · **Effort:** L · **Impact:** High
+- **Depends on:** RM-18 (parts for several people wait for RM-26, deferred)
+- **Links:** ADR 0029 (cases), ADR 0036 (products replaced cases), `services/cases.py`
+- **What:** Add an incident-scoped intelligence workspace, not a case-management or SOAR tool. An incident record
+  (an external ticket ID plus a title) collects:
+  - Observables pasted or pushed by the IR tool, bulk-enriched via RM-18.
+  - Matching reports, actors and techniques.
+  - RFIs raised during the incident, and a dated intelligence timeline.
+  It ends in a finished product such as a post-incident intelligence report (RM-29), with sightings written back.
+  Restricted labels (AMBER+STRICT and RED) follow recipient groups.
+- **Why:** IR teams need intel context fast and in one place. ADR 0036 rightly moved cases toward products, but
+  there is no longer a place to hold live incident observables.
+- **Acceptance criteria:** Respects ADR 0036 (no SOAR features: no playbooks, no response actions); links to
+  Jira or ServiceNow tickets (RM-27); an incident's TLP is the most restrictive of its contents, as for cases;
+  closing an incident can generate a product draft.
+
+#### RM-27. Ticketing and chat integrations
+
+- **Phase:** Next (1–3 months) · **Theme:** IR/INT · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-13
+- **Links:** ADR 0022, `alerts.py`
+- **What:** Add destination plugins for Jira and ServiceNow (create or update an issue from an RFI, product, hunt
+  package, KEV alert or incident, with a backlink) and for Microsoft Teams (alerts, alongside Slack, Mattermost and
+  Google Chat). Only titles, labels and links within each destination's TLP limit, as alerts do today.
+- **Why:** Work happens in tickets. Intel that cannot create or link a ticket gets lost.
+- **Acceptance criteria:** Recorded-API contract tests; per-destination TLP limits enforced; every outbound call
+  audited; no report text sent unless the destination's policy allows it.
+
+### 5.10 Adversaries and requirements (ADV)
+
+#### RM-24. Intelligence requirements program, version 2
+
+- **Phase:** Next (1–3 months) · **Theme:** ADV/RPT · **Effort:** M · **Impact:** Medium
+- **Depends on:** none for the single-user parts (parts for several people wait for RM-26, deferred)
+- **Links:** ADR 0032, `services/requirements.py`, `services/requirement_matches.py`
+- **What:** Add a stakeholder register (team, role, decisions supported), PIR owners and review dates, a
+  collection plan that maps each PIR to the sources and enrichments that answer it, coverage gaps ("PIR-3 has no
+  source producing matches in 60 days"), stakeholder satisfaction ratings on answers, and an annual PIR review
+  export.
+- **Why:** Mature CTI programs are judged on whether they answer stakeholders' requirements. Insight already
+  has PIRs and RFIs, the rare part, and this completes the cycle.
+- **Acceptance criteria:** Every PIR shows its owner, sources, last answer and satisfaction; a collection-gap
+  report; RFIs can be routed to recipient groups.
+
+#### RM-25. Adversary, campaign and malware tracking, version 2
+
+- **Phase:** Next (1–3 months) · **Theme:** ADV · **Effort:** M · **Impact:** Medium
+- **Depends on:** R16 (#144)
+- **Links:** ADR 0025, 0038, `services/actors.py`, `services/campaigns.py`, `services/software.py`, `services/actor_timeline.py`
+- **What:**
+  - **Analyst-defined activity clusters** (unattributed groupings, UNC-style) with explicit evidence links and
+    merge or split history.
+  - **Malware family records** with versions, capabilities, configuration fields (metadata only) and YARA links.
+  - **Diamond Model fields** on campaigns.
+  - **"What changed since"** per actor: new reports, techniques, infrastructure and CVEs, with dates.
+  - **Watch actors**, which feeds alerts (ADR 0022).
+  No automated attribution: every link stays an analyst decision with evidence.
+- **Why:** Actor tracking is core to CTI teams and threat briefings, and clusters are how real teams handle
+  activity before attribution.
+- **Acceptance criteria:** Clusters export as STIX `intrusion-set` with confidence and analyst notes; change feeds
+  are tested with fixtures; the no-inference rule is covered by tests, as ADR 0025 and 0038 require today.
+
+### 5.11 Finished intelligence and leadership reporting (RPT)
+
+#### RM-29. Finished-intelligence templates, dissemination and feedback
+
+- **Phase:** Next (1–3 months) · **Theme:** RPT · **Effort:** M · **Impact:** Medium
+- **Depends on:** none for the single-user parts (parts for several people wait for RM-26, deferred)
+- **Links:** ADR 0036, `services/products.py`, `product_pdf.py`, `product_markdown.py`
+- **What:** Add product templates: flash alert, spot report, INTSUM (daily or weekly), threat assessment, actor
+  profile, vulnerability advisory, post-incident intelligence report and executive brief. Each has required
+  sections, ICD 203 language checks and a reading-level check (ADR 0017). Add dissemination to recipient groups
+  with read receipts in the workspace, and a one-click consumer feedback form (useful, timely, actionable,
+  comments) that feeds PIR satisfaction (RM-24).
+- **Why:** Products that are consistent, routed to the right audience and measured are what a CTI program's
+  leadership value is judged on.
+- **Acceptance criteria:** Templates are data files with tests; feedback is stored per version; TLP is enforced
+  on every dissemination path.
+
+#### RM-53. Leadership reporting and program metrics
+
+- **Phase:** Later (3–6 months) · **Theme:** RPT · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-16, RM-21, RM-24, RM-29
+- **Links:** ADR 0020 (landscape), ADR 0047 (digests)
+- **What:** A leadership dashboard and a monthly or quarterly program report covering:
+  - PIR satisfaction and coverage, and time from collection to dissemination.
+  - Indicators that produced true-positive sightings.
+  - Detection coverage change against tracked threats.
+  - KEV exposure (RM-22) and top risks in plain language.
+  It is exportable as PDF with TLP labels.
+- **Why:** CTI programs are funded on demonstrated outcomes. Insight can measure them because it owns the cycle.
+- **Acceptance criteria:** Each metric's definition is documented and tested; the dashboard degrades gracefully
+  when data is missing; the reading-level standard is met.
+
+### 5.12 Malware and phishing hand-offs (MAL)
+
+#### RM-28. Phishing and e-mail import
+
+- **Phase:** Next (1–3 months) · **Theme:** MAL · **Effort:** L · **Impact:** High
+- **Depends on:** RM-17
+- **Links:** `pdf_import.py`, `_pdf_worker.py` (isolation pattern), e-mail indicator kind (review D2)
+- **What:** Import `.eml` and `.msg` files through an isolated parser worker. Extract the following, all
+  defanged and kept as evidence with the original file's SHA-256:
+  - Headers (Received chain, SPF, DKIM and DMARC results, reply-to mismatch, sender infrastructure).
+  - Body URLs, including those behind HTML anchors, QR codes in images and URL shorteners (no fetching).
+  - Attachment names, types and hashes, never executed or opened.
+  Produces a report in review like any other. Optional hand-off of URLs and hashes to the operator's sandbox
+  (RM-54) or URL scanners (urlscan.io and others) with per-lookup approval.
+- **Why:** Phishing triage is the highest-volume blue-team task. Turning reported phish into reviewed IOCs,
+  linked campaigns and blocklist entries is a daily workflow.
+- **Acceptance criteria:** The parser worker has no network and a time and size limit; a labelled phishing corpus
+  of at least 30 samples (synthetic or permitted, target); personal-data warnings carried as for e-mail
+  indicators.
+
+#### RM-54. Sandbox and malware-analysis report import
+
+- **Phase:** Later (3–6 months) · **Theme:** MAL · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-13
+- **Links:** `ROADMAP.md` (a malware sandbox is out of scope), ADR 0043 (per-lookup approval pattern), `abusech.py`
+- **What:** Enrichment plugins that **pull existing analysis reports by hash or URL** from the operator's own
+  sandbox accounts or instances: CAPE (self-hosted), Joe Sandbox, ANY.RUN, Hybrid Analysis, VMRay, Recorded
+  Future Triage and VirusTotal. They keep metadata, network and host IOCs, ATT&CK tags and links, as candidate
+  observables in review. Optional **submission** of a URL or file is a separate, per-item, approved action. Files
+  are never stored or executed by Insight.
+- **Why:** Analysts already use sandboxes. Bringing their output into the evidence chain saves copy and paste
+  and keeps provenance, without making Insight a sandbox.
+- **Acceptance criteria:** Each provider is off until configured; per-lookup approval; licence and reuse terms in
+  the plugin manifest; no sample bytes stored (tested).
+
+### 5.13 Attack surface, brand and typosquats (EASM)
+
+#### RM-42. External attack surface, brand and typosquat monitoring
+
+- **Phase:** Later (3–6 months) · **Theme:** EASM · **Effort:** L · **Impact:** High
+- **Depends on:** RM-13, RM-14
+- **Links:** ADR 0037 (certificate transparency, RDAP and passive DNS on request), ADR 0031, ADR 0043 (Shodan and Censys with approval)
+- **What:** Add an operator-owned **Assets and brands** register: domains, brand names, executives' names
+  (optional and sensitive), IP ranges and apps. On opt-in schedules:
+  - Generate typosquat and lookalike permutations (homoglyphs, bitsquats, TLD swaps, keyword combinations).
+  - Watch certificate transparency for matches and check new registrations via RDAP.
+  - Score lookalikes (MX records present, web content hash, parked or not).
+  - Watch owned IP ranges through the operator's Shodan or Censys keys for new exposed services.
+  Matches become reports in review and alerts, never automatic blocks or takedowns. A takedown-request product
+  template helps.
+- **Why:** Brand and lookalike-domain phishing, and newly exposed services, are top initial-access vectors that
+  every blue team must watch. Insight already has the CT, RDAP and Censys plumbing.
+- **Acceptance criteria:** Each provider is off until switched on, with egress and quota limits; a permutation
+  engine with unit tests and an IDN homoglyph corpus; personal data handling documented.
+
+### 5.14 Cloud, identity and SaaS (CLD)
+
+#### RM-43. Cloud, identity and SaaS threat intelligence
+
+- **Phase:** Later (3–6 months) · **Theme:** CLD · **Effort:** L · **Impact:** High
+- **Depends on:** RM-17, R24 (#167)
+- **Links:** ADR 0019, ADR 0042, ADR 0040
+- **What:**
+  - **Indicator kinds:** cloud provider account and tenant IDs, IAM role and app registration IDs, OAuth client
+    IDs, and AWS access key ID prefixes (marked as a secret-exposure signal, never stored in full beyond what
+    the report shows).
+  - **Source templates** for cloud and SaaS provider security bulletins (AWS, Azure, Google Cloud, Okta, GitHub
+    and others) via operator feeds.
+  - **A SaaS incident tracker** linking vendor breaches to the operator's SaaS inventory (RM-22 watchlist).
+  - **ATT&CK cloud and identity filters** (IaaS, SaaS, Office Suite and Identity Provider platforms).
+  - **Hunt families** delivered by R24.
+- **Why:** Identity and cloud control-plane attacks (token theft, OAuth consent abuse, federation tampering) now
+  dominate intrusions. A modern TIP must treat them as first-class.
+- **Acceptance criteria:** Precision-first corpus entries for each new kind; SaaS inventory import; ATT&CK
+  platform filtering in Investigate and coverage (RM-21).
+
+### 5.15 Sharing (SHR)
+
+#### RM-26. Recipient groups and per-user TLP ceilings
+
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** SHR/PLT · **Effort:** L · **Impact:** High
+- **Depends on:** none
+- **Links:** ADR 0046 ("Per-user TLP ceilings and recipient groups" deferred), ADR 0009, 0013, 0014, README *Handling sensitive intelligence*
+- **What:** Add recipient groups (teams and external partners), per-person and per-group TLP ceilings, and
+  AMBER+STRICT and RED handling bound to named recipients. Distribution lists for products and alerts use these
+  groups. OIDC group claims map to recipient groups.
+- **Why:** README today says "roles decide what people may do, not which labels they may read". TLP 2.0 is about
+  recipients, so multi-team use and real sharing both need this.
+- **Acceptance criteria:** A TLP sweep test plants restricted content and checks every read path (UI, API, TAXII,
+  MCP, exports, alerts, digests) per group; group changes are audited; the existing single-team behaviour is the
+  default.
+
+#### RM-44. Sharing, version 2: TAXII write, MISP sync and ISAC onboarding
+
+- **Phase:** Later (3–6 months) · **Theme:** SHR · **Effort:** L · **Impact:** High
+- **Depends on:** none for the single-user parts (parts for several people wait for RM-26, deferred)
+- **Links:** ADR 0026, ADR 0040, `taxii.py`, `taxii_client.py`, `misp_remote.py`, `docs/MISP.md`, `docs/TAXII.md`
+- **What:**
+  - **TAXII 2.1 write:** optional inbox collections where trusted partners or tools can `POST` STIX objects into
+    a review queue, never straight into reviewed intel.
+  - **Scheduled two-way MISP sync** with MISP sharing groups mapped to recipient groups, and distribution levels
+    mapped to TLP.
+  - **Onboarding profiles** for common sharing communities: ISACs and ISAOs, national CERTs and CISA AIS, as
+    configuration templates covering endpoints, TLP floors, reuse terms and sharing agreements. Profiles do not
+    bundle credentials or claim membership.
+  - **Live interoperability tests** against OpenCTI, MISP and a third-party TAXII server.
+- **Why:** Sharing communities are how mid-size blue teams punch above their weight. VALIDATION.md notes live
+  third-party TAXII interoperability is unverified.
+- **Acceptance criteria:** Interoperability tests in the milestone gate using containers; inbound objects always
+  land in review; per-community TLP and reuse enforcement tested.
+
+#### RM-61. Federated sharing between Insight instances
+
+- **Phase:** Future (6–12+ months) · **Theme:** SHR · **Effort:** L · **Impact:** Medium
+- **Depends on:** RM-44 (per-partner groups wait for RM-26, deferred)
+- **Links:** ADR 0026
+- **What:** Instance-to-instance trust groups using TAXII 2.1 with mutual TLS or signed objects. Add per-partner
+  TLP and reuse policy, sightings exchange (anonymised counts where agreed) and a partner directory. Peer
+  community feeds can become a network effect.
+- **Why:** MISP's community network is its moat. A lighter, evidence-first sharing mesh could be Insight's.
+- **Acceptance criteria:** Signed-object verification; partner revocation; sharing audit per partner.
+
+### 5.16 Integrations and SDK (INT)
+
+#### RM-13. Connector and plugin SDK
+
+- **Phase:** Next (1–3 months) · **Theme:** INT · **Effort:** L · **Impact:** High
+- **Depends on:** RM-12
+- **Links:** `connectors.py`, `source_registry.py`, ADR 0021, ADR 0040, `egress.py`
+- **What:** Split `connectors.py` by source. Define three plugin types, each registered through Python entry
+  points:
+  - **Source**, which pulls intelligence in.
+  - **Enrichment**, a per-indicator lookup that needs approval.
+  - **Destination**, which pushes indicators, detections or products out.
+  Each plugin ships a manifest declaring its egress hosts, credentials (by environment variable name only),
+  reuse and licence terms, TLP floor and ceiling, rate limits and data retained. All network access goes through
+  `egress.py`; plugins cannot open sockets themselves. Provide a test kit with recorded-response fixtures and a
+  contract-test harness.
+- **Why:** Breadth of connectors is where OpenCTI and commercial TIPs win. A safe SDK lets the community (and
+  coding agents) add connectors without weakening the egress and licensing guarantees.
+- **Acceptance criteria:** Every existing source and enrichment ported with no behaviour change (the existing
+  tests pass); an example third-party plugin in a separate repository; plugins start off and are listed in
+  Settings with their manifest; an architecture test blocks direct `httpx` use in plugins.
+
+#### RM-19. SIEM integrations, wave 1
+
+- **Phase:** Next (1–3 months) · **Theme:** INT · **Effort:** L · **Impact:** High
+- **Depends on:** RM-05 (integration posture ADR), RM-08, RM-13, RM-14
+- **Links:** `docs/TAXII.md`, `docs/IOC_EXPORT.md`, `docs/VALIDATION.md` ("a real SIEM remains unverified")
+- **What:** Ship destination plugins and tested recipes, standards-first:
+  - **Microsoft Sentinel:** TAXII data connector recipe, then a native push through the Sentinel threat
+    intelligence upload API, with expiry mapped to `valid_until`.
+  - **Splunk Enterprise Security:** threat intelligence management via TAXII or REST, plus a lightweight
+    technology add-on (TA) that pulls the blocklist and pushes sightings back.
+  - **Elastic Security and OpenSearch:** the Threat Intel TAXII integration recipe, plus a native index writer
+    that uses ECS `threat.indicator.*` fields.
+  - **Google SecOps (Chronicle):** IOC ingestion via its ingestion API or a TAXII recipe.
+  - **IBM QRadar:** reference sets and the Threat Intelligence app via TAXII.
+  - **Wazuh and Security Onion:** CDB lists and intel files, building on the existing Security Onion hunt
+    examples (ADR 0049).
+  Each destination carries TLP and reuse checks, expiry propagation and a sightings return path (RM-16).
+- **Why:** The README promises "feeds your hunting and response tools". Proving it against real SIEMs is the
+  biggest credibility gap for SOC buyers, and VALIDATION.md says so.
+- **Acceptance criteria:** Each destination has an integration test against a real container where licensing
+  allows (Elastic, OpenSearch, Wazuh, Splunk's trial container), with recorded-API contract tests for SaaS
+  products. A recipe page per destination; validation results recorded in `docs/VALIDATION.md`; each destination
+  is off until configured.
+
+#### RM-45. SOAR, EDR and XDR integrations, wave 2
+
+- **Phase:** Later (3–6 months) · **Theme:** INT · **Effort:** L · **Impact:** High
+- **Depends on:** RM-05 (integration posture ADR), RM-13, RM-14, RM-16, RM-18
+- **Links:** `GET /api/iocs/blocklist`
+- **What:**
+  - **EDR and XDR destinations:** CrowdStrike Falcon (IOC Management), Microsoft Defender for Endpoint (Indicators
+    API), SentinelOne (Threat Intelligence IOCs) and Palo Alto Cortex XDR. Push only reviewed, unexpired,
+    non-allowlisted indicators, with expiry and an action defaulting to detect or alert (not block) unless the
+    operator chooses otherwise per destination.
+  - **SOAR packs** for Cortex XSOAR, Splunk SOAR, Tines, Torq and Shuffle: enrichment (RM-18), sightings write-back
+    (RM-16) and RFI filing.
+  - **Return paths:** detections and sightings flow back from every destination.
+- **Why:** Intelligence that reaches the endpoint and the playbook is intelligence that gets used. Insight stays
+  the decision point; the tools act.
+- **Acceptance criteria:** Recorded-API contract tests; a dry-run mode showing exactly what would be pushed;
+  every push audited with a rollback (revoke-all from a destination); block actions need an explicit per-destination
+  setting.
+
+#### RM-63. Connector and content marketplace
+
+- **Phase:** Future (6–12+ months) · **Theme:** INT/COM · **Effort:** L · **Impact:** Medium
+- **Depends on:** RM-13, RM-52
+- **Links:** —
+- **What:** A signed index of community and commercial plugins and content packs (hunt families, Sigma packs,
+  scenario packs, product templates) with manifest review, provenance, licence display and verified publishers.
+  Installs are pinned by digest.
+- **Why:** An ecosystem multiplies a small team's reach, which is how OpenCTI and Splunk grew.
+- **Acceptance criteria:** Signature and manifest verification on install; a security review checklist for
+  listed plugins.
+
+### 5.17 Graph and analytics (GRA)
+
+#### RM-46. Graph and analytics, version 2
+
+- **Phase:** Later (3–6 months) · **Theme:** GRA · **Effort:** L · **Impact:** Medium
+- **Depends on:** RM-30
+- **Links:** ADR 0027 (link map, `GET /api/graph`), `services/pivot_graph.py`
+- **What:**
+  - **An interactive graph canvas** with an accessible list-view equivalent, keeping ADR 0017.
+  - **Time-slider analysis** and saved investigations.
+  - **Infrastructure clustering from explicit pivots** (shared certificates, name servers, registrars, ASNs)
+    shown as candidate clusters for analyst confirmation, never as automatic attribution.
+  - **Program analytics:** feed value over time, time from collection to review, indicator survival and FP rates
+    by source.
+- **Why:** Analysts think in graphs, and leaders want numbers on which feeds earn their cost.
+- **Acceptance criteria:** Keyboard and screen-reader parity with the existing link map; cluster suggestions are
+  labelled and need confirmation; analytics are exportable as CSV.
+
+### 5.18 Read-only agent interface (MCP) (RO)
+
+#### RM-34. Read-only MCP for outside agents, version 2
+
+- **Phase:** Next (1–3 months) · **Theme:** RO · **Effort:** M · **Impact:** High
+- **Depends on:** RM-08
+- **Links:** ADR 0039, `mcp.py` (eight tools), `docs/MCP.md`
+- **What:** Widen the read-only MCP surface that outside agents (such as Shift) and scripts query. Add read
+  tools for bulk enrichment (RM-18), prioritised CVEs, sightings, products, actor timelines and "what changed",
+  ATT&CK coverage (RM-21), hunt guides as structured `insight-hunt-guide-2` (R17) and Sigma conversions (R20, #147).
+  Add MCP resources for products and guides, per-tool scopes on named read-only keys (RM-08), per-tool rate
+  limits and a consumer-activity view in Settings. MCP gains no write tools.
+- **Boundary:** The MCP endpoint is a read-only data interface. Insight itself calls, embeds and runs no model;
+  any model use happens in the outside agent. Because MCP returns ingested report text to outside agents, the
+  guide should say that agents must treat that text as untrusted data. TLP ceilings, publisher reuse rules and
+  audited reads apply as they do today (ADR 0039).
+- **Why:** Outside agents need structured, permissioned access to vetted intelligence. A read-only MCP endpoint
+  is already in scope and adds no model to Insight.
+- **Acceptance criteria:** Schema validation against the official MCP schema, as today; every new tool is
+  read-only (tested); TLP and reuse rules tested per tool; tool output never includes restricted text beyond the
+  key's ceiling.
+
+### 5.19 Blue-team training (TRN)
+
+#### RM-36. Lab mode and synthetic datasets
+
+- **Phase:** Next (1–3 months) · **Theme:** TRN · **Effort:** M · **Impact:** Medium
+- **Depends on:** none
+- **Links:** `demo.py` ("Clearly labelled synthetic training data using reserved documentation address space only")
+- **What:** Add `INSIGHT_MODE=lab`, which brings an instance banner, outbound sources and enrichments forced off,
+  one-command reset and snapshot, and a generator for realistic synthetic intel. Synthetic intel includes
+  reports, actors, campaigns, CVEs and sightings, all using RFC 5737 and 3849 addresses and `.example` domains.
+  Scenario packs are versioned data files.
+- **Why:** Teams train and onboard on the tool they use. A safe lab mode lets instructors, students and
+  evaluators explore without touching real intel or the internet.
+- **Acceptance criteria:** Lab data can never be exported with a non-lab label (tested); the reset is atomic; the
+  docs include a 60-minute guided lab.
+
+#### RM-49. Purple-team scenarios and exercise scoring
+
+- **Phase:** Later (3–6 months) · **Theme:** TRN · **Effort:** L · **Impact:** High
+- **Depends on:** RM-36, RM-41
+- **Links:** ADR 0019, hunt packages (ADR 0034)
+- **What:** Scenario packs mapped to ATT&CK. Each contains a synthetic intel report, indicators, a hunt package,
+  Sigma rules with sample logs, expected findings, and inject timelines for tabletop or live exercises. Packs can
+  reference adversary-emulation plans such as MITRE CTID's or Atomic Red Team tests by technique ID, without
+  bundling their content unless licences allow. Exercise mode scores teams on time to triage, correct
+  dispositions, hunt findings, detection coverage gained and product quality, and produces an after-action
+  report.
+- **Why:** Blue teams train with purple-team exercises. Doing it inside the TIP trains the real workflow and
+  produces coverage improvements that persist.
+- **Acceptance criteria:** At least five scenarios across ransomware, BEC and phishing, cloud identity
+  compromise, edge-device exploitation and insider data theft (target); scoring rules are transparent; runs fully
+  offline in lab mode.
+
+#### RM-50. Analyst onboarding paths
+
+- **Phase:** Later (3–6 months) · **Theme:** TRN · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-36
+- **Links:** `ui/glossary*.py`, ADR 0017
+- **What:** Role-based learning paths (SOC tier-1 triage, CTI analyst, threat hunter, detection engineer,
+  vulnerability analyst, CTI lead) with guided in-app walkthroughs in lab mode, checkpoints and a completion
+  record. Content covers the intelligence cycle, Admiralty grading, TLP 2.0, ICD 203 language, ATT&CK, the
+  Diamond Model and the Pyramid of Pain, with each lesson tied to a real Insight task.
+- **Why:** Onboarding time is a top SOC cost. Teaching tradecraft through the tool shortens it and builds habit.
+- **Acceptance criteria:** Paths are data files; progress is per person; accessible to the ADR 0017 standard;
+  no telemetry leaves the instance.
+
+### 5.20 Commercialisation (COM)
+
+#### RM-55. Air-gapped and disconnected build
+
+- **Phase:** Later (3–6 months) · **Theme:** COM/PLT · **Effort:** L · **Impact:** High
+- **Depends on:** RM-13
+- **Links:** ADR 0005, `make threat-library-sync`, bundled ATT&CK and actor data (`data/`)
+- **What:** An offline bundle containing the signed image, dependencies, the ATT&CK catalogs, the threat library,
+  a KEV snapshot and Sigma content, plus signed "update packs" for transfer across a one-way or manual gap.
+  Signature verification happens on import, an `INSIGHT_OFFLINE=on` mode refuses every outbound connection, and
+  the docs cover cross-domain transfer.
+- **Why:** Government, defence, critical infrastructure and regulated buyers often run disconnected networks.
+  Insight's local-first design makes this unusually achievable.
+- **Acceptance criteria:** The full test suite passes in a network-less container; update-pack signature failures
+  are refused; a documented update cadence.
+
+#### RM-56. Editions and open-core boundary
+
+- **Phase:** Later (3–6 months) · **Theme:** COM · **Effort:** M · **Impact:** High
+- **Depends on:** none
+- **Links:** `LICENSE` (MIT), `NOTICE`
+- **What:** Decide and document the edition model. One option, to be decided by the maintainer:
+  - **Community:** MIT, everything single-team.
+  - **Pro:** SAML and SCIM (RM-57), premium connectors (RM-45), audit export (RM-32).
+  - **Enterprise and MSSP:** multi-tenant (RM-58), compliance packs (RM-59), support (RM-62).
+  Plan how the MIT core and any commercial modules coexist (separate packages through the plugin SDK, RM-13), a
+  contributor licence or DCO policy, and trademark use of "Insight".
+- **Why:** Monetisation and community trust both depend on a clear, stable line between free and paid.
+- **Acceptance criteria:** An ADR and a public editions page; no feature is ever removed from Community
+  retroactively (stated policy).
+
+#### RM-59. FedRAMP, CMMC and NIST 800-53 readiness
+
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** COM/PLT · **Effort:** XL · **Impact:** High (federal market)
+- **Depends on:** RM-32, RM-33, RM-48, RM-55, RM-57
+- **Links:** `docs/SECURITY.md`, ADR 0005
+- **What:**
+  - **Controls:** a NIST SP 800-53 Rev. 5 and 800-171 control mapping (for CMMC Level 2), and a FIPS 140-3
+    validated crypto mode (OpenSSL FIPS provider, FIPS-approved algorithms only).
+  - **Hardened builds:** a DISA STIG and CIS-hardened container base (or Iron Bank–style image), with SBOM and
+    vulnerability evidence packages per release.
+  - **Assessment documentation:** an SSP template, a boundary diagram and continuous monitoring evidence from
+    RM-09, RM-31 and RM-32.
+  - **FedRAMP readiness:** a 20x or Moderate path, if a hosted offering is pursued.
+- **Why:** Federal SOCs and the defence industrial base are a large TIP market. It is long, expensive work that should follow product-market fit.
+- **Acceptance criteria:** A control matrix with evidence links; FIPS mode tested in CI; a third-party readiness
+  assessment, if pursued.
+
+#### RM-62. Support, long-term support and services
+
+- **Phase:** Future (6–12+ months) · **Theme:** COM · **Effort:** M · **Impact:** Medium
+- **Depends on:** RM-56
+- **Links:** `SECURITY.md`, `docs/RELEASING.md`
+- **What:** A long-term-support (LTS) release line with 12-month security fixes (example period, to be decided),
+  published support tiers and response targets, security advisories with CVE IDs via GitHub Security Advisories,
+  an upgrade-assist script, and professional services (deployment, PIR workshops, detection-content onboarding).
+- **Why:** Paying customers buy predictability as much as features.
+- **Acceptance criteria:** Documented LTS policy; first advisory process run as a drill.
+
+### 5.21 Dependency map
+
+Arrows read "must come before". RM-06, RM-20 and RM-70 appear as R01 to R16, R20 and R36. Items not shown have no blocking dependency.
+
+```mermaid
+graph LR
+  R30 --> RM21
+  RM01 --> RM02
+  RM01 --> RM09
+  RM07 --> RM09
+  RM03 --> RM33
+  RM04 --> RM33
+  RM08 --> RM12
+  RM08 --> RM16
+  RM08 --> RM19
+  RM08 --> RM34
+  RM12 --> RM13
+  RM12 --> RM18
+  RM12 --> RM30
+  RM10 --> RM14
+  RM14 --> RM15
+  RM16 --> RM15
+  RM14 --> RM18
+  RM07 --> RM17
+  RM13 --> RM19
+  RM14 --> RM19
+  RM05 --> RM19
+  R20 --> RM21
+  RM18 --> RM23
+  RM26 --> RM23
+  RM26 --> RM24
+  RM26 --> RM29
+  RM13 --> RM27
+  RM17 --> RM28
+  R20 --> RM41
+  RM13 --> RM42
+  RM17 --> RM43
+  RM26 --> RM44
+  RM13 --> RM45
+  RM16 --> RM45
+  RM36 --> RM49
+  RM41 --> RM49
+  RM41 --> RM52
+  RM13 --> RM54
+  RM13 --> RM55
+  RM05 --> RM56
+  RM26 --> RM57
+  RM26 --> RM58
+  RM55 --> RM59
+  RM33 --> RM59
+  RM44 --> RM61
+  R01 --> RM64
+  R17 --> RM64
+  R38 --> RM64
+  R18 --> RM65
+  R18 --> RM66
+  RM64 --> RM67
+  R38 --> RM67
+  R20 --> RM68
+  RM21 --> RM69
+  R37 --> RM69
+  R30 --> R36
+  R31 --> R36
+  RM41 --> RM71
+  RM36 --> RM71
+  RM64 --> RM72
+  RM29 --> RM72
+  R38 --> RM72
+  RM16 --> RM73
+  RM52 --> RM73
+  RM41 --> RM73
+  R15 --> RM74
+  R40 --> RM74
+  R17 --> RM75
+  R41 --> RM75
+  RM68 --> RM75
+  RM64 --> RM76
+  RM68 --> RM77
+  R20 --> RM77
+  R21 --> RM77
+  R03 --> RM77
+  RM64 --> RM78
+  RM68 --> RM78
+  R36 --> RM78
+  RM71 --> RM78
+  RM72 --> RM78
+  RM76 --> RM78
+  RM36 --> RM78
+  RM75 --> RM63
+```
+
+Critical paths (estimate):
+
+- **Integrations:** RM-08 → RM-12 → RM-13 → RM-19 and RM-45.
+- **Hunt-guide flagship:** R01 to R16 → R17 and R18 → RM-64 → RM-72, and R20 → RM-68 → RM-77 → RM-75 → RM-78.
+- **Sharing between teams:** recipient groups (RM-26) gate the multi-user parts of incident support and sharing v2, and
+  SAML, SCIM and tenancy. They are deferred while Insight is single-user (8 December 2026).
+
+### 5.22 Success metrics per phase
+
+All targets are estimates to be confirmed when each phase starts. Each metric should appear in `docs/METRICS.md` (RM-09) where it can be measured automatically.
+
+| Phase | Metric | Target |
+|---|---|---|
+| Now | Consecutive green nightly runs; open issue #91 | 7 in a row; #91 closed |
+| Now | Released image HIGH or CRITICAL findings with a fix available | 0 |
+| Now | ZAP medium alerts (CSP) in the milestone gate | 0 |
+| Now | Exposed-instance defaults: MFA or SSO and hardened mode | On without operator action |
+| Now | Labelled extraction corpus entries; MD5 precision; SHA-256 recall | ≥ 250; ≥ 97%; ≥ 97% |
+| Now | Standing constraints recorded (no AI, single worker); integration posture ADR | Recorded on `ROADMAP.md`; 1 ADR accepted |
+| Now | Hunt Guide Quality Score baseline published (R02) | Published and gated in CI (R03) |
+| Next | SIEM destinations validated against real products | ≥ 4 (for example Sentinel, Splunk, Elastic, OpenSearch or Wazuh) |
+| Next | Enrichment API p95 for 100 observables on the reference dataset | < 500 ms |
+| Next | Share of blocklist indicators with an explicit expiry | 100% |
+| Next | Sightings with a disposition (in pilot deployments) | ≥ 60% |
+| Next | Stored Sigma rules that validate and convert to ≥ 4 backends | ≥ 95% |
+| Next | Independent pen test highs and mediums open | 0 |
+| Next | Pilot teams using Insight weekly (design partners) | 3–5 |
+| Next | Hunt-guide flagship: guide kinds with the full six-stage guided flow (RM-64) | 9 of 9 |
+| Next | Hunt-guide query formats with one-click copy (RM-68) | 7 (Sigma, SPL, KQL, EQL, ES\|QL, Wazuh, Security Onion) |
+| Next | Shipped hunt templates passing lint and backend validation (RM-77) | 100% |
+| Later | Flagship hunt guides with sample logs and expected hits (RM-71) | ≥ 10 |
+| Later | "Wow" demo (RM-78) runnable offline from one command; time to complete | Yes; ≤ 10 minutes |
+| Later | Analyst and reviewer rating of hunt guides in pilot (1–5 scale) | ≥ 4.5 |
+| Later | Published Sigma rules with positive and negative tests | ≥ 90% |
+| Later | EDR and SOAR destinations with sightings return | ≥ 4 |
+| Later | Live interoperability tests (MISP, OpenCTI, third-party TAXII) in the gate | All passing |
+| Later | Purple-team scenarios available offline | ≥ 5 |
+| Future | Cross-tenant leak tests | 0 failures across all routes |
+| Future | FIPS mode CI job; control matrix coverage | Green; 100% of applicable controls mapped |
+| Future | Paying customers or support contracts | Set with the editions decision (RM-56) |
+
+### 5.23 Risks and mitigations
+
+| # | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| 1 | **Scope explosion.** This roadmap covers every blue-team use, which is more than one maintainer can build. | High | High | Work the critical path only. Use the plugin SDK (RM-13) and the marketplace (RM-63) to let others build breadth, and pick 3–5 design partners to rank Next items. |
+| 2 | **Scope creep back into AI or multiple workers.** Contributors or agents add model features or scale-out work that the maintainer ruled out. | Medium | Medium | Standing constraints in the guiding principles (section 2) and on `ROADMAP.md` (RM-05); review checklist item "no model calls, one worker". |
+| 3 | **Outside agents misuse ingested text.** Report text returned through read-only MCP may contain instructions aimed at the consuming agent. | Medium | Medium | Document in `docs/MCP.md` that consumers must treat returned text as untrusted data; TLP ceilings and audited reads (ADR 0039); no write tools in MCP (RM-34). |
+| 4 | **Integration maintenance burden.** Vendor APIs change, and SaaS products cannot be tested in CI. | High | Medium | Standards-first (TAXII and STIX), recorded-API contract tests, nightly live checks where accounts exist, and community-maintained plugins. |
+| 5 | **Pushing indicators to EDR causes a business outage.** | Low | High | Detect-only default, allowlists (RM-10), expiry (RM-14), dry run, rollback (RM-45). |
+| 6 | **Bus factor of one.** | High | High | RM-11, an outside contributor, documented release backup, and an external review (RM-33). |
+| 7 | **Licensing and reuse violations** from new sources, corpora or scenario content. | Medium | High | Per-plugin manifests with licence terms (RM-13), per-entry corpus provenance (RM-07, RM-51), legal review for commercial editions. |
+| 8 | **Security regression from new attack surface** (TAXII write, plugins, pack imports, multi-tenant). | Medium | High | Inbound content always to review, plugin egress through `egress.py` only, cross-tenant test suites, repeat pen tests. |
+| 9 | **Multi-tenancy and FedRAMP costs** outrun revenue. | Medium | Medium | Keep both in Future, gated on design-partner demand and the editions decision. |
+| 10 | **NiceGUI constraints** (CSP, interactive graph, scale). | Medium | Medium | Prototype the CSP early (RM-03); the API-first design (RM-12) lets a different front end be added later if needed. |
+| 11 | **Pipeline flakiness hides real failures.** | Medium | Medium | Treat red nightlies as stop-the-line (RM-01); quarantine flaky tests with an owner and a date. |
+| 12 | **Query conversions are wrong for a backend.** A converted SPL, KQL or Wazuh query silently misses events. | Medium | High | Golden-output tests and backend validation (RM-68, RM-77); label conversions "review before deploying"; field-profile warnings for unmapped fields. |
+| 13 | **Hunt-guide content doesn't scale.** Few reviewers can keep hundreds of guides current. | Medium | Medium | Template catalog as data (R18), freshness signal (RM-74), community packs with review (RM-75, RM-77). |
+| 14 | **Shift's result write-back widens the write surface.** A result could be taken as a change in confidence or attribution. | Low | Medium | Resolved by the 8 December 2026 decision: a scoped REST write path only, never MCP; named keys (RM-08); results never raise attribution or indicator confidence (R34); a confirmed hit becomes a sighting only after analyst review (R33). |
+| 15 | **Hunt and incident support drifts into case management or response tracking.** | Medium | Medium | Resolved in principle by the 8 December 2026 decision: RM-15, RM-23, RM-67 and RM-72 stay, and an ADR (approved in principle, to be written) amends or supersedes ADR 0036 to allow hunt and incident support, not a full IR or case platform. |
+| 16 | **Outbound pushes to EDR or SIEM send wrong indicators.** | Low | High | Resolved in principle by the 8 December 2026 decision approving the RM-05 integration posture: labelled, expiring indicators only, explicit per-destination switch, dry run and rollback (RM-45). The ADR file is still to be written. |
+
+### 5.24 Open questions for the maintainer
+
+Answered (8 December 2026):
+
+- **R33 and R42: approved.** Shift may post hunt results back through a scoped REST write path. It must never go
+  through MCP, and MCP stays read-only for outside agents.
+- **RM-05: its integration-posture ADR is approved.** Insight may push to EDR and SIEM destinations. The ADR file
+  is still to be written.
+- **RM-15, RM-23, RM-67 and RM-72 stay.** They need an ADR that amends or supersedes ADR 0036's "doesn't track
+  response" scope, scoped to hunt and incident support (not a full IR or case platform). That ADR is needed and
+  approved in principle; it is not written yet.
+
+Still open:
+
+1. Which three to five design partners or SOCs should rank the Next phase?
+2. What is the commercial target (open-core self-hosted, an MSSP channel, federal, or a mix)? This orders RM-55 to RM-59.
+3. For the hunt-guide flagship, which three example guides should be built first as showcase templates? Drafts exist for Kerberoasting, OAuth consent phishing and living-off-the-land binaries.
+4. Should Shift stay the named example of an outside agent that reads Insight through the read-only MCP endpoint, with Insight agent-neutral otherwise?
+
 ---
 
 ## 4. Implementation order
@@ -615,6 +2041,12 @@ The per-key sharing ceiling applies to each result. [MCP guide](MCP.md), [ADR 00
   deployments) and 3.6 (opt-in LLM proposals) were taken off the roadmap on 26 November 2026.
 - Phase 4 is required for 1.0 (Andrew, 22 November 2026): 4.1 → 4.2 → 4.3 → 4.4 (the intelligence cycle and
   the hunt-tool contract), then 4.5–4.8 in any order. 4.2's sightings and 4.3's collection extend the TAXII and API contract that 4.1's RFI intake starts.
+
+- Phase 5 is proposed and unscheduled. Its order follows the dependency map in 5.21: platform and safety first
+  (RM-01 to RM-04, RM-07, RM-08), then the indicator lifecycle and the API (RM-10, RM-12 to RM-16), then integrations,
+  detection and the hunt-guide flagship (R01 to R42 and RM-64 to RM-78), then sharing, attack surface and the
+  Future items. It must keep the standing constraints of 26 November and 8 December 2026: single worker, no AI inside
+  Insight, read-only MCP.
 
 Three items from the 0.5.0 review are prerequisites that this plan does not list:
 
@@ -684,7 +2116,89 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 - [x] **4.7** Adversary library imports: sourced group aliases, software links and sharing, actor timelines and Navigator layers (ADR 0038)
 - [x] **4.8** Read-only MCP endpoint for AI agents, with eight tools and per-key sharing ceilings (ADR 0039)
 
-**Total: 37 items** (3.5 and 3.6 were taken off on 26 November 2026). Out of scope on purpose: cloning CrowdStrike/Mandiant/Recorded Future collection, building a malware sandbox, automated adversary attribution, and any always-on cloud AI.
+### Phase 5 — Blue-team improvement program (68, proposed)
+
+**Now (0–30 days)**
+
+- [ ] **RM-01** (S) Green nightly, patched image, close #91
+- [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift
+- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers
+- [ ] **RM-04** (M) Secure by default for any non-loopback deployment
+- [ ] **RM-05** (S) Record the standing constraints and the integration posture
+- [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects
+- [ ] **RM-08** (M) Named, scoped, multiple API keys
+- [ ] **RM-09** (S) Public metrics and trust page
+- [ ] **RM-10** (M) Operator allowlists for known-good values
+- [ ] **RM-11** (S) Second-maintainer readiness
+
+**Next (1–3 months)**
+
+- [ ] **RM-64** (L) Guided-hunt flow: hypothesis to write-up
+- [ ] **RM-65** (M) Decision trees for benign versus malicious
+- [ ] **RM-66** (S) Difficulty levels and estimated time
+- [ ] **RM-67** (M) Progress tracker and checklists
+- [ ] **RM-68** (L) Query formats, one-click copy and export, and field-mapping profiles
+- [ ] **RM-69** (M) ATT&CK technique context and visuals
+- [ ] **RM-74** (M) Links to actors, campaigns, CVEs and threat guides, plus a freshness signal
+- [ ] **RM-76** (M) Hunt-guide UX polish: layout, flow view, shortcuts, dark mode, print
+- [ ] **RM-77** (M) Hunt-guide quality gates: linting, backend validation, review and approval
+- [ ] **RM-12** (L) Versioned, documented API (`/api/v1`)
+- [ ] **RM-13** (L) Connector and plugin SDK
+- [ ] **RM-14** (M) Indicator expiry and lifecycle states
+- [ ] **RM-15** (M) False-positive workflow
+- [ ] **RM-16** (M) Sightings feedback, version 2
+- [ ] **RM-17** (L) More indicator kinds, precision-first
+- [ ] **RM-18** (M) Triage enrichment API and bulk lookup
+- [ ] **RM-19** (L) SIEM integrations, wave 1
+- [ ] **RM-21** (M) ATT&CK coverage map: threat versus defence
+- [ ] **RM-22** (L) Vulnerability prioritisation, version 2
+- [ ] **RM-23** (L) Incident-support workspace
+- [ ] **RM-24** (M) Intelligence requirements program, version 2
+- [ ] **RM-25** (M) Adversary, campaign and malware tracking, version 2
+- [ ] **RM-26** (L) Recipient groups and per-user TLP ceilings (deferred until multi-user)
+- [ ] **RM-27** (M) Ticketing and chat integrations
+- [ ] **RM-28** (L) Phishing and e-mail import
+- [ ] **RM-29** (M) Finished-intelligence templates, dissemination and feedback
+- [ ] **RM-30** (M) PostgreSQL-first production profile and single-node capacity proof
+- [ ] **RM-31** (M) Observability
+- [ ] **RM-32** (M) Tamper-evident audit and audit export
+- [ ] **RM-33** (M) Independent penetration test and code review
+- [ ] **RM-34** (M) Read-only MCP for outside agents, version 2
+- [ ] **RM-36** (M) Lab mode and synthetic datasets
+
+**Later (3–6 months)**
+
+- [ ] **RM-71** (L) Sample logs and expected hits for rehearsal
+- [ ] **RM-72** (L) Hunt notebook, evidence capture and template-generated write-up
+- [ ] **RM-73** (M) From hunt to detection and sightings
+- [ ] **RM-75** (L) Shareable hunt-guide format and community packs
+- [ ] **RM-78** (M) The "wow" demo path
+- [ ] **RM-41** (L) Detection test harness with sample logs
+- [ ] **RM-42** (L) External attack surface, brand and typosquat monitoring
+- [ ] **RM-43** (L) Cloud, identity and SaaS threat intelligence
+- [ ] **RM-44** (L) Sharing, version 2: TAXII write, MISP sync and ISAC onboarding
+- [ ] **RM-45** (L) SOAR, EDR and XDR integrations, wave 2
+- [ ] **RM-46** (L) Graph and analytics, version 2
+- [ ] **RM-48** (M) Backup and disaster recovery, version 2
+- [ ] **RM-49** (L) Purple-team scenarios and exercise scoring
+- [ ] **RM-50** (M) Analyst onboarding paths
+- [ ] **RM-51** (L) Extraction corpus, phase 2, and a published benchmark
+- [ ] **RM-52** (L) Detection-as-code export
+- [ ] **RM-53** (M) Leadership reporting and program metrics
+- [ ] **RM-54** (M) Sandbox and malware-analysis report import
+- [ ] **RM-55** (L) Air-gapped and disconnected build
+- [ ] **RM-56** (M) Editions and open-core boundary
+
+**Future (6–12+ months)**
+
+- [ ] **RM-57** (L) SAML 2.0 and SCIM provisioning (deferred until multi-user)
+- [ ] **RM-58** (XL) Multi-tenancy for MSSPs and federations (deferred until multi-user)
+- [ ] **RM-59** (XL) FedRAMP, CMMC and NIST 800-53 readiness (deferred until multi-user)
+- [ ] **RM-61** (L) Federated sharing between Insight instances
+- [ ] **RM-62** (M) Support, long-term support and services
+- [ ] **RM-63** (L) Connector and content marketplace
+
+**Total: 37 items** (3.5 and 3.6 were taken off on 26 November 2026). Phase 5 (68 proposed items) is not counted in the total. Out of scope on purpose: cloning CrowdStrike/Mandiant/Recorded Future collection, building a malware sandbox, automated adversary attribution, and any always-on cloud AI.
 
 ---
 
@@ -697,3 +2211,8 @@ setting the boundary with hunting and response tools.
 
 On 29 November 2026, deployment acceptance wording was aligned with the 1.1.0 public view. This documentation
 correction does not certify a deployment or close item 0.1.
+
+Phase 5 was added on 8 December 2026 from an improvement roadmap written against `main` at `3ec562a`. It folds three
+items into the hunt-guide plan (R20, R36, and the R01 to R16 delivery order), keeps the other 68, and retires seven
+items that needed model features, multiple workers or agent writes. Deployment-specific details are kept out of
+this public file.
