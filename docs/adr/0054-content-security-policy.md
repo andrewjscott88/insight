@@ -114,6 +114,10 @@ disables string-to-code compilation and tests the finite bridge with malicious c
 
 The milestone's password and provider containers use `INSIGHT_CSP=enforce`. The browser suite exercises
 screens/dialogs and asserts zero policy violations; negative tests prove injected scripts/styles are blocked.
+Computed-style waits use native locator assertions with the same exact values and deadlines. Other asynchronous
+checks use function predicates: Playwright caches the compiled function, while a raw expression may call
+`eval` again on a later animation frame and be correctly refused by the policy. These test-only waits keep
+the script/style injection assertions and browser restrictions intact.
 The existing axe suite runs in that same enforced instance. The ZAP JSON checker fails on CSP,
 Permissions-Policy, COOP or CORP alerts at every severity, including informational findings, while preserving
 the existing baseline and active-scan gates. A missing or malformed scan report also fails.

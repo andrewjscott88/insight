@@ -62,6 +62,7 @@ def test_every_screen_and_dynamic_dialog_work_with_csp_enforced(browser: Any) ->
 
 
 def test_enforcement_blocks_injected_code_and_inline_styles(browser: Any) -> None:
+    """Regression: delayed violation events must be awaited without browser-side string compilation."""
     context = new_context(browser)
     diagnostics = BrowserDiagnostics(context, BASE_URL)
     context.add_init_script(f'({_OBSERVE})();')
@@ -78,7 +79,7 @@ def test_enforcement_blocks_injected_code_and_inline_styles(browser: Any) -> Non
           style.textContent = 'body { --injected-style: blocked; }';
           document.body.append(style);
         }""")
-        page.wait_for_function('window.insightPolicyViolations.length >= 2')
+        page.wait_for_function('() => window.insightPolicyViolations.length >= 2')
         assert page.evaluate('window.injectedCodeRan === undefined')
         assert page.evaluate('getComputedStyle(document.body).getPropertyValue("--injected-style")') == ''
         assert {item['directive'] for item in page.evaluate('window.insightPolicyViolations')} >= {

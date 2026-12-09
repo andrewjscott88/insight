@@ -67,6 +67,8 @@
 
 ### Fixed
 
+- Enforced browser tests now wait for font sizes and policy events without repeated string evaluation.
+  The exact size, script/style blocking, timeout and accessibility checks remain in place.
 - Browser policy reports use the current `report-to` and `Reporting-Endpoints` mechanism without the
   deprecated `report-uri` directive. The bounded intake still accepts both report formats. Older browsers
   may omit automatic reports; delivery is best effort and needs a trustworthy origin, normally HTTPS.
