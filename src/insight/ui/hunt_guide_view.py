@@ -52,9 +52,9 @@ def render_hunt_guide(ws: Workspace, guide: HuntGuide) -> None:
                 platform = PLATFORMS[query.language]
                 with ui.expansion(platform, icon='code').classes('w-full').mark(f'hunt-query-{query_number}'):
                     ui.label(query.title).classes('font-semibold')
-                    ui.label(
-                        'Example only. Check your tables and fields before use. Nothing runs in Insight.'
-                    ).classes('muted prose')
+                    ui.label('Check the named tables and fields before using this example.').classes(
+                        'muted prose'
+                    )
                     display = ui.label(query.text).classes('source-body w-full overflow-x-auto font-mono')
                     display.tag = 'pre'
                     display.style('white-space: pre;')

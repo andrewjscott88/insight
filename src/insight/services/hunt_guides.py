@@ -7,7 +7,8 @@ from datetime import UTC, datetime
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ..hunt_guide import GuideSection, HuntGuide, bounded
+from ..hunt_guide import GuideSection, HuntGuide, bounded, query_languages
+from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
@@ -234,10 +235,7 @@ def _actor(
         subject.ref,
         subject.name,
         subject.tlp,
-        [
-            'Start with the methods in the threat library and reports an analyst linked to this group. '
-            'A shared method or indicator does not prove who is behind an event.'
-        ],
+        ['Start with the methods in the threat library and reports an analyst linked to this group.'],
         reports,
         plan,
     )
@@ -264,10 +262,7 @@ def _guide_parts(
             raise LookupError('Hunt guide choice not found')
         name, label = theme.name, 'CLEAR'
         why = [theme.what, theme.impact, theme.check]
-        why.append(
-            'Reports match the words or techniques used by this threat type in Intel Brief. '
-            'A match is context to review; it is not proof of an attack or who caused it.'
-        )
+        why.append('Reports match the words or techniques used by this threat type in Intel Brief.')
         reports, techniques = _theme_reports(db, theme, max_tlp), theme.techniques
         planning = planning_sections(techniques)
     elif kind == 'software':
@@ -277,7 +272,7 @@ def _guide_parts(
         ref, name, label = item.id, item.name, 'CLEAR'
         why = [
             f'Look for the methods the ATT&CK library lists for {item.name}. '
-            'Only reports an analyst linked to this software are used. A match does not identify an actor.'
+            'Only reports an analyst linked to this software are used.'
         ]
         reports, techniques = _software_reports(db, ref, max_tlp), item.techniques
         planning = planning_sections(techniques)
@@ -289,24 +284,15 @@ def _guide_parts(
     else:
         raise LookupError('Hunt guide choice not found')
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, when)
+    limits, selection = evidence_sections(
+        kind, attack_version=library().attack_version, has_queries=bool(query_languages(planning))
+    )
     sections = (
         GuideSection('Why this hunt matters', tuple(_text(line) for line in why)),
+        limits,
         *planning,
         *evidence,
-        GuideSection(
-            'Gaps and limits',
-            (
-                'This is a starting plan, not proof that your systems are affected. '
-                'No search or rule has run.',
-                'Confirm the scope, dates and log coverage before using it. No match does not prove safety.',
-                'Only current reports within your sharing limit are used. Publisher text and analyst notes '
-                'are left out; open the report in Insight for context and reuse terms.',
-                'Unreviewed, known safe, warning-listed and expired-verdict indicators are left out. '
-                'An accepted indicator can still have an unknown verdict.',
-                f'Technique and log guidance comes from MITRE ATT&CK {library().attack_version}. '
-                'Some techniques have no log-based check in this edition.',
-            ),
-        ),
+        selection,
     )
     guide = bounded(
         HuntGuide(

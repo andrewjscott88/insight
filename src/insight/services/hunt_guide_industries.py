@@ -8,10 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..hunt_guide import GuideSection, HuntGuide
+from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..industries import BY_KEY, plain
 from ..models import DocumentTechnique
 from ..schemas import most_restrictive
+from ..threat_library import library
 from .actor_reports import ReportRef
 from .industry_briefs import _sector_reports
 from .techniques import TAGGED
@@ -72,7 +74,7 @@ def _industry_parts(
             catalog_techniques.extend(sorted(subject.catalog.techniques))
     group_lines.append(
         f'Shows {min(_GROUP_CAP, len(candidates))} of {len(candidates)} cited groups. '
-        'Recent linked-report counts select the groups shown; this is not a threat or attack ranking. '
+        'Recent linked-report counts select the groups shown. '
         'Reports may link to any group in the full cited sector profile, including groups not shown here.'
     )
     reports = [
@@ -110,24 +112,27 @@ def _industry_parts(
         for item in used
         if item.document_id in selection.linked_ids
     )
-    limits = [
+    selection_lines = [
         f'Report selection covers the last {_DAYS} days by date added to Insight, not attack date. '
         'Future-dated and superseded reports are left out.',
         f'At most the latest {_REPORT_CAP} matching reports are used. A report can match both relevance '
         'routes; it is attached once.',
-        'A sector mention shows relevance, not a confirmed attack. A linked group may have targeted '
-        'other sectors too. No report or indicator is assigned to an actor by this guide.',
+        'Linked groups may target other sectors too. '
+        'Reports retain their saved links; this guide creates no actor assignments.',
         'Techniques tagged on included reports come first, then catalog techniques of the groups shown. '
-        'IDs break ties. A catalog method is not proof of its use against this sector.',
-        'Only current reports within your sharing limit are used. Publisher text and private analyst notes '
-        'are left out. Open each report for its context and reuse terms.',
-        'Indicators must be reviewed and eligible. Known safe, warning-listed and expired-verdict values '
-        'are left out. No search or rule has run; no match does not prove safety.',
+        'IDs break ties.',
     ]
     if selection.scan_capped:
-        limits.append('Only the latest 500 current reports were scanned. Matching reports may be missing.')
+        selection_lines.append(
+            'Only the latest 500 current reports were scanned. Matching reports may be missing.'
+        )
     if selection.capped:
-        limits.append('The sector scan retained the first 100 matches before this plan selected its reports.')
+        selection_lines.append(
+            'The sector scan retained the first 100 matches before this plan selected its reports.'
+        )
+    limits, evidence_selection = evidence_sections(
+        'industry', attack_version=library().attack_version, selection=tuple(selection_lines)
+    )
     guide = HuntGuide(
         'industry',
         ref,
@@ -142,10 +147,10 @@ def _industry_parts(
                     industry.covers,
                     'Use the cited groups and recent reports to choose a small set of behaviours to check. '
                     'Start with systems that support your most important services.',
-                    'Keep sector mentions separate from explicit group links. '
-                    'Neither proves an attack on you.',
+                    'Keep sector mentions separate from explicit group links.',
                 ),
             ),
+            limits,
             GuideSection('Groups known to target this sector', tuple(group_lines)),
             *planning_sections(techniques),
             GuideSection(
@@ -158,7 +163,7 @@ def _industry_parts(
                 or ('No included report has an explicit link to a cited sector-targeting group.',),
             ),
             *evidence,
-            GuideSection('Gaps and limits', tuple(limits)),
+            evidence_selection,
         ),
     )
     return guide, reports, techniques, sweep

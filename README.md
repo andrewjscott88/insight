@@ -59,7 +59,8 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   catalog. **Start a hunt** on a group guide selects that group in the builder. Plans use saved metadata
   and fixed guidance, with source references and TLP limits. Saving is audited; publication is separate.
   Actor guides include the shared **Behaviours to check** and **Logs and data to gather** sections alongside
-  their playbooks, in the preview and both downloads.
+  their playbooks, in the preview and both downloads. Every guide has one short **Gaps and limits** block;
+  query-language setup appears only for examples the guide actually contains.
   Every built guide offers both file formats. Public visitors can download TLP:CLEAR guides directly
   from the page; saving packages still requires sign-in. Downloads recheck current evidence and access.
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**

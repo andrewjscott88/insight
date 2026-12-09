@@ -109,6 +109,18 @@ Each playbook also links its technique and product sources. [Design decision](ad
 
 ## Read the plan as a starting point
 
+Every guide places one **Gaps and limits** block after **Why this hunt matters**. Its four lines explain
+what the intelligence supports, what it does not prove, what has not run and the sharing/source terms.
+Lines wrap to fit the screen or page. Guides with examples state that those queries have not been
+verified against your systems. Guides with no supported query blocks omit query-language setup and the
+PDF query-syntax note. The Security Onion follow-up workflow appears only with a supported example for
+that tool.
+
+**Evidence selection** keeps the separate report windows, caps, source dates and indicator exclusions.
+Each playbook retains its own technical **Limits**, benign causes and safe handling steps; the shared
+block does not replace them. These notes do not establish a verification tier or change the partial
+quality score. [Design decision](adr/0062-conditional-guide-overview-and-evidence-limits.md).
+
 The guide is deterministic: fixed advice, the pinned ATT&CK library and saved evidence produce its sections.
 It uses up to 20 matching current reports, 100 eligible reviewed indicators and 12 techniques. It explains
 when a list is cut short. Campaign plans inspect up to 200 visible explicit links; indicator and software

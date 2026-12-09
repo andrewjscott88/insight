@@ -6,7 +6,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .attack import technique
-from .hunt_guide import GuideSection
+from .hunt_guide import GuideSection, query_languages
+from .hunt_guide_limits import query_overview
 from .hunt_queries import TEMPLATES, HuntTemplate
 from .hunt_query_elastic import ECS_DLL, ECS_PROCESS, ECS_REGISTRY, EQL_SYNTAX, LUCENE_SYNTAX, ONION_HUNT
 
@@ -59,17 +60,16 @@ def _section(
     if playbook.catalog_ids:
         lines.append(
             f'Basis: ATT&CK {attack_version} catalog history lists {", ".join(playbook.catalog_ids)} '
-            'for this group. This is not a claim of activity in your systems.'
+            'for this group.'
         )
         if catalog_url:
             lines.append(f'Group source: {catalog_url}')
         if catalog_modified:
-            lines.append(f'Catalog entry updated: {catalog_modified}. This is not an attack date.')
+            lines.append(f'Catalog entry updated: {catalog_modified}.')
     for tid, refs in playbook.report_matches:
         lines.append(
             f'Basis: {tid} is tagged on {len(refs)} current linked '
-            f'{"report" if len(refs) == 1 else "reports"}. Report IDs: {", ".join(refs)}. '
-            'An analyst linked the report; the tag alone does not prove who carried out an event.'
+            f'{"report" if len(refs) == 1 else "reports"}. Report IDs: {", ".join(refs)}.'
         )
     lines.extend(f'Requires: {item}' for item in template.prerequisites)
     lines.extend(f'Step {i}. {item}' for i, item in enumerate(template.steps, 1))
@@ -161,25 +161,17 @@ def actor_plan(
             break
     selected_ids = tuple(dict.fromkeys(tid for p in selected for tid in p.technique_ids))
     supported = {tid for p in matches for tid in p.technique_ids}
+    playbooks = tuple(
+        _section(p, i, attack_version, catalog_url, catalog_modified) for i, p in enumerate(selected, 1)
+    )
+    languages = query_languages(playbooks)
     overview = [
         'Choose the systems and dates to check. Confirm you may search their logs.',
-        'These Windows starter queries need the fields and log sources named in each playbook. '
-        'Defender and Splunk use a seven-day example window. Set your own dates and scope.',
-        'Use the KQL queries with Microsoft Defender XDR tables. The SPL queries need the Splunk '
-        'Common Information Model (CIM) data models or raw events named in each playbook. '
-        'They are not for every log setup.',
-        'Elastic EQL needs mapped Elastic Common Schema fields. Security Onion Hunt uses Lucene, '
-        'not EQL. Set the time range and result limits in those tools before searching.',
-        'No query has run in Insight or against your systems. Test and adapt it in your own hunt tool. '
-        'A match is a lead to review, not proof of an attack or who caused it.',
-        'Defender and Splunk examples show up to 200 rows or grouped results. Narrow the dates and '
-        'systems, or adapt the cap for a full review. '
-        'Elastic and Security Onion use their own result controls.',
+        *query_overview(languages),
         f'Reviewed {len(known)} exact technique IDs from catalog history and tags on '
-        f'{report_count} current linked {"report" if report_count == 1 else "reports"}. '
-        'Current means the saved report version, not recent attacker activity.',
+        f'{report_count} current linked {"report" if report_count == 1 else "reports"}.',
         'Linked report matches come first, then the reviewed playbook order. Each playbook covers a '
-        'different type of behaviour. This order is a starting point, not a risk score.',
+        'different type of behaviour.',
         f'{len(selected_ids)} of {len(known)} technique IDs have a playbook shown. '
         f'{len(known - supported)} have no starter query in this set; '
         f'{len(supported - set(selected_ids))} match a playbook that was not selected.',
@@ -191,23 +183,30 @@ def actor_plan(
     if not selected:
         overview.append(
             'No reviewed playbook matches these exact technique IDs. Use the source reports and technique '
-            'pages to plan a check. No extra actor methods have been assumed.'
+            'pages to plan a check.'
         )
     sections = (
         GuideSection('Start the hunt', tuple(overview)),
-        *(_section(p, i, attack_version, catalog_url, catalog_modified) for i, p in enumerate(selected, 1)),
+        *playbooks,
+        *((_security_onion_workflow(),) if 'security-onion' in languages else ()),
         *(
             (
-                _security_onion_workflow(),
                 GuideSection(
                     'Query language and field references',
                     tuple(
                         f'Source: {url}'
-                        for url in (EQL_SYNTAX, LUCENE_SYNTAX, ECS_PROCESS, ECS_REGISTRY, ECS_DLL, ONION_HUNT)
+                        for url in (
+                            *((EQL_SYNTAX,) if 'elastic-eql' in languages else ()),
+                            *((LUCENE_SYNTAX,) if 'security-onion' in languages else ()),
+                            ECS_PROCESS,
+                            ECS_REGISTRY,
+                            ECS_DLL,
+                            *((ONION_HUNT,) if 'security-onion' in languages else ()),
+                        )
                     ),
                 ),
             )
-            if selected
+            if languages & {'elastic-eql', 'security-onion'}
             else ()
         ),
     )

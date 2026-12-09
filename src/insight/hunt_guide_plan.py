@@ -17,7 +17,7 @@ def planning_sections(ids: Iterable[str]) -> tuple[GuideSection, ...]:
     steps = [
         'Choose the systems and dates to check. Confirm you have permission to search their logs.',
         'Check that the logs cover those dates. Start with a small sample and compare it with normal use.',
-        'Use the checks below in your own search tool. A match is a lead to review, not proof of an attack.',
+        'Use the checks below in your own search tool and review each lead against normal use.',
         'Record the time, host, account and source for each lead in your hunt or case tool. '
         'Send confirmed sightings or requests for more information back to Insight.',
     ]
