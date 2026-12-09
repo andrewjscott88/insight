@@ -2,6 +2,16 @@
 
 INFRASTRUCTURE_GLOSSARY: tuple[tuple[str, str], ...] = (
     (
+        'API key scope',
+        'A limit on what one key can do. Give each service only the scopes it needs. '
+        'A key for MCP can read but can never write.',
+    ),
+    (
+        'Key rotation',
+        'Replace a key with a new secret. A short overlap lets you move the client to the new key. '
+        'After that window, the old key stops working.',
+    ),
+    (
         'RDAP',
         'Registration Data Access Protocol. A way to ask a registry when a domain was registered '
         'or which range holds an address. Insight drops all personal contact details.',

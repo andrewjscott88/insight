@@ -23,11 +23,10 @@ from typing import Final, Literal, get_args
 
 PREFIX: Final = 'insk_'
 KEY_PATTERN: Final = re.compile(r'insk_([0-9a-f]{12})_([A-Za-z0-9_-]{43})')
-#: ``read``: GET requests only. ``read-feedback``: GET requests, and sending feedback from a hunt tool:
-#: requests for information (``POST /api/rfis``, TIP 4.1) and sightings (``POST /api/sightings``, TIP 4.2),
-#: without changing anything else. ``read-write``: every API route except session-only ones.
+#: Legacy access vocabulary and role ceilings. Current keys also require explicit route scopes
+#: (``key_scopes``, ADR 0053). Only migrated ``read-feedback`` keys retain the old two-write exception.
 Access = Literal['read', 'read-feedback', 'read-write']
-#: The only writes a ``read-feedback`` key may make: (method, path).
+#: The old feedback ceiling: new scopes narrow this further to sightings intake only.
 FEEDBACK_INTAKE: Final = frozenset({('POST', '/api/rfis'), ('POST', '/api/sightings')})
 ACCESS_LEVELS: tuple[str, ...] = get_args(Access)
 DEFAULT_EXPIRY_DAYS: Final = 90

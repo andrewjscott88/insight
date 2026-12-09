@@ -20,7 +20,7 @@ from . import __version__
 if TYPE_CHECKING:
     from .models import SessionFactory
 
-API_KEY_ACTIONS = ('create', 'rotate', 'revoke', 'status')
+API_KEY_ACTIONS = ('create', 'rotate', 'revoke', 'status', 'list', 'show', 'audit')
 MFA_ACTIONS = ('setup', 'reset', 'status')
 #: ``insight schedule SOURCE --every ...``: how often a source syncs by itself, in minutes.
 SCHEDULE_EVERY = {'off': 0, '1h': 60, '2h': 120, '6h': 360, '24h': 1440}
@@ -49,14 +49,16 @@ export-iocs examples:
   insight export-stix bundle.json --max-tlp GREEN --review-status accepted
   In Docker, write under /data, e.g. /data/iocs.json. Guide: docs/IOC_EXPORT.md
 
-api-key examples (one key at a time; the key is printed once, only its hash is stored):
-  insight api-key create --name siem                 read-only key, expires in 90 days
-  insight api-key create --name scripts --access read-write --expires-days 30
-  insight api-key status                             key ID, access, expiry and last use (never the key)
-  insight api-key rotate                             replace the key (the old one stops working at once)
-  insight api-key revoke
-  insight api-key create --name siem --max-tlp GREEN   a key that never sees AMBER or RED reports
-  In Docker: docker compose exec insight insight api-key create --name siem. Guide: docs/API.md
+api-key examples (independent scoped keys; each token is printed only once):
+  insight api-key create --name siem --owner-kind service --owner siem --scope taxii --max-tlp GREEN
+  insight api-key create --name outside-agent --scope mcp --expires-days 30
+  insight api-key list                               key metadata and last use, never tokens
+  insight api-key show --key-id KEY_ID
+  insight api-key audit --key-id KEY_ID
+  insight api-key rotate --key-id KEY_ID --overlap-seconds 3600
+  insight api-key revoke --key-id KEY_ID              also ends that key's rotation overlap
+  With no scope given, a new key gets read-intel only. An MCP key cannot have a write scope.
+  In Docker: docker compose exec insight insight api-key ... . Guide: docs/API.md
 
 mfa (sign-in second factor: a code from an authenticator app; off by default):
   insight mfa setup       pair an app: shows a secret for it, then asks for one code to confirm
@@ -106,7 +108,7 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             'init: create .env | serve: run (default) | migrate: upgrade the database | backup DEST | '
             'export-iocs DEST: write a JSON IOC export | export-stix DEST: write a STIX 2.1 bundle | '
-            'api-key ACTION: manage the API key | '
+            'api-key ACTION: manage named scoped API keys | '
             'mfa ACTION: pair the sign-in authenticator app | '
             'schedule [SOURCE|all --every off|1h|2h|6h|24h]: show or set scheduled syncs | '
             'notify [list|add|enable|disable|remove]: manage alert destinations | '
@@ -125,8 +127,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         'destination',
         nargs='?',
-        help='backup and export commands: new file to write | api-key: create, rotate, revoke or '
-        'status | mfa: setup, reset or status | schedule: a source key, or all | delete-report: a report ID '
+        help='backup and export commands: new file to write | api-key: create, rotate, revoke, status, '
+        'list, show or audit | mfa: setup, reset or status | schedule: a source key, or all '
+        '| delete-report: a report ID '
         '| threat-profile: an industry key | threat-guide: a group (G0016) or actor ID '
         '| rule-add: a rule file',
     )
@@ -253,12 +256,32 @@ def build_parser() -> argparse.ArgumentParser:
     keys.add_argument(
         '--access',
         choices=['read', 'read-feedback', 'read-write'],
-        help='create/rotate: read = GET requests only (default on create) | read-feedback = also send '
-        'requests for information and sightings | read-write = also writes',
+        help='compatibility scope profiles: read = all read scopes; read-feedback = reads and sightings, '
+        'without MCP; read-write = reads and analyst writes, without MCP. Prefer explicit --scope.',
     )
     keys.add_argument(
         '--expires-days', type=int, default=90, metavar='DAYS', help='create/rotate: 1-365 (default: 90)'
     )
+
+    keys.add_argument('--key-id', help='show/audit/rotate/revoke: public key ID from api-key list')
+    keys.add_argument(
+        '--scope', action='append', metavar='SCOPE', help='key scope; repeat for several scopes'
+    )
+    keys.add_argument('--owner', help='accountable person or service label (default: operator)')
+    keys.add_argument(
+        '--owner-kind', choices=['person', 'service'], help='owner label type (default: person)'
+    )
+    keys.add_argument(
+        '--allow-ip', action='append', metavar='IP_OR_CIDR', help='allowed source IP; repeatable'
+    )
+    keys.add_argument(
+        '--clear-source-ips', action='store_true', help='rotate: explicitly remove IP restrictions'
+    )
+    keys.add_argument(
+        '--overlap-seconds', type=int, default=0, help='rotate: 0-86400; default 0 stops old keys now'
+    )
+    keys.add_argument('--offset', type=int, default=0, help='list/status: skip this many keys')
+    keys.add_argument('--limit', type=int, default=25, help='list/status/audit: rows to show, 1-100')
 
     return parser
 
@@ -437,51 +460,42 @@ def _current_database() -> Iterator[SessionFactory]:
         engine.dispose()
 
 
-def _describe_key(key: Any) -> str:
-    access = {
-        'read': 'read-only',
-        'read-feedback': 'read-only, sends requests and sightings',
-        'read-write': 'read-write',
-    }.get(key.access, 'read-only')  # an unknown level is treated as read-only (web.auth)
-    visibility = f'TLP:{key.max_tlp} and below' if key.max_tlp else 'every label stored'
-    return f'{key.key_id} "{key.name}" ({access}; sees {visibility}; expires {key.expires_at[:10]})'
-
-
 def api_key(
-    action: str, *, name: str | None, access: str | None, expires_days: int, max_tlp: str | None = None
+    action: str,
+    *,
+    name: str | None,
+    access: str | None,
+    expires_days: int,
+    max_tlp: str | None = None,
+    key_id: str | None = None,
+    scopes: Sequence[str] | None = None,
+    owner_kind: str | None = None,
+    owner: str | None = None,
+    source_networks: Sequence[str] | None = None,
+    overlap_seconds: int = 0,
+    offset: int = 0,
+    limit: int = 25,
 ) -> str:
-    """Create, rotate, revoke or describe the API key. Returns what to print; raises ``ValueError``."""
-    from . import services
+    """Manage named keys on the host, retaining the existing command entry point."""
+    from .cli_api_keys import manage_api_key
 
-    with _current_database() as sessions, sessions.begin() as db:
-        services.set_actor(db, 'cli')
-        if action == 'status':
-            key = services.active_api_key(db)
-            if key is None:
-                return 'No active API key. Create one with `insight api-key create --name NAME`.'
-            used = f'{key.last_used_at[:16]} (recorded every 5 minutes)' if key.last_used_at else 'never'
-            return f'Active API key {_describe_key(key)}; created {key.created_at[:19]}, last used {used}.'
-        if action == 'revoke':
-            key = services.revoke_api_key(db)
-            if key is None:
-                return 'No active API key; nothing to revoke.'
-            return f'Revoked API key {key.key_id}. Requests using it are refused from now on.'
-        if action == 'create':
-            key, token = services.create_api_key(
-                db, name=name or '', access=access or 'read', expires_days=expires_days, max_tlp=max_tlp
-            )
-            verb = 'Created'
-        else:
-            key, token = services.rotate_api_key(
-                db, name=name, access=access, expires_days=expires_days, max_tlp=max_tlp
-            )
-            verb = 'Rotated to'
-    return (
-        f'{verb} API key {_describe_key(key)}.\n'
-        'Copy it now: it is shown only once and cannot be recovered (only a hash is stored).\n\n'
-        f'{token}\n\n'
-        'Send it as the header  Authorization: Bearer <key>'
-    )
+    with _current_database() as sessions:
+        return manage_api_key(
+            sessions,
+            action,
+            name=name,
+            access=access,
+            expires_days=expires_days,
+            max_tlp=max_tlp,
+            key_id=key_id,
+            scopes=scopes,
+            owner_kind=owner_kind,
+            owner=owner,
+            source_networks=source_networks,
+            overlap_seconds=overlap_seconds,
+            offset=offset,
+            limit=limit,
+        )
 
 
 def _mfa_switch() -> bool:
@@ -864,14 +878,26 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f'usage: insight api-key {{{",".join(API_KEY_ACTIONS)}}} [options]', file=sys.stderr)
             return 2
         if args.destination == 'create' and not args.name:
-            print('usage: insight api-key create --name NAME [--access read|read-write]', file=sys.stderr)
+            print('usage: insight api-key create --name NAME [--scope SCOPE]', file=sys.stderr)
             return 2
         try:
+            if args.clear_source_ips and args.allow_ip:
+                raise ValueError('Do not combine --clear-source-ips and --allow-ip')
+            if args.clear_source_ips and args.destination != 'rotate':
+                raise ValueError('Use --clear-source-ips only when rotating')
             print(
                 api_key(
                     args.destination,
                     name=args.name,
                     access=args.access,
+                    key_id=args.key_id,
+                    scopes=args.scope,
+                    owner_kind=args.owner_kind,
+                    owner=args.owner,
+                    source_networks=[] if args.clear_source_ips else args.allow_ip,
+                    overlap_seconds=args.overlap_seconds,
+                    offset=args.offset,
+                    limit=args.limit,
                     expires_days=args.expires_days,
                     max_tlp=args.max_tlp.upper() if args.max_tlp else None,
                 )

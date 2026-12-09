@@ -4,6 +4,12 @@
 
 ### Added
 
+- Named API keys with person/service owners, explicit scopes, TLP ceilings, expiry, optional source-IP
+  allowlists and independent revocation. Host CLI commands list keys, inspect safe metadata and show each
+  key's activity. Admins can read the same inventory in Settings. Tokens remain hash-only and host-managed.
+- Key rotation supports an explicit overlap of up to 24 hours (default zero). Revocation ends all overlap
+  credentials for that key family. MCP-scoped keys cannot carry `admin` or `write-sightings`.
+
 - Weekly digests now synthesize the full seven-day technical reporting into up to three evidence-linked
   themes, with practical checks and clear limits on week-to-week comparisons. Daily digests keep their
   specific 24-hour lead. Weekly report details expand beneath the synthesis; old editions remain unchanged.
@@ -42,6 +48,17 @@
   Weekly still covers seven days. The calendar option and existing schedule settings remain available.
 
 ### Upgrade notes
+
+- **RM-08 / migration 0036:** the existing token keeps its exact old access, hash, expiry and TLP limit.
+  It is labelled Legacy. New keys default to `read-intel`; select `taxii` or `mcp` for those transports.
+  Use `insight api-key list` to find IDs, then `--key-id` for rotation or revocation when several keys exist.
+  Rotation of a legacy key requires explicit `--scope` choices and never carries legacy access forward.
+  Clients that shared a REST-write/MCP key must move to separate keys; an explicit bounded overlap allows
+  that change without downtime. New `--access read-feedback` profiles write sightings only; existing
+  migrated feedback keys keep RFI intake. A new RFI writer requires the explicit `admin` scope.
+- Back up before migration. Downgrading from 0036 revokes scoped keys and overlapping legacy originals,
+  with audit events, because old code cannot enforce their scopes, IP lists or retirement deadline.
+  Re-upgrading does not revive them. An untouched migrated original retains its old state.
 
 - Migration `0035` adds the digest refresh interval. Existing schedules keep calendar mode (`0`); the new
   two-hour option (`120` minutes) requires an explicit admin choice. Back up before upgrading. Source

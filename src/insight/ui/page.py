@@ -26,6 +26,7 @@ from ..appearance import (
 from ..models import SessionFactory
 from ..permissions import Permission
 from ..ratelimit import READ
+from .api_keys import build_api_keys
 from .appearance import TextSizeSwitch, ThemeSwitch
 from .confidence import build_source_ratings
 from .digest_settings import build_digest_settings
@@ -113,6 +114,9 @@ def _too_many_page_loads(app: FastAPI, request: Request) -> Response | None:
 def _settings(ws: Workspace) -> ui.expansion:
     """The Settings section; returns the advanced intelligence questions, which other links open."""
     heading('Settings', 1)
+    if ws.can(Permission.API_KEYS):
+        with ui.column().classes('panel w-full p-4 sm:p-5').mark('api-keys'):
+            build_api_keys(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):
         build_digest_settings(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):

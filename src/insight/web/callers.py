@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Final, Literal, TypeAlias
+from typing import Any, Final, Literal, TypeAlias, cast
 
-from .. import apikeys
+from .. import apikeys, key_scopes
 from ..permissions import OPERATOR_ROLE, Permission, Role, key_role, role_allows
 
 
@@ -26,9 +26,15 @@ class Caller:
     #: What the caller may do (ADR 0046). Only a person's role is taken as given (``None``: nothing); a key's
     #: follows from its access level and the operator's is admin, whatever is passed.
     role: Role | None = None
+    #: None only for migrated legacy credentials; explicit scopes always narrow the route boundary.
+    scopes: frozenset[str] | None = None
 
     def __post_init__(self) -> None:
         if self.kind == 'api_key':
+            if self.scopes is not None:
+                object.__setattr__(
+                    self, 'access', cast(apikeys.Access, key_scopes.access_for_scopes(self.scopes))
+                )
             object.__setattr__(self, 'role', key_role(self.access))  # never an admin
         elif self.kind == 'public':
             # A visitor reads published intelligence only: a viewer, TLP:CLEAR, whatever is passed.

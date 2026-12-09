@@ -235,8 +235,13 @@ def test_api_key_lifecycle(sqlite_env: Path, capsys: pytest.CaptureFixture[str])
     assert 'last used never' in status
     assert token not in status
 
-    assert cli.main(['api-key', 'create', '--name', 'second']) == 1
-    assert f'API key {key_id} is already active; rotate or revoke it first' in capsys.readouterr().err
+    assert cli.main(['api-key', 'create', '--name', 'second']) == 0
+    second_id = apikeys.parse_key_id(key_from(capsys.readouterr().out))
+    assert second_id is not None
+    assert cli.main(['api-key', 'rotate']) == 1
+    assert 'Several API keys' in capsys.readouterr().err
+    assert cli.main(['api-key', 'revoke', '--key-id', second_id]) == 0
+    capsys.readouterr()
 
     assert cli.main(['api-key', 'rotate', '--access', 'read-write', '--expires-days', '7']) == 0
     rotated = capsys.readouterr().out
@@ -255,8 +260,8 @@ def test_api_key_lifecycle(sqlite_env: Path, capsys: pytest.CaptureFixture[str])
 @pytest.mark.parametrize(
     ('argv', 'message'),
     [
-        (['api-key'], 'usage: insight api-key {create,rotate,revoke,status}'),
-        (['api-key', 'delete'], 'usage: insight api-key {create,rotate,revoke,status}'),
+        (['api-key'], 'usage: insight api-key {create,rotate,revoke,status,list,show,audit}'),
+        (['api-key', 'delete'], 'usage: insight api-key {create,rotate,revoke,status,list,show,audit}'),
         (['api-key', 'create'], 'usage: insight api-key create --name NAME'),
     ],
 )

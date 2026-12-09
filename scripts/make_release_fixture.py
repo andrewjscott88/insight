@@ -132,7 +132,15 @@ def build(path: Path) -> None:
             services.save_fetch_state(
                 db, kev_url, etag='"fixture"', last_modified='', payload_sha256='0' * 64, version='1'
             )
-            services.create_api_key(db, name='fixture', access='read', max_tlp='GREEN')
+            services.create_api_key(
+                db,
+                name='fixture',
+                scopes=['read-intel', 'taxii'],
+                owner_kind='service',
+                owner='release-fixture',
+                max_tlp='GREEN',
+                source_networks=['192.0.2.0/24'],
+            )
             services.start_operator_session(db, binding='fixture', at=when)  # its ID is thrown away
             # 1.1.0 (ADR 0046): a person who signs in through the identity provider, with a session.
             person = User(

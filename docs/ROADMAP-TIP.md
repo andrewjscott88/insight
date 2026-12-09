@@ -1028,9 +1028,14 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-08. Named, scoped, multiple API keys
 
+**Implemented for review:** ADR 0053, migration 0036. Host-managed independent keys, scoped REST/TAXII/MCP,
+source-IP limits, bounded overlap and admin-only Settings inventory. Original legacy access survives migration
+only; rotation requires explicit scopes. MCP keys never carry write scopes. No new account or HTTP route.
+
 - **Phase:** Now (0–30 days) · **Theme:** PLT/INT · **Effort:** M · **Impact:** High
 - **Depends on:** none
-- **Links:** ADR 0012, ADR 0014, `models.py` (`ApiKey`: "At most one key is active"), `apikeys.py`, `docs/ARCHITECTURE.md` (deferred "several named keys per user")
+- **Links:** ADR 0012, ADR 0014, [ADR 0053](adr/0053-scoped-api-keys.md), `models.py` (`ApiKey`),
+  `apikeys.py`, `key_scopes.py`, `docs/ARCHITECTURE.md`
 - **What:** Allow many active keys, each with a name, owner (person or service), scopes (for example
   `read-intel`, `read-blocklist`, `taxii`, `mcp`, `write-sightings`, `read-feedback`, `admin`), a TLP ceiling, an
   expiry, optional source-IP restrictions and last-used telemetry. Rotate keys without downtime, with an overlap
@@ -2126,7 +2131,7 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 - [ ] **RM-04** (M) Secure by default for any non-loopback deployment
 - [ ] **RM-05** (S) Record the standing constraints and the integration posture
 - [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects
-- [ ] **RM-08** (M) Named, scoped, multiple API keys
+- [x] **RM-08** (M) Named, scoped, multiple API keys
 - [ ] **RM-09** (S) Public metrics and trust page
 - [ ] **RM-10** (M) Operator allowlists for known-good values
 - [ ] **RM-11** (S) Second-maintainer readiness

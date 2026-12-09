@@ -24,7 +24,7 @@ The narrower first release trades the research report's React, RabbitMQ/Celery, 
   `documents` (ingest, fingerprints, revisions), `search` (search, summaries, the reader view, stats),
   `entities` (pivots), `triage` (review, notes, watch terms), `brief` (the intel brief's facts), `exports`
   (IOC export queries), `sources` (source runs, enrichment cache, fetch state), `jobs` (queue and schedules),
-  `access` (API keys, MFA, sessions), `users` (people and their roles), and for threat guides ([ADR 0025](adr/0025-threat-guides.md)) `actors` (actors,
+  `access` (MFA, sessions), `api_keys` (scoped credentials and rotation), `api_key_views` (safe key inventory), `users` (people and their roles), and for threat guides ([ADR 0025](adr/0025-threat-guides.md)) `actors` (actors,
   report links, industry decisions), `threat_profiles` (an industry's top ten), `threat_guides` (a guide's
   facts and the sweep list), `rules` (YARA, Sigma, Suricata and Snort as text) and `hunts` (hunt records).
 - `industries.py`: the fixed industry list and the reviewed words that map catalog labels and ATT&CK prose to it.
@@ -132,11 +132,12 @@ Read-only agent access lives at `POST /mcp` ([ADR 0039](adr/0039-read-only-mcp.m
 `web/routes/mcp.py` handles stateless JSON-RPC, `mcp_transport.py` checks current request metadata/headers,
 `mcp.py` owns the fixed catalog and result bounds, and
 `services/mcp.py` projects the existing TLP-aware domain reads. The only permission exception is read-key
-access to this exact read-only transport POST. It uses the existing key verifier and audit actor, a separate
+access to this exact read-only transport POST; scoped credentials also require `mcp` (ADR 0053).
+It uses the existing key verifier and audit actor, a separate
 rate policy, and no browser-session fallback, SDK, schema migration or external calls.
 
 JSON routes live under `/api`. Each is reachable with the browser session (cookie plus `X-CSRF-Token` on writes;
-`/api/session` hands out the token) or the single API key (`Authorization: Bearer`, no CSRF). Contracts are not
+`/api/session` hands out the token) or a scoped API key (`Authorization: Bearer`, no CSRF). Contracts are not
 versioned yet; breaking changes are listed in the CHANGELOG. Usage: [API_GUIDE](API_GUIDE.md); fields:
 [API](API.md).
 
@@ -153,15 +154,19 @@ TLS reverse proxy (optional; the container listens on loopback)
       1. credential   Bearer key (hash lookup; uniform 401; invalid keys throttled per address)
                       or session (401) + CSRF on writes (403)
       2. authorise    read-only key: GET only; browser-only routes; TLP-limited key: no audit, no enrichment
-      3. permission   the route's permission (method + path template, web/route_permissions.py) against
+      3. permission   the scoped key grant (ADR 0053), then the route's permission (method + path template, web/route_permissions.py) against
                       the caller's role; no entry or a lower role → 403 (ADR 0046)
       4. rate limit   token bucket per caller and policy (read / write / ioc-export) → 429 + Retry-After
  → route              opens the transaction with the caller as audit actor and passes its TLP limit
  → services           the only SQL layer; TLP limits become one condition on Document.tlp
 ```
 
-- **API key** (`apikeys.py`, ADR 0012): `insk_<key id>_<secret>`; SHA-256 stored; one active key, managed only
-  from the CLI/Makefile on the host, so neither a browser session nor a key can mint keys.
+- **API keys** (`apikeys.py`, `key_scopes.py`, ADR 0053): `insk_<key id>_<secret>`; SHA-256 stored. Many
+  independently named, owned and scoped keys can be active. Only the host CLI manages them; Settings has
+  an admin-only paged inventory and safe activity view. Source-IP checks use the trusted request peer.
+  Rotation overlap defaults to zero and is capped at 24 hours; family revocation ends every overlap token.
+  Migration 0036 preserves original legacy access until expiry/revocation/explicitly scoped rotation.
+  `mcp` cannot coexist with write scopes on a new or rotated key. Existing browser-only controls remain.
 - **Rate limiting** (`ratelimit.py`): in-process token buckets behind one method (`RateLimiter.hit`), with an
   injectable clock; authenticated callers and per-address invalid-key counting use separate limiters so one
   cannot evict the other. Moving to several workers means a shared store (e.g. Redis) behind the same method.
@@ -196,8 +201,9 @@ globally throttled for the whole instance.
 3. Identity-provider accounts and roles are done (1.1.0, ADR 0046); recipient/group handling of TLP is not.
    API work designed but deferred so far: a versioned
    `/api/v1` with deprecation headers, a published OpenAPI contract with response models, RFC 9457 problem
-   details, cursor pagination, `202 Accepted` jobs for syncs and large exports, `Idempotency-Key`, and several
-   named keys per user. Insight runs as one worker: shared rate limits for several workers are not planned.
+   details, cursor pagination, `202 Accepted` jobs for syncs and large exports, and `Idempotency-Key`.
+   Named scoped keys are implemented in ADR 0053. Insight runs as one worker: shared rate limits for
+   several workers are not planned.
 4. Add asset inventory relevance, investigations and watchlist notifications.
 5. Add structured import/export and source-specific licensing/retention controls.
 6. LLM enrichment is not planned: Insight writes nothing with a model ([LLM_EXTENSION.md](LLM_EXTENSION.md)

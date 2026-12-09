@@ -133,24 +133,29 @@ delete-report: env-file ## Delete a report (legal/retention): ID=... REASON='tic
 # One argument as a single-quoted shell word, whatever it contains (a quote becomes '\'').
 shell-quote = '$(subst ','\'',$(1))'
 
-##@ API key (Docker; one key at a time, see docs/API.md)
+##@ API keys (Docker; named independent credentials, see docs/API.md)
 
 .PHONY: api-key-create api-key-status api-key-rotate api-key-revoke
-api-key-create: env-file ## Create the key: NAME=siem [ACCESS=read-feedback|read-write] [MAX_TLP=GREEN]
-	@test -n "$(NAME)" || { echo "usage: make api-key-create NAME=siem [ACCESS=read-write] [MAX_TLP=GREEN] [EXPIRES=90]" >&2; exit 2; }
+api-key-create: env-file ## Create a key: NAME=siem [SCOPE=taxii] [MAX_TLP=GREEN] (more scopes: use the CLI)
+	@test -n $(call shell-quote,$(NAME)) || { echo "usage: make api-key-create NAME=siem [SCOPE=taxii] [MAX_TLP=GREEN] [EXPIRES=90]" >&2; exit 2; }
 	$(COMPOSE) run --rm $(SERVICE) insight api-key create $(KEY_ARGS)
 
 api-key-status: env-file ## Key ID, access, TLP limit, expiry and last use (never the key itself)
-	$(COMPOSE) run --rm $(SERVICE) insight api-key status
+	$(COMPOSE) run --rm $(SERVICE) insight api-key status $(if $(KEY_ID),--key-id $(call shell-quote,$(KEY_ID)))
 
-api-key-rotate: env-file ## Replace the key; the old one stops at once (optional ACCESS, MAX_TLP, EXPIRES)
+api-key-rotate: env-file ## Rotate KEY_ID, optionally OVERLAP=seconds (default 0)
 	$(COMPOSE) run --rm $(SERVICE) insight api-key rotate $(KEY_ARGS)
 
-api-key-revoke: env-file ## Revoke the key immediately
-	$(COMPOSE) run --rm $(SERVICE) insight api-key revoke
+api-key-revoke: env-file ## Revoke KEY_ID and its overlap family immediately
+	$(COMPOSE) run --rm $(SERVICE) insight api-key revoke $(if $(KEY_ID),--key-id $(call shell-quote,$(KEY_ID)))
 
-KEY_ARGS = $(if $(NAME),--name '$(NAME)') $(if $(ACCESS),--access $(ACCESS)) \
-	$(if $(MAX_TLP),--max-tlp $(MAX_TLP)) $(if $(EXPIRES),--expires-days $(EXPIRES))
+KEY_ARGS = $(if $(NAME),--name $(call shell-quote,$(NAME))) \
+	$(if $(ACCESS),--access $(call shell-quote,$(ACCESS))) \
+	$(if $(MAX_TLP),--max-tlp $(call shell-quote,$(MAX_TLP))) \
+	$(if $(EXPIRES),--expires-days $(call shell-quote,$(EXPIRES))) \
+	$(if $(KEY_ID),--key-id $(call shell-quote,$(KEY_ID))) \
+	$(if $(SCOPE),--scope $(call shell-quote,$(SCOPE))) \
+	$(if $(OVERLAP),--overlap-seconds $(call shell-quote,$(OVERLAP)))
 
 ##@ Sign-in MFA (Docker; off by default)
 

@@ -67,6 +67,8 @@ class Permission(StrEnum):
     #: People who sign in through the identity provider: their roles, turning them off, signing them out and
     #: removing them (Settings → People); and the audit trail that names them.
     PEOPLE = 'people'
+    #: View key ownership, scope, expiry and activity. Credentials are managed only on the host.
+    API_KEYS = 'api-keys'
 
 
 #: The lowest role allowed each permission: the matrix in ADR 0046.
@@ -86,6 +88,7 @@ MINIMUM_ROLE: Final[Mapping[Permission, Role]] = MappingProxyType(
         Permission.ALERTS: 'admin',
         Permission.DEMO: 'admin',
         Permission.PEOPLE: 'admin',
+        Permission.API_KEYS: 'admin',
     }
 )
 

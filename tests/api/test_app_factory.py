@@ -136,7 +136,7 @@ def keyed_request(method: str, token: str, path: str = '/api/stats') -> Request:
 def test_auth_dependency_with_api_keys(method: str, access: str, path: str, status: int | None) -> None:
     caller = main.Caller('api_key', 'abc', 'read-write' if access == 'read-write' else 'read')
 
-    def verify(token: str) -> tuple[main.Caller | None, str]:
+    def verify(token: str, source_ip: str | None = None) -> tuple[main.Caller | None, str]:
         return (caller, 'ok') if token == 'good' else (None, 'unknown')
 
     require_auth = main.auth_dependency(lambda _session: None, verify_key=verify)

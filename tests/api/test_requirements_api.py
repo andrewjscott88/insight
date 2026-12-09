@@ -167,10 +167,14 @@ def test_a_tlp_limited_key_sees_and_counts_only_what_it_may(
     assert above.status_code in (403, 422)
 
 
-def test_a_read_feedback_key_files_requests_and_reads_answers_but_changes_nothing_else(
+def test_a_migrated_read_feedback_key_keeps_its_rfi_intake_and_read_access(
     app: FastAPI, client: TestClient, authed: TestClient
 ) -> None:
     hunt = key(app, 'read-feedback', 'AMBER')
+    with app.state.session_factory.begin() as db:
+        original = services.active_api_key(db)
+        assert original is not None
+        original.legacy_access, original.scopes = 'read-feedback', '[]'  # State written only by 0036.
     filed = client.post(
         '/api/rfis',
         headers=hunt,

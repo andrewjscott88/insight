@@ -327,11 +327,21 @@ containerised Keycloak on every release (`docs/CI_CD.md`, "Sign-in through Keycl
 6. Then change production, the same way. Changing the issuer, the client ID or `INSIGHT_SSO_ONLY` signs
    everyone out once.
 
-### The API key
-`insight api-key status` shows the key ID, access, expiry and last use (in Docker: `docker compose exec insight
-insight api-key status`). Rotate before the expiry date with `insight api-key rotate`, then paste the new key
-into the SIEM or script: the old key stops working immediately. Rotating `INSIGHT_SESSION_SECRET` does not
-affect the key. `429` responses with `Retry-After` mean a client exceeded its rate limit (docs/API.md).
+### API keys
+`insight api-key list` shows each key's owner, scopes, expiry, source-IP restriction and last use. Use a
+separate credential for each service. Select `--scope taxii` for a TAXII consumer, `--scope mcp` for an outside
+reader and `--scope write-sightings` for a sightings sender. MCP and write scopes cannot share a credential.
+
+Rotate before expiry with `insight api-key rotate --key-id ID --overlap-seconds 3600`, update the client, and
+let the old token retire after that window. Omit overlap to stop it at once. `revoke --key-id ID` immediately
+ends all overlapping tokens in that family, without stopping other integrations. If there are several active
+families, commands without an ID refuse to guess. Session-secret changes do not affect API keys.
+
+Settings shows inventory and safe activity only to admins. `insight api-key audit --key-id ID` shows the
+same action names and times. Migration 0036 labels the old key Legacy and preserves its current access.
+Its rotation requires explicit scopes; split any combined MCP/REST writer into two keys. Downgrading revokes
+new scoped keys and overlap originals rather than losing their restrictions. `429` with `Retry-After`
+means a client exceeded its per-key budget ([API reference](API.md)).
 
 ### Sign-in second factor (MFA)
 This second factor protects the workspace password (the built-in operator). People who sign in through your
@@ -859,7 +869,7 @@ Uvicorn logs every request line.
 | --- | --- |
 | Password or secret may be exposed | Rotate both (§4), then review logs for sign-ins you did not make. `.env` is plaintext: check who can read it. |
 | Phone with the authenticator app lost | `make mfa-reset`, then `make mfa-enable` with the new phone (see §4). If the phone may be in someone else's hands, also rotate `INSIGHT_PASSWORD`. |
-| API key may be exposed | `insight api-key revoke` (immediate), then `insight api-key create` and update the client. Check `insight.auth` logs for `API key <key ID>` writes and `Rejected API key` lines, and the audit log for unexpected changes. |
+| API key may be exposed | `insight api-key revoke --key-id ID` (ends its whole overlap family), then `insight api-key create --name NAME --scope SCOPE` and update the client. Check `insight.auth` logs for `API key <key ID>` writes and `Rejected API key` lines, and the audit log for unexpected changes. |
 | Unknown sign-ins or brute force | Confirm the port is bound to 127.0.0.1 (`docker compose port insight 8080`); rotate credentials; find the local process responsible |
 | Secret committed to git | Rotate it, then purge the history (`git filter-repo`). gitleaks in CI should have flagged it. |
 | Vulnerable dependency (CI, Trivy, Dependabot) | Wait for (or trigger) `lock-refresh`, then release through the normal gates. Do not hot-patch the container. |
