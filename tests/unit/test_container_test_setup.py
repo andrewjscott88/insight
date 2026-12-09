@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import secrets
 import ssl
 import threading
@@ -159,6 +160,22 @@ def tls_server(directory: Path) -> Iterator[tuple[int, list[str | None]]]:
         server.server_close()
         thread.join(timeout=5)
         assert not thread.is_alive()
+
+
+def test_fixture_declares_its_certificate_name_for_clients_without_sni(
+    fixture_values: tuple[dict[str, str], Path],
+) -> None:
+    """Regression: default Java localhost connections omitted SNI, leaving the proxy no matching name."""
+    values, directory = fixture_values
+    caddyfile = (directory / 'Caddyfile').read_text()
+    global_options = re.match(r'\s*\{([^}]*)\}\s*', caddyfile)
+    assert global_options is not None
+    assert global_options.group(1).split() == ['default_sni', 'localhost']
+    assert values['INSIGHT_E2E_URL'] == 'https://localhost:8443'
+    site = caddyfile[global_options.end() :]
+    assert site.startswith('https://localhost, https://127.0.0.1 {\n')
+    assert '  tls /certs/cert.pem /certs/key.pem\n' in site
+    assert '  reverse_proxy insight:8080\n' in site
 
 
 def test_fixture_https_url_sends_the_certificate_name(

@@ -85,6 +85,8 @@
   The synthetic TLS server also sets an explicit TLS 1.2 minimum; certificate verification stays enabled.
 - The ZAP baseline uses the test proxy's IPv4 loopback listener and keeps the named HTTPS URL. A bounded
   check from the pinned scanner image verifies that route with the generated CA before scanning.
+- The disposable test proxy selects its existing `localhost` certificate when Java sends no server
+  name during TLS setup. The generated CA, hostname verification and scanner checks remain in place.
 - Secure-default container checks use the certificate's `localhost` name and verify HTTPS readiness
   before smoke tests. Test credentials are omitted from command arguments and unused config files;
   the runner's environment file is private before credentials are written. TLS checks stay enabled.

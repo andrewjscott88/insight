@@ -64,9 +64,9 @@ local TLS certificate and an actually paired authenticator. HTTP clients trust t
 Chromium pins only that test certificate's public key. Ordinary UI checks may reuse a live session
 obtained with both factors; independent-device and sign-in checks still perform the full flow.
 
-The TLS fixture advertises `https://localhost:8443`, so clients send the certificate's server name even
-when Docker maps the proxy's port. Setup checks the external HTTPS health response with the generated
-CA before reporting readiness; a certificate error fails immediately and the 60-second bound is unchanged.
+The TLS fixture advertises `https://localhost:8443`. Python and Chromium send the certificate's server
+name during the handshake, including through Docker's port mapping. Setup checks HTTPS health with the
+generated CA before reporting readiness. A certificate error fails immediately; the bound stays at 60 seconds.
 It never disables verification. Failed smoke checks report HTTP status or exception classes without
 URLs, response bodies or credential values, and failure cleanup includes proxy logs. Generated secrets
 travel to Docker through its process environment, not command arguments. The runner environment file is
@@ -88,3 +88,13 @@ check from the same pinned ZAP image and host network uses IPv4 and the read-onl
 `/health` before scanning. It never skips certificate verification or sends the request through a proxy.
 The old connection-refused log cannot establish the address family it used. The new gate verifies
 deterministic IPv4 connectivity; a passing check cannot prove which address the old run selected.
+
+Java's default TLS stack omits the server-name extension (SNI) for the single-label name `localhost`.
+The generated test Caddyfile therefore sets
+[`default_sni localhost`](https://caddyserver.com/docs/caddyfile/options#default-sni), selecting the
+existing localhost certificate when a client sends no name. This setting is confined to the disposable
+proxy. The named URL, certificate names, generated CA, client verification and scanner criteria remain
+the same. OpenJDK's `Utilities.rawToSNIHostName` requires a dotted, non-IP hostname
+([source](https://github.com/openjdk/jdk21u/tree/44be5c6faa2608aa81e9bf95d7aeb669a5308e1c)).
+The configuration regression keeps this fixed name and the existing TLS site together; the pinned
+Caddy and ZAP container gate checks their actual handshake. Java is not required by Insight or its tests.

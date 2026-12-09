@@ -203,7 +203,9 @@ def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
     public = run('openssl', 'x509', '-in', str(cert), '-pubkey', '-noout')
     der = run('openssl', 'pkey', '-pubin', '-outform', 'DER', data=public)
     spki = base64.b64encode(hashlib.sha256(der).digest()).decode()
+    # Default Java localhost handshakes omit SNI; this throwaway proxy has one fixed certificate name.
     (directory / 'Caddyfile').write_text(
+        '{\n  default_sni localhost\n}\n'
         'https://localhost, https://127.0.0.1 {\n'
         '  tls /certs/cert.pem /certs/key.pem\n'
         '  reverse_proxy insight:8080\n}\n'
