@@ -96,3 +96,21 @@ Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
 Upstream licensing transition notice and Apache-2.0/MIT terms are preserved in
 tests/fixtures/mcp/LICENSE; source and file digest are in the adjacent README.md.
 https://github.com/modelcontextprotocol/modelcontextprotocol
+
+Extraction corpus additions (RM-07)
+----------------------------------
+NCSC malware-analysis metadata and indicator excerpts contain public sector
+information licensed under the Open Government Licence v3.0:
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+Source: UK National Cyber Security Centre, Crown copyright. The NCSC directory
+states its reports/rules/STIX reuse terms at:
+https://www.ncsc.gov.uk/section/keep-up-to-date/malware-analysis-reports
+Each corpus entry identifies the original report and page. No logos or
+third-party illustrations/prose are included.
+
+CISA Code & Media Analysis hash metadata is from cisagov/CHIRP at revision
+ae532f6b86f007bac82ca40bab25a48dbf64b3ce, licensed under CC0-1.0:
+https://github.com/cisagov/CHIRP/blob/ae532f6b86f007bac82ca40bab25a48dbf64b3ce/LICENSE
+Original Insight fixtures remain MIT. The three retained government-authored
+CISA/FBI snippets record their advisory sources and 17 U.S.C. 105 reuse basis.
+See tests/corpus/README.md and the per-entry source/licence/labelling-notes.

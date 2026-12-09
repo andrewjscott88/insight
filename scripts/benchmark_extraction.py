@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 from collections import defaultdict
 from collections.abc import Sequence
@@ -28,6 +29,24 @@ BASELINE = ROOT / 'benchmarks' / 'extraction-baseline.json'
 TOLERANCE = 0.01  # one percentage point
 
 Pair = tuple[str, str]
+
+
+def wilson_interval(successes: int, total: int) -> tuple[float, float] | None:
+    """Two-sided 95% Wilson score interval; no observations means no interval.
+
+    These describe the labelled indicator decisions in this corpus. Entries from one
+    report and constructed variants are related, not an independent field sample.
+    """
+    if not 0 <= successes <= total:
+        raise ValueError('Success count must be between zero and the total')
+    if total == 0:
+        return None
+    z = 1.959963984540054
+    proportion = successes / total
+    denominator = 1 + z * z / total
+    centre = (proportion + z * z / (2 * total)) / denominator
+    margin = z * math.sqrt(proportion * (1 - proportion) / total + z * z / (4 * total * total)) / denominator
+    return max(0.0, centre - margin), min(1.0, centre + margin)
 
 
 @dataclass
@@ -118,8 +137,31 @@ def regressions(scores: dict[str, dict[str, float]], baseline: dict[str, dict[st
 
 
 def markdown(result: Result, problems: list[str]) -> str:
-    lines = ['## Extraction quality', '', '| kind | precision | recall |', '| --- | --- | --- |']
-    lines += [f'| {k} | {v["precision"]:.1%} | {v["recall"]:.1%} |' for k, v in result.scores().items()]
+    def interval(successes: int, total: int) -> str:
+        bounds = wilson_interval(successes, total)
+        return f'{bounds[0]:.1%}–{bounds[1]:.1%}' if bounds is not None else 'n/a (no observations)'
+
+    lines = [
+        '## Extraction quality',
+        '',
+        '| kind | TP | FP | FN | precision | 95% interval | recall | 95% interval |',
+        '| --- | ---: | ---: | ---: | ---: | --- | ---: | --- |',
+    ]
+    counts = dict(sorted(result.per_kind.items()))
+    counts['overall'] = result.overall
+    lines += [
+        f'| {kind} | {c.tp} | {c.fp} | {c.fn} | {c.precision:.1%} | {interval(c.tp, c.tp + c.fp)} | '
+        f'{c.recall:.1%} | {interval(c.tp, c.tp + c.fn)} |'
+        for kind, c in counts.items()
+    ]
+    lines += [
+        '',
+        'TP = correctly found; FP = false positives; FN = missed. Intervals are two-sided 95% Wilson '
+        'score intervals over indicator decisions (precision: TP + FP; recall: TP + FN).',
+        'Related excerpts and constructed variants are not independent reports. These descriptive '
+        'intervals are not a claim about performance on unseen reports. A zero denominator retains '
+        'the existing gate score of 100%, but has no interval.',
+    ]
     lines += ['', f'**Regressions:** {"; ".join(problems) if problems else "none"}', '']
     lines += ['<details><summary>Missed indicators</summary>', '', *[f'- {m}' for m in result.misses], '']
     lines += ['</details>', '<details><summary>False positives</summary>', '']

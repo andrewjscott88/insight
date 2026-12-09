@@ -328,8 +328,10 @@ def test_full_length_notional_report(context: Any) -> None:
 
 
 def test_second_notional_report_tlp_and_javascript_offsets(context: Any) -> None:
-    """SALT MERIDIAN: its TLP:RED marking is enforced, and the API's *_utf16 offsets slice correctly in
-    JavaScript even after the astral-plane emoji (the code-point offsets would be off by one there)."""
+    """Regression: the wrapped SHA-256 is one observation, retaining TLP:RED and JavaScript offsets.
+
+    The API's *_utf16 offsets slice correctly after the astral-plane emoji; code points would not.
+    """
     text = (Path(__file__).parent.parent / 'corpus' / 'reports' / 'notional-salt-meridian.md').read_text(
         'utf-8'
     )
@@ -343,7 +345,7 @@ def test_second_notional_report_tlp_and_javascript_offsets(context: Any) -> None
     page.get_by_role('button', name='Ingest document').click()
     expect(page.locator('.document-reader h2', has_text=title)).to_be_visible()
     expect(page.get_by_text('Handling label raised from TLP:AMBER to TLP:RED')).to_be_visible()
-    expect(page.get_by_text('Extracted observations (55)')).to_be_visible()
+    expect(page.get_by_text('Extracted observations (54)')).to_be_visible()
     doc_id = page.locator('a', has_text='Download this report as JSON').get_attribute('href').split('/')[3]
     # Array.from() iterates code points (Python semantics); String.slice() uses UTF-16 code units.
     check = page.evaluate(
@@ -360,6 +362,7 @@ def test_second_notional_report_tlp_and_javascript_offsets(context: Any) -> None
         }""",
         doc_id,
     )
+    assert check['total'] == 54
     assert check['bad'] == 0
     assert check['naive'] > 0  # the code-point offsets really are wrong for JavaScript after the emoji
 

@@ -1005,7 +1005,9 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
   line of defence against an XSS slip.
 - **Current state:** Strict nonce-based CSP ships in report mode with `INSIGHT_CSP=enforce` available. The
   remaining headers, bounded public diagnostic audit intake, reviewed static NiceGUI assets and enforced
-  browser/ZAP gates are implemented. Browser and ZAP gate evidence is required before closing this item.
+  browser/ZAP gates are implemented. Enforced Chromium checks and axe passed on desktop and phone in both
+  themes. Signed-in baseline and active ZAP scans passed with no CSP, Permissions-Policy, COOP or CORP alerts
+  at any severity.
 - **Acceptance criteria:** ZAP reports no CSP, Permissions-Policy or COOP alerts; Playwright with axe passes on
   every screen with CSP enforced; a test asserts the header on HTML, API and static responses; violations show
   in the audit log.
@@ -1195,6 +1197,10 @@ container fixtures. The current defaults supersede the historical 0.6.0 findings
 
 #### RM-07. Extraction corpus, phase 1, and two known defects
 
+- **Delivered:** 279 attributed entries, both hash regressions fixed, per-kind 95% Wilson intervals in CI,
+  and exact per-entry labels alongside the unchanged one-point gate. Published excerpts and constructed
+  cases are counted separately. See [the corpus notes](../tests/corpus/README.md) and
+  [ADR 0056](adr/0056-extraction-corpus-and-hash-boundaries.md).
 - **Phase:** Now (0–30 days) · **Theme:** QA/IOC · **Effort:** M · **Impact:** High
 - **Depends on:** none
 - **Links:** TIP 1.7 (#9), ADR 0007, `docs/EXTRACTION.md`, `scripts/benchmark_extraction.py`, `tests/corpus/`
@@ -2130,11 +2136,11 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 
 - [ ] **RM-01** (S) Green nightly, patched image, close #91
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift
-- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers — implemented in ADR 0054;
-  enforced browser and ZAP acceptance evidence pending.
+- [x] **RM-03** (M) Content-Security-Policy and the remaining browser headers — ADR 0054; enforced browser
+  and axe checks, plus both strict ZAP header gates, passed.
 - [x] **RM-04** (M) Secure by default for any non-loopback deployment (ADR 0055)
 - [ ] **RM-05** (S) Record the standing constraints and the integration posture
-- [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects
+- [x] **RM-07** (M) Extraction corpus, phase 1, and two known defects
 - [ ] **RM-08** (M) Named, scoped, multiple API keys
 - [ ] **RM-09** (S) Public metrics and trust page
 - [ ] **RM-10** (M) Operator allowlists for known-good values

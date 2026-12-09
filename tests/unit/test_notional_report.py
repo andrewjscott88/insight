@@ -57,12 +57,6 @@ def report(name: str = GLASS, **changes: str) -> DocumentInput:
     return DocumentInput(**{**fields, **changes})
 
 
-# The even 32+32 split in the SALT MERIDIAN table is one SHA-256 to a reader but is indistinguishable from two
-# MD5 lines; the extractor deliberately keeps the safe reading (see docs/EXTRACTION.md).
-EVEN_SPLIT_HASH = ('sha256', '9c8b7a6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b')
-EVEN_SPLIT_PARTS = {('md5', '9c8b7a6d5e4f3a2b1c0d9e8f7a6b5c4d'), ('md5', '3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b')}
-
-
 # --------------------------------------------------------------------------- extraction against ground truth
 
 
@@ -70,13 +64,12 @@ def test_glass_harbor_extraction_matches_ground_truth_exactly() -> None:
     assert found_in(GLASS) == truth_of(GLASS)
 
 
-def test_salt_meridian_extraction_matches_ground_truth_except_the_documented_even_split() -> None:
-    found, truth = found_in(SALT), truth_of(SALT)
-    assert truth - found == {EVEN_SPLIT_HASH}
-    assert found - truth == EVEN_SPLIT_PARTS
+def test_salt_meridian_extraction_matches_ground_truth_exactly() -> None:
+    """Regression: the explicitly labelled, wrapped SHA-256 used to become two false MD5 values."""
+    assert found_in(SALT) == truth_of(SALT)
 
 
-@pytest.mark.parametrize(('name', 'mentions'), [(GLASS, 38), (SALT, 55)])
+@pytest.mark.parametrize(('name', 'mentions'), [(GLASS, 38), (SALT, 54)])
 def test_mention_counts_are_stable(name: str, mentions: int) -> None:
     """A change here is a behaviour change: review the benchmark report and re-baseline deliberately."""
     result = extract(text_of(name))
@@ -129,7 +122,7 @@ def test_offsets_are_code_points_and_utf16_is_available(db: Session) -> None:
 # --------------------------------------------------------------------------- services (both databases)
 
 
-@pytest.mark.parametrize(('name', 'observations'), [(GLASS, 38), (SALT, 55)])
+@pytest.mark.parametrize(('name', 'observations'), [(GLASS, 38), (SALT, 54)])
 def test_ingest_preserves_exact_evidence(db: Session, name: str, observations: int) -> None:
     text = text_of(name)
     doc, created = services.ingest(db, report(name))

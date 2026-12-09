@@ -28,9 +28,6 @@ ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / 'tests' / 'corpus' / 'reports'
 SCHEMA = json.loads((ROOT / 'docs' / 'schemas' / 'insight-ioc-v1.schema.json').read_text('utf-8'))
 GLASS, SALT = 'notional-intrusion-report', 'notional-salt-meridian'
-# The extractor's documented limitation (docs/EXTRACTION.md): an even 32+32 wrapped SHA-256 stays two MD5s.
-EVEN_SPLIT_HASH = ('sha256', '9c8b7a6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b')
-EVEN_SPLIT_PARTS = {('md5', '9c8b7a6d5e4f3a2b1c0d9e8f7a6b5c4d'), ('md5', '3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b')}
 # Network-shaped text in these reports that is not an indicator and is deliberately left as written: file and
 # code names (their "TLDs" are not real TLDs) and firmware versions.
 NOT_NETWORK = {
@@ -54,8 +51,7 @@ def settings(settings: Settings) -> Settings:
 
 def truth(name: str) -> Keys:
     data = json.loads((REPORTS / f'{name}.expected.json').read_text('utf-8'))
-    found = {(kind, value) for kind, value in data['expected']}
-    return (found - {EVEN_SPLIT_HASH}) | EVEN_SPLIT_PARTS if name == SALT else found
+    return {(kind, value) for kind, value in data['expected']}
 
 
 def keys(export: dict[str, Any]) -> Keys:
@@ -93,9 +89,10 @@ def export(client: TestClient, **params: Any) -> dict[str, Any]:
 def test_exports_exactly_the_ground_truth_with_policy_labels(
     authed: TestClient, reports: dict[str, str]
 ) -> None:
+    """Regression: exports used to substitute two MD5 fragments for SALT MERIDIAN's labelled SHA-256."""
     full = export(authed)
     assert keys(full) == truth(GLASS) | truth(SALT)
-    assert (full['counts']['iocs'], full['counts']['documents'], full['counts']['mentions']) == (67, 2, 93)
+    assert (full['counts']['iocs'], full['counts']['documents'], full['counts']['mentions']) == (66, 2, 92)
     assert full['tlp'] == 'RED'  # SALT MERIDIAN's TLP:RED marking raised it; the file inherits it
     labels = {(frozenset(s['document_id'] for s in ioc['sources']), ioc['tlp']) for ioc in full['iocs']}
     assert labels == {
