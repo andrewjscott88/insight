@@ -1,0 +1,1174 @@
+{
+  "format": "insight-guide-goldens-1",
+  "reviewed_on": "2026-12-09",
+  "catalog_attack_version": "20.1",
+  "acceptance": "baseline_only_missing_families",
+  "scope": "Test-only desired family examples and observed current output. No runtime actor classification, query execution, verified tiers, or claim that a selected example covers a whole family.",
+  "cases": [
+    {
+      "name": "FIN7",
+      "kind": "actor",
+      "ref": "G0046",
+      "archetypes": [
+        "ecrime",
+        "ransomware"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G0046/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "endpoint-execution",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1059.001"
+          ],
+          "roadmap": [
+            "R28"
+          ]
+        },
+        {
+          "family": "remote-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1078",
+            "T1021.001"
+          ],
+          "roadmap": [
+            "R23"
+          ]
+        },
+        {
+          "family": "ransomware-impact",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1486"
+          ],
+          "roadmap": [
+            "R23"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G0046",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [
+          {
+            "template": "encoded-powershell",
+            "family": "execution",
+            "technique_ids": [
+              "T1059.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          },
+          {
+            "template": "scheduled-task",
+            "family": "persistence",
+            "technique_ids": [
+              "T1053.005"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          }
+        ],
+        "unrated_query_examples": 8,
+        "expected_family_examples": [
+          {
+            "family": "endpoint-execution",
+            "domain": "enterprise",
+            "example_techniques_present": [
+              "T1059.001"
+            ],
+            "example_techniques_missing": []
+          },
+          {
+            "family": "remote-access",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1021.001",
+              "T1078"
+            ]
+          },
+          {
+            "family": "ransomware-impact",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1486"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "remote-access",
+          "ransomware-impact"
+        ]
+      }
+    },
+    {
+      "name": "Scattered Spider",
+      "kind": "actor",
+      "ref": "G1015",
+      "archetypes": [
+        "ecrime",
+        "identity-cloud"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G1015/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "identity-authentication",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1078.004",
+            "T1621",
+            "T1556.006"
+          ],
+          "roadmap": [
+            "R24"
+          ]
+        },
+        {
+          "family": "cloud-account-control",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1098.003",
+            "T1484.002"
+          ],
+          "roadmap": [
+            "R24"
+          ]
+        },
+        {
+          "family": "remote-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1219.002"
+          ],
+          "roadmap": [
+            "R23"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G1015",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [
+          {
+            "template": "encoded-powershell",
+            "family": "execution",
+            "technique_ids": [
+              "T1059.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          }
+        ],
+        "unrated_query_examples": 4,
+        "expected_family_examples": [
+          {
+            "family": "identity-authentication",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1078.004",
+              "T1556.006",
+              "T1621"
+            ]
+          },
+          {
+            "family": "cloud-account-control",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1098.003",
+              "T1484.002"
+            ]
+          },
+          {
+            "family": "remote-access",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1219.002"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "identity-authentication",
+          "cloud-account-control",
+          "remote-access"
+        ]
+      }
+    },
+    {
+      "name": "Akira",
+      "kind": "actor",
+      "ref": "G1024",
+      "archetypes": [
+        "ecrime",
+        "ransomware"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G1024/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "remote-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1078",
+            "T1133"
+          ],
+          "roadmap": [
+            "R23"
+          ]
+        },
+        {
+          "family": "data-staging",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1560.001"
+          ],
+          "roadmap": [
+            "R23"
+          ]
+        },
+        {
+          "family": "ransomware-impact",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1486"
+          ],
+          "roadmap": [
+            "R23",
+            "R27"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G1024",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [
+          {
+            "template": "encoded-powershell",
+            "family": "execution",
+            "technique_ids": [
+              "T1059.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          },
+          {
+            "template": "archive-utility",
+            "family": "collection",
+            "technique_ids": [
+              "T1560.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          }
+        ],
+        "unrated_query_examples": 8,
+        "expected_family_examples": [
+          {
+            "family": "remote-access",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1078",
+              "T1133"
+            ]
+          },
+          {
+            "family": "data-staging",
+            "domain": "enterprise",
+            "example_techniques_present": [
+              "T1560.001"
+            ],
+            "example_techniques_missing": []
+          },
+          {
+            "family": "ransomware-impact",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1486"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "remote-access",
+          "ransomware-impact"
+        ]
+      }
+    },
+    {
+      "name": "APT29",
+      "kind": "actor",
+      "ref": "G0016",
+      "archetypes": [
+        "endpoint-apt",
+        "identity-cloud"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G0016/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "cloud-account-control",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1078.004",
+            "T1098.002",
+            "T1136.003"
+          ],
+          "roadmap": [
+            "R24"
+          ]
+        },
+        {
+          "family": "cloud-token-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1528",
+            "T1550.003"
+          ],
+          "roadmap": [
+            "R24"
+          ]
+        },
+        {
+          "family": "endpoint-execution",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1059.001"
+          ],
+          "roadmap": [
+            "R28"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G0016",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [
+          {
+            "template": "encoded-powershell",
+            "family": "execution",
+            "technique_ids": [
+              "T1059.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          },
+          {
+            "template": "scheduled-task",
+            "family": "persistence",
+            "technique_ids": [
+              "T1053.005"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          }
+        ],
+        "unrated_query_examples": 8,
+        "expected_family_examples": [
+          {
+            "family": "cloud-account-control",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1078.004",
+              "T1098.002",
+              "T1136.003"
+            ]
+          },
+          {
+            "family": "cloud-token-access",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1528",
+              "T1550.003"
+            ]
+          },
+          {
+            "family": "endpoint-execution",
+            "domain": "enterprise",
+            "example_techniques_present": [
+              "T1059.001"
+            ],
+            "example_techniques_missing": []
+          }
+        ],
+        "unrepresented_families": [
+          "cloud-account-control",
+          "cloud-token-access"
+        ]
+      }
+    },
+    {
+      "name": "Volt Typhoon",
+      "kind": "actor",
+      "ref": "G1017",
+      "archetypes": [
+        "edge-network"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G1017/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "network-pivoting",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1090.001",
+            "T1133",
+            "T1190"
+          ],
+          "roadmap": [
+            "R26"
+          ]
+        },
+        {
+          "family": "credential-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1003.001",
+            "T1003.003"
+          ],
+          "roadmap": [
+            "R28"
+          ]
+        },
+        {
+          "family": "endpoint-execution",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1059.001",
+            "T1047"
+          ],
+          "roadmap": [
+            "R28"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G1017",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [
+          {
+            "template": "encoded-powershell",
+            "family": "execution",
+            "technique_ids": [
+              "T1059.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          },
+          {
+            "template": "lsass-dump-command",
+            "family": "credential-access",
+            "technique_ids": [
+              "T1003.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          },
+          {
+            "template": "archive-utility",
+            "family": "collection",
+            "technique_ids": [
+              "T1560.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          }
+        ],
+        "unrated_query_examples": 12,
+        "expected_family_examples": [
+          {
+            "family": "network-pivoting",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1090.001",
+              "T1133",
+              "T1190"
+            ]
+          },
+          {
+            "family": "credential-access",
+            "domain": "enterprise",
+            "example_techniques_present": [
+              "T1003.001"
+            ],
+            "example_techniques_missing": [
+              "T1003.003"
+            ]
+          },
+          {
+            "family": "endpoint-execution",
+            "domain": "enterprise",
+            "example_techniques_present": [
+              "T1059.001"
+            ],
+            "example_techniques_missing": [
+              "T1047"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "network-pivoting"
+        ]
+      }
+    },
+    {
+      "name": "Salt Typhoon",
+      "kind": "actor",
+      "ref": "G1045",
+      "archetypes": [
+        "edge-network"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G1045/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "network-device-control",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1059.008",
+            "T1602.002",
+            "T1599"
+          ],
+          "roadmap": [
+            "R26"
+          ]
+        },
+        {
+          "family": "network-traffic-collection",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1040",
+            "T1020.001"
+          ],
+          "roadmap": [
+            "R26"
+          ]
+        },
+        {
+          "family": "identity-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1078"
+          ],
+          "roadmap": [
+            "R26"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G1045",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [],
+        "unrated_query_examples": 0,
+        "expected_family_examples": [
+          {
+            "family": "network-device-control",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1059.008",
+              "T1599",
+              "T1602.002"
+            ]
+          },
+          {
+            "family": "network-traffic-collection",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1020.001",
+              "T1040"
+            ]
+          },
+          {
+            "family": "identity-access",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1078"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "network-device-control",
+          "network-traffic-collection",
+          "identity-access"
+        ]
+      }
+    },
+    {
+      "name": "Sandworm",
+      "kind": "actor",
+      "ref": "G0034",
+      "archetypes": [
+        "ics"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G0034/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "destructive-impact",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1485",
+            "T1561.002",
+            "T1489"
+          ],
+          "roadmap": [
+            "R23",
+            "R25"
+          ]
+        },
+        {
+          "family": "credential-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1003.001"
+          ],
+          "roadmap": [
+            "R28"
+          ]
+        },
+        {
+          "family": "industrial-control",
+          "domain": "ics",
+          "technique_ids": [
+            "T0813",
+            "T0831"
+          ],
+          "roadmap": [
+            "R25"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G0034",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [
+          {
+            "template": "encoded-powershell",
+            "family": "execution",
+            "technique_ids": [
+              "T1059.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          },
+          {
+            "template": "lsass-dump-command",
+            "family": "credential-access",
+            "technique_ids": [
+              "T1003.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          },
+          {
+            "template": "scheduled-task",
+            "family": "persistence",
+            "technique_ids": [
+              "T1053.005"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          }
+        ],
+        "unrated_query_examples": 12,
+        "expected_family_examples": [
+          {
+            "family": "destructive-impact",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1485",
+              "T1489",
+              "T1561.002"
+            ]
+          },
+          {
+            "family": "credential-access",
+            "domain": "enterprise",
+            "example_techniques_present": [
+              "T1003.001"
+            ],
+            "example_techniques_missing": []
+          },
+          {
+            "family": "industrial-control",
+            "domain": "ics",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T0813",
+              "T0831"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "destructive-impact",
+          "industrial-control"
+        ]
+      }
+    },
+    {
+      "name": "TEMP.Veles",
+      "kind": "actor",
+      "ref": "G0088",
+      "archetypes": [
+        "ics"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G0088/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "industrial-safety",
+          "domain": "ics",
+          "technique_ids": [
+            "T0843.003",
+            "T1692.001"
+          ],
+          "roadmap": [
+            "R25"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G0088",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [],
+        "unrated_query_examples": 0,
+        "expected_family_examples": [
+          {
+            "family": "industrial-safety",
+            "domain": "ics",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T0843.003",
+              "T1692.001"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "industrial-safety"
+        ]
+      }
+    },
+    {
+      "name": "LAPSUS$",
+      "kind": "actor",
+      "ref": "G1004",
+      "archetypes": [
+        "ecrime",
+        "identity-cloud"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G1004/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "identity-authentication",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1078",
+            "T1621",
+            "T1111"
+          ],
+          "roadmap": [
+            "R24"
+          ]
+        },
+        {
+          "family": "cloud-account-control",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1098.003",
+            "T1136.003"
+          ],
+          "roadmap": [
+            "R24"
+          ]
+        },
+        {
+          "family": "data-theft-and-destruction",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1213.003",
+            "T1485"
+          ],
+          "roadmap": [
+            "R23",
+            "R24"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "actor",
+        "ref": "G1004",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [],
+        "unrated_query_examples": 0,
+        "expected_family_examples": [
+          {
+            "family": "identity-authentication",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1078",
+              "T1111",
+              "T1621"
+            ]
+          },
+          {
+            "family": "cloud-account-control",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1098.003",
+              "T1136.003"
+            ]
+          },
+          {
+            "family": "data-theft-and-destruction",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1213.003",
+              "T1485"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "identity-authentication",
+          "cloud-account-control",
+          "data-theft-and-destruction"
+        ]
+      }
+    },
+    {
+      "name": "Ransomware theme",
+      "kind": "theme",
+      "ref": "ransomware",
+      "archetypes": [
+        "ransomware"
+      ],
+      "sources": [
+        "https://attack.mitre.org/techniques/T1486/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "ransomware-impact",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1486"
+          ],
+          "roadmap": [
+            "R23",
+            "R29"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "theme",
+        "ref": "ransomware",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [],
+        "unrated_query_examples": 0,
+        "expected_family_examples": [
+          {
+            "family": "ransomware-impact",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1486"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "ransomware-impact"
+        ]
+      }
+    },
+    {
+      "name": "Telecommunications industry",
+      "kind": "industry",
+      "ref": "telecommunications",
+      "archetypes": [
+        "edge-network"
+      ],
+      "sources": [
+        "https://attack.mitre.org/groups/G1045/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "network-device-control",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1059.008",
+            "T1602.002"
+          ],
+          "roadmap": [
+            "R26",
+            "R29"
+          ]
+        },
+        {
+          "family": "network-traffic-collection",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1040"
+          ],
+          "roadmap": [
+            "R26",
+            "R29"
+          ]
+        },
+        {
+          "family": "identity-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1078"
+          ],
+          "roadmap": [
+            "R26",
+            "R29"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "industry",
+        "ref": "telecommunications",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [],
+        "unrated_query_examples": 0,
+        "expected_family_examples": [
+          {
+            "family": "network-device-control",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1059.008",
+              "T1602.002"
+            ]
+          },
+          {
+            "family": "network-traffic-collection",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1040"
+            ]
+          },
+          {
+            "family": "identity-access",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1078"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "network-device-control",
+          "network-traffic-collection",
+          "identity-access"
+        ]
+      }
+    },
+    {
+      "name": "Synthetic CVE",
+      "kind": "cve",
+      "ref": "CVE-2099-99999",
+      "archetypes": [
+        "synthetic-subject"
+      ],
+      "sources": [
+        "https://attack.mitre.org/techniques/T1190/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "public-facing-exploitation",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1190"
+          ],
+          "roadmap": [
+            "R29"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "cve",
+        "ref": "CVE-2099-99999",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [],
+        "unrated_query_examples": 0,
+        "expected_family_examples": [
+          {
+            "family": "public-facing-exploitation",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1190"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "public-facing-exploitation"
+        ]
+      }
+    },
+    {
+      "name": "Synthetic document",
+      "kind": "document",
+      "ref": "5cb7386b-def0-5afa-bbcd-c43841ecaed9",
+      "archetypes": [
+        "synthetic-subject"
+      ],
+      "sources": [
+        "https://attack.mitre.org/techniques/T1059/001/",
+        "https://attack.mitre.org/techniques/T1003/001/"
+      ],
+      "expected_hunt_families": [
+        {
+          "family": "endpoint-execution",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1059.001"
+          ],
+          "roadmap": [
+            "R29"
+          ]
+        },
+        {
+          "family": "credential-access",
+          "domain": "enterprise",
+          "technique_ids": [
+            "T1003.001"
+          ],
+          "roadmap": [
+            "R29"
+          ]
+        }
+      ],
+      "baseline": {
+        "kind": "document",
+        "ref": "5cb7386b-def0-5afa-bbcd-c43841ecaed9",
+        "tlp": "CLEAR",
+        "created_at": "2026-12-04T12:00:00+00:00",
+        "selected_playbooks": [],
+        "unrated_query_examples": 0,
+        "expected_family_examples": [
+          {
+            "family": "endpoint-execution",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1059.001"
+            ]
+          },
+          {
+            "family": "credential-access",
+            "domain": "enterprise",
+            "example_techniques_present": [],
+            "example_techniques_missing": [
+              "T1003.001"
+            ]
+          }
+        ],
+        "unrepresented_families": [
+          "endpoint-execution",
+          "credential-access"
+        ]
+      }
+    }
+  ]
+}

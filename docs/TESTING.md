@@ -184,6 +184,62 @@ Tests compare an independent subprocess run byte for byte with canonical in-proc
 exercise uncapped denominators, preserve missing-versus-failure behavior, and verify network and local-data
 isolation. These tests run with the normal offline suite; there is no new manual mutation job.
 
+## Golden archetype baselines (R04)
+
+Run the named regression cases with the development dependencies installed:
+
+```sh
+pytest tests/unit/test_hunt_guide_archetypes.py -q
+```
+
+`tests/fixtures/hunt_guide_archetypes.json` keeps two separate records for each case: reviewed desired
+hunt-family examples with ATT&CK technique IDs and source URLs, and the actual bounded guide baseline.
+The test names include the actor or subject and its fixture archetype labels. A failure identifies the
+case whose selection, matched IDs, language bundles, label or fixed timestamp changed. Ordinary prose
+and section order are outside this projection, so wording changes do not mask family regressions.
+
+The nine actor cases use exact catalog IDs and an empty database. The ransomware theme and telecom
+industry are also empty-database cases. Only the synthetic CVE and document cases seed a report, with
+fixed UUIDs, timestamps, technique tags, reserved example URLs and a fixture audit event. No fixture
+report is linked to a real actor. The tests reuse R01's bundled-catalog isolation and fully migrated
+in-memory SQLite databases; configured databases and synced catalogs are never opened, and sockets
+are refused. Builds remain read-only and repeat exactly at the fixed clock.
+
+The reviewed ATT&CK 20.1 baseline is:
+
+| Case | Current selected template families, in order | Representative unrepresented targets |
+| --- | --- | --- |
+| FIN7 | execution, persistence | remote access; ransomware impact |
+| Scattered Spider | execution | identity authentication; cloud account control; remote access |
+| Akira | execution, collection | remote access; ransomware impact |
+| APT29 | execution, persistence | cloud account control; cloud token access |
+| Volt Typhoon | execution, credential access, collection | network pivoting |
+| Salt Typhoon | none | network device control; traffic collection; identity access |
+| Sandworm | execution, credential access, persistence | destructive impact; industrial control |
+| TEMP.Veles | none | industrial safety |
+| LAPSUS$ | none | identity authentication; cloud account control; data theft and destruction |
+| Ransomware theme | none | ransomware impact |
+| Telecommunications industry | none | network device control; traffic collection; identity access |
+| Synthetic CVE | none | public-facing exploitation |
+| Synthetic document | none | endpoint execution; credential access |
+
+There are **13 current playbooks and 52 unrated platform examples** across these cases. Of **32 desired
+case-family expectations, 26 have no matching example technique**. The remaining six have at least one
+representative exact technique with an example; this does not establish complete family coverage,
+effective detection, silver/gold status or relevance to a deployment. The fixture records individual
+missing techniques even within those six expectations. ICS expectations cite the reviewed public source;
+they do not insert campaign or software methods into the bundled enterprise actor relationships.
+
+**R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families
+and R21 establishes verification. A green snapshot test is not evidence that those future features exist.
+Fixture archetype labels name review cases; R05 owns runtime catalog classification. The synthetic
+subjects make no claim about a real CVE, intrusion or actor. See
+[ADR 0061](adr/0061-golden-archetype-baselines.md) for this boundary.
+
+Review changed snapshots against the actual guide and source evidence. Update desired families and
+missing-coverage records deliberately when capabilities improve; never delete a hard case or record a
+missing family as implemented just to pass the test. There is no automatic snapshot rewrite command.
+
 ## Writing tests
 
 - Fixtures: `client`, `authed`, `make_document(**overrides)`, `login(client)`, `session_factory`/`db`,
