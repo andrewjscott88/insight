@@ -22,6 +22,7 @@ from .test_threat_guides_api import ingest, key
 def test_guide_formats_preserve_labels_and_audit_the_reader(
     app: FastAPI, client: TestClient, format: str
 ) -> None:
+    """Regression: actor JSON, Markdown and PDF omitted the shared behaviour and log sections."""
     doc = ingest(app, 'Visible source', 'PUBLISHER-ONLY body. c2-hunt-domain.net', 'GREEN', accept=True)
     with app.state.session_factory.begin() as db:
         services.link_report(db, 'G0016', ActorLinkInput(document_id=doc))
@@ -37,6 +38,8 @@ def test_guide_formats_preserve_labels_and_audit_the_reader(
         content = response.text
     assert 'PUBLISHER-ONLY' not in content
     assert doc in content
+    assert 'Behaviours to check' in content
+    assert 'Logs and data to gather' in content
     if format != 'json':
         assert f'hunt-guide-actor-G0016.{format}' in response.headers['content-disposition']
         assert response.headers['cache-control'] == 'no-store'

@@ -20,6 +20,10 @@ The unreleased actor-playbook enhancement supplies concrete, evidence-backed hun
 Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 ([ADR 0049](adr/0049-actionable-actor-hunts.md)). It adds no telemetry execution or new TIP milestone.
 
+- [x] **R06** ([#138](https://github.com/andrewjscott88/insight/issues/138)): actor guides retain the shared
+  **Behaviours to check** and **Logs and data to gather** sections, alongside their actor playbooks.
+  The preview, JSON, Markdown and PDF use the same bounded plan and preserve the existing sharing limits.
+
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
 plans from nine starting kinds. It also makes Intel Brief's meaning and next steps clearer, explains TLP

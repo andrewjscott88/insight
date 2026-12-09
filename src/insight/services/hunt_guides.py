@@ -256,7 +256,8 @@ def _guide_parts(
     if kind == 'actor':
         ref, name, label, why, reports, plan = _actor(db, ref, max_tlp)
         techniques = plan.techniques
-        planning = (*plan.sections, planning_sections(techniques)[-1])
+        # The actor plan supplies its own opening, then shares the same checks, logs and references.
+        planning = (*plan.sections, *planning_sections(techniques)[1:])
     elif kind == 'theme':
         theme = THEMES_BY_KEY.get(ref)
         if theme is None:
