@@ -28,8 +28,8 @@ BINDS = {
     '127.21.4.8': True,
     '::1': True,
     '::ffff:127.0.0.1': True,
-    'localhost': True,
-    'LOCALHOST': True,
+    'localhost': False,
+    'LOCALHOST': False,
     '0.0.0.0': False,
     '::': False,
     '192.0.2.11': False,
@@ -144,6 +144,23 @@ def test_loopback_cli_context_reaches_the_factory_and_cannot_escape(
     assert current_bind() == 'unknown'
     with pytest.raises(RuntimeError, match='INSIGHT_SECURE_COOKIES'):
         create_app(with_ui=False)
+
+
+@pytest.mark.parametrize('alias', ['localhost', 'LOCALHOST'])
+def test_localhost_alias_is_literal_before_the_listener_and_security_context(
+    monkeypatch: pytest.MonkeyPatch, alias: str
+) -> None:
+    """Regression: a hostname classified as loopback was resolved later by Uvicorn without that guarantee."""
+    seen: list[tuple[object, str]] = []
+    monkeypatch.setattr('dotenv.load_dotenv', lambda *a, **k: None)
+
+    def run(*_args: object, **kwargs: object) -> None:
+        seen.append((kwargs['host'], current_bind()))
+
+    monkeypatch.setattr('uvicorn.run', run)
+    cli.serve(alias, 8080)
+    assert seen == [('127.0.0.1', '127.0.0.1')]
+    assert current_bind() == 'unknown'
 
 
 @pytest.mark.parametrize('sso_only', ['on', 'off'])

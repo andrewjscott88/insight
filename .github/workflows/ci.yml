@@ -227,4 +227,6 @@ jobs:
       - name: Container health
         run: test "$(docker inspect -f '{{.State.Running}}' insight)" = true
       - if: failure()
-        run: docker logs insight
+        run: |
+          docker logs insight || true
+          docker logs insight-proxy || true

@@ -729,6 +729,8 @@ def serve(host: str, port: int) -> None:
     configure_logging()
     import uvicorn
 
+    # Never classify a name as loopback and then let a hosts-file or DNS answer choose another address.
+    host = '127.0.0.1' if host.lower() == 'localhost' else host
     # This context reaches the in-process factory, but cannot be forged by a launcher environment value.
     with bind_context(host):
         uvicorn.run(

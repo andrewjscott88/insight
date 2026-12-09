@@ -59,6 +59,9 @@
   An explicit `INSIGHT_REQUIRE_HARDENED=off` still opts out, with a warning on every start and in Settings;
   it does not allow non-loopback or release-image open access. A direct ASGI factory has an unknown bind
   and requires hardening; no environment value can claim loopback. Use `insight serve` for local work.
+- `insight serve --host localhost` now binds literal `127.0.0.1`, independently of hosts-file or DNS
+  answers. Use `--host ::1` for IPv6 loopback. A raw hostname supplied outside that CLI alias is treated
+  as non-loopback and cannot enable open development access.
 - Remove `INSIGHT_DEV_NO_AUTH=on` before using a release image. The image refuses it even on loopback.
   For public reading use `INSIGHT_PUBLIC_VIEW=on` with `INSIGHT_MAX_TLP=CLEAR`; for local development use
   a source checkout, a loopback bind and an explicit `INSIGHT_MFA=off`. Review Settings → Start-up
@@ -77,6 +80,9 @@
 
 ### Fixed
 
+- Secure-default container checks use the certificate's `localhost` name and verify HTTPS readiness
+  before smoke tests. Test credentials are omitted from command arguments and unused config files;
+  the runner's environment file is private before credentials are written. TLS checks stay enabled.
 - Concurrent digest publishers now resolve both the logical-slot and actual-window unique constraints.
   Requests for the same slot share the original snapshot and its single audit event. A different slot
   cannot reuse that window, and an outer transaction failure still rolls back publication and its audit.

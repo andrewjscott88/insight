@@ -41,16 +41,26 @@ def check(condition: object, message: str) -> None:
 
 def wait_until_healthy(client: HttpClient, timeout: float = 60.0) -> dict[str, Any]:
     deadline = time.monotonic() + timeout
+    last_problem = 'no response'
     while True:
         try:
             response = client.get('/health')
             if response.status_code == 200:
                 body: dict[str, Any] = response.json()
                 return body
-        except (OSError, httpx.TransportError):
-            pass  # not listening yet
+            last_problem = f'HTTP {response.status_code}'
+        except (OSError, httpx.TransportError) as exc:
+            # Exception text can contain a supplied URL or credentials. Keep only the failure kinds.
+            kinds = [type(exc).__name__]
+            cause = exc.__cause__
+            while cause is not None and len(kinds) < 4:
+                kinds.append(type(cause).__name__)
+                cause = cause.__cause__
+            last_problem = ' / '.join(kinds)
         if time.monotonic() > deadline:
-            raise SmokeFailure(f'/health did not become ready within {timeout:.0f}s')
+            raise SmokeFailure(
+                f'/health did not become ready within {timeout:.0f}s; last result: {last_problem}'
+            )
         time.sleep(1)
 
 

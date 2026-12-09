@@ -9,12 +9,17 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import http.client
 import json
 import os
 import secrets
+import ssl
+import stat
 import subprocess
-from collections.abc import Sequence
+import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from urllib.parse import urlsplit
 
 CADDY = 'caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0'
 PAIR = """
@@ -47,8 +52,10 @@ else:
 """
 
 
-def run(*command: str, data: bytes | None = None) -> bytes:
-    return subprocess.run(command, input=data, check=True, capture_output=True).stdout
+def run(*command: str, data: bytes | None = None, env: Mapping[str, str] | None = None) -> bytes:
+    environment = dict(os.environ)
+    environment.update(env or {})
+    return subprocess.run(command, input=data, env=environment, check=True, capture_output=True).stdout
 
 
 def release_refuses_open_access(image: str) -> None:
@@ -68,9 +75,9 @@ def release_refuses_open_access(image: str) -> None:
             '--security-opt',
             'no-new-privileges:true',
             '-e',
-            'INSIGHT_PASSWORD=synthetic-container-test-password',
+            'INSIGHT_PASSWORD',
             '-e',
-            'INSIGHT_SESSION_SECRET=synthetic-container-test-session-secret',
+            'INSIGHT_SESSION_SECRET',
             '-e',
             'INSIGHT_MFA=off',
             '-e',
@@ -89,6 +96,11 @@ def release_refuses_open_access(image: str) -> None:
         text=True,
         timeout=45,
         check=False,
+        env={
+            **os.environ,
+            'INSIGHT_PASSWORD': secrets.token_urlsafe(24),
+            'INSIGHT_SESSION_SECRET': secrets.token_urlsafe(48),
+        },
     )
     if result.returncode == 0 or 'release image refuses INSIGHT_DEV_NO_AUTH=on' not in result.stderr:
         raise RuntimeError('The release image did not refuse open access before opening its listener')
@@ -96,7 +108,8 @@ def release_refuses_open_access(image: str) -> None:
 
 def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
     release_refuses_open_access(image)
-    directory.mkdir(parents=True, exist_ok=True)
+    # Refuse reuse and create privately before OpenSSL writes any key material.
+    directory.mkdir(parents=True, mode=0o700)
     cert, key = directory / 'cert.pem', directory / 'key.pem'
     ca, ca_key = directory / 'ca.pem', directory / 'ca.key'
     run(
@@ -188,9 +201,9 @@ def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
         '--security-opt',
         'no-new-privileges:true',
         '-e',
-        f'INSIGHT_PASSWORD={password}',
+        'INSIGHT_PASSWORD',
         '-e',
-        f'INSIGHT_SESSION_SECRET={session_secret}',
+        'INSIGHT_SESSION_SECRET',
         '-e',
         'INSIGHT_SECURE_COOKIES=1',
         '-e',
@@ -200,6 +213,7 @@ def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
         '-v',
         'insight-data:/data',
         image,
+        env={'INSIGHT_PASSWORD': password, 'INSIGHT_SESSION_SECRET': session_secret},
     )
     run('docker', 'exec', 'insight', 'python', '-c', WAIT)
     run(
@@ -230,8 +244,12 @@ def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
         f'{directory.resolve() / "Caddyfile"}:/etc/caddy/Caddyfile:ro',
         CADDY,
     )
+    # IP literals do not send TLS SNI. Behind Docker's port mapping Caddy would then look for a
+    # certificate for its container address, rather than the certificate's localhost name.
+    base_url = 'https://localhost:8443'
+    wait_until_https_ready(base_url, ca)
     return {
-        'INSIGHT_E2E_URL': 'https://127.0.0.1:8443',
+        'INSIGHT_E2E_URL': base_url,
         'INSIGHT_E2E_PASSWORD': password,
         'INSIGHT_E2E_MFA_SECRET': mfa_secret,
         'INSIGHT_TEST_MFA_SECRET': mfa_secret,
@@ -241,6 +259,61 @@ def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
     }
 
 
+def wait_until_https_ready(base_url: str, ca_file: Path, *, timeout: float = 60.0) -> None:
+    """Verify the same local TLS route that smoke and browser checks will use before declaring readiness."""
+    address = urlsplit(base_url)
+    if address.scheme != 'https' or address.hostname != 'localhost' or address.port is None:
+        raise ValueError('The test TLS proxy must use an explicit HTTPS localhost port')
+    context = ssl.create_default_context(cafile=ca_file)
+    deadline = time.monotonic() + timeout
+    last_problem = 'no response'
+    while True:
+        connection = http.client.HTTPSConnection(
+            'localhost',
+            address.port,
+            timeout=max(0.001, min(2.0, deadline - time.monotonic())),
+            context=context,
+        )
+        try:
+            connection.request('GET', '/health')
+            response = connection.getresponse()
+            if response.status == 200:
+                body = response.read(1025)
+                if len(body) > 1024 or json.loads(body) != {'status': 'ok'}:
+                    raise RuntimeError('The test TLS proxy returned an invalid health response')
+                return
+            last_problem = f'HTTP {response.status}'
+        except ssl.SSLError as exc:
+            # A certificate or handshake failure is a fixture defect, not a reason to waive verification.
+            raise RuntimeError(f'The test TLS proxy failed verified TLS: {type(exc).__name__}') from exc
+        except (OSError, http.client.HTTPException) as exc:
+            last_problem = type(exc).__name__
+        finally:
+            connection.close()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(
+                f'The test TLS proxy did not become healthy within {timeout:.0f}s: {last_problem}'
+            )
+        time.sleep(min(1.0, remaining))
+
+
+def _write_runner_environment(path: Path, values: Mapping[str, str]) -> None:
+    """The runner needs these values; restrict its existing file before appending any credentials."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        details = os.fstat(descriptor)
+        if not stat.S_ISREG(details.st_mode) or details.st_uid != os.getuid() or details.st_nlink != 1:
+            raise RuntimeError('The runner environment must be a regular file owned by the current user')
+        os.fchmod(descriptor, 0o600)
+        with os.fdopen(descriptor, 'a') as file:
+            descriptor = -1
+            file.writelines(f'{name}={value}\n' for name, value in values.items())
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--image', required=True)
@@ -248,12 +321,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument('--max-tlp', default='AMBER+STRICT')
     args = parser.parse_args(argv)
     values = start(args.image, args.directory, max_tlp=args.max_tlp)
-    output = args.directory / 'test-config.json'
-    output.write_text(json.dumps(values))
-    output.chmod(0o600)
     if path := os.environ.get('GITHUB_ENV'):
-        with Path(path).open('a') as file:
-            file.writelines(f'{name}={value}\n' for name, value in values.items())
+        _write_runner_environment(Path(path), values)
     print('Secure test instance started; TLS and paired MFA use the image defaults.')
     return 0
 

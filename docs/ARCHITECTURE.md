@@ -260,6 +260,8 @@ telemetry query or rule execution occurs. There is no new dependency or migratio
 
 `insight serve` passes its actual bind to the factory. A non-loopback or unknown bind requires the existing
 hardening checks unless explicitly disabled; that override is logged on every start and shown in Settings.
+The CLI converts its `localhost` alias to `127.0.0.1` before the listener and checks receive it; other names
+fail closed without name resolution. Only literal loopback addresses qualify for open development access.
 The password sign-in defaults to MFA; an SSO-only provider keeps its own second factor. Open development
 access requires loopback and is compiled out of the default Docker wheel through `INSIGHT_RELEASE_IMAGE`.
 The session-only admin page `/settings/self-check` projects every settings gap with a fixed help link.

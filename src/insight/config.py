@@ -75,13 +75,12 @@ def parse_require_hardened(value: str) -> bool | None:
 
 
 def loopback_bind(host: str) -> bool:
-    """Only a literal loopback address or ``localhost`` is safe without network resolution.
+    """Only a literal loopback address is safe without network resolution.
 
     Unknown host names and wildcard binds need hardening. IPv4-mapped loopback addresses still bind
-    locally. Do not consult DNS: a changing answer must never turn an open workspace into a public one.
+    locally. The CLI converts its localhost alias before both this check and the actual listener.
+    Do not consult DNS: a changing answer must never turn an open workspace into a public one.
     """
-    if host.lower() == 'localhost':
-        return True
     try:
         address = ipaddress.ip_address(host)
     except ValueError:

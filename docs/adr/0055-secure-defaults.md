@@ -14,9 +14,11 @@ adds no people, roles, tenancy, model feature, intelligence write, dependency or
 - `insight serve` supplies its actual `--host` to the application factory through a private, process-local
   context around the single-worker server. No environment variable can claim a safer address. A direct
   ASGI factory has an unknown bind and therefore requires hardening, including when an environment value
-  claims loopback. The context resets when the CLI server exits. Only literal loopback IP addresses and
-  `localhost` count as local. No DNS lookup decides whether security checks apply. IPv4-mapped loopback
-  addresses count as loopback.
+  claims loopback. The context resets when the CLI server exits. Only literal loopback IP addresses
+  count as local. The CLI converts its case-insensitive `localhost` alias to `127.0.0.1` before both the
+  context and Uvicorn receive it. A hosts-file or DNS answer therefore cannot change that listener.
+  Raw host names outside that CLI conversion require hardening. IPv4-mapped loopback addresses count
+  as loopback; no name resolution decides whether security checks apply.
 - With no `INSIGHT_REQUIRE_HARDENED` value, a non-loopback bind requires every existing
   `Settings.hardening_gaps()` check to pass. An explicit `on` also applies on loopback. Explicit `off`
   remains available as the maintainer requested, is logged on every start even when there are no gaps,
@@ -44,6 +46,8 @@ The restriction uses the socket inside a container; publishing the container's p
 loopback does not excuse its `0.0.0.0` listener. Configuration details are restricted to admin sessions,
 including after a session's role changes. The release marker is package content owned by root, never an
 environment toggle. No existing permission, TLP ceiling, session, replay or CSRF check is relaxed.
+The `localhost` CLI alias uses a fixed IPv4 loopback address rather than resolving a name twice or
+trusting a name that a hosts file could redirect. Operators who need IPv6 loopback pass `--host ::1`.
 
 ## Upgrade and verification
 
@@ -59,3 +63,12 @@ starts a separate positive fixture with the default MFA and hardening settings. 
 local TLS certificate and an actually paired authenticator. HTTP clients trust that certificate;
 Chromium pins only that test certificate's public key. Ordinary UI checks may reuse a live session
 obtained with both factors; independent-device and sign-in checks still perform the full flow.
+
+The TLS fixture advertises `https://localhost:8443`, so clients send the certificate's server name even
+when Docker maps the proxy's port. Setup checks the external HTTPS health response with the generated
+CA before reporting readiness; a certificate error fails immediately and the 60-second bound is unchanged.
+It never disables verification. Failed smoke checks report HTTP status or exception classes without
+URLs, response bodies or credential values, and failure cleanup includes proxy logs. Generated secrets
+travel to Docker through its process environment, not command arguments. The runner environment file is
+restricted before writing; symlinks, shared links and non-owned files are refused. No extra plaintext
+credential file is retained, and key files are created inside a new private directory.

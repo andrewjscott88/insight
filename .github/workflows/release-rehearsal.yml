@@ -136,4 +136,6 @@ jobs:
           python scripts/smoke.py "${INSIGHT_E2E_URL}" --password "${INSIGHT_E2E_PASSWORD}" \
             --ca-file "${INSIGHT_E2E_CA_FILE}"
       - if: failure()
-        run: docker logs insight || true
+        run: |
+          docker logs insight || true
+          docker logs insight-proxy || true

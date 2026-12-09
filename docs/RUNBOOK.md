@@ -202,7 +202,8 @@ replace the pairing on the host using the new `INSIGHT_SESSION_SECRET`. See
 ### Temporary password-free access
 
 `INSIGHT_DEV_NO_AUTH=on` is available only to a source checkout or an intentionally built development
-image listening on a literal loopback address or `localhost`. The release image refuses it on every bind,
+image listening on a literal loopback address. `insight serve --host localhost` selects `127.0.0.1`
+without a name lookup; use `--host ::1` for IPv6 loopback. The release image refuses it on every bind,
 even if `INSIGHT_REQUIRE_HARDENED=off` or `INSIGHT_RELEASE_IMAGE=off` is set at runtime. Use the read-only
 public view to share TLP:CLEAR intelligence without a sign-in.
 
