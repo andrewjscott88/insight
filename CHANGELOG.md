@@ -4,6 +4,11 @@
 
 ### Added
 
+- **R01:** an offline hunt-guide census measures every bundled actor, software, theme and industry,
+  plus five saved-evidence samples, against empty and seeded in-memory databases. Its repeatable JSON
+  records printed playbooks, techniques, logs, references and descriptions. Missing empty-database
+  subjects are explicit; query verification tiers and the Guide Quality Score remain unavailable until
+  R21 and R02. The complete census has a 120-second budget. No database migration is needed.
 - Browser responses now include a strict Content Security Policy, Permissions-Policy and same-origin opener
   and resource policies. `INSIGHT_CSP=report` is the default for this release; `enforce` blocks violations.
   Trusted page code uses a fresh nonce. Reviewed static NiceGUI templates, commands and styles replace

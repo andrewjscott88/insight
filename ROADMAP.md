@@ -32,7 +32,10 @@ telemetry execution inside Insight.
 
 **P0 Measure**
 
-- [ ] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind. Depends on: none.
+- [x] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
+  [Run the offline census](docs/TESTING.md#hunt-guide-census-r01) for complete bundled catalogs and saved
+  samples on empty and seeded databases. Fixed-time JSON measures actual printed content; GQS and verified
+  tiers stay explicitly pending R02 and R21. The full census has a 120-second execution budget.
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.

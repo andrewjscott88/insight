@@ -127,6 +127,54 @@ INSIGHT_E2E_URL=http://127.0.0.1:8080 INSIGHT_E2E_PASSWORD=… pytest tests/e2e 
 INSIGHT_E2E_CHROMIUM=/usr/bin/chromium INSIGHT_E2E_URL=… INSIGHT_E2E_PASSWORD=… pytest tests/e2e -m e2e
 ```
 
+## Hunt-guide census (R01)
+
+Run from a development checkout with its dependencies installed:
+
+```sh
+python scripts/measure_hunt_guides.py --output guide-census.json
+pytest tests/quality -q
+```
+
+The command creates two fully migrated SQLite databases in memory: one empty, one seeded by
+`tests/quality/fixture_db.py`. It never opens the configured database, uses no synced library and refuses
+socket connections and DNS. The seeded fixture has one synthetic report linked explicitly to every bundled
+group and software item, reviewed synthetic mentions, technique tags and a synthetic campaign. These links
+exercise the saved-evidence paths; they are not real attribution or evidence of activity.
+
+The script enumerates the full bundled catalogs instead of the workspace picker's first 50 choices. The
+current ATT&CK 20.1 bundle has 178 actors and 842 software items; the application defines 13 themes and
+15 industries. Five samples cover document, CVE, exploit, indicator and campaign guides. That is 2,106
+attempts across both databases: 2,101 built guides and five `subject_missing` results for saved subjects
+that cannot exist in the empty database. An unexpected missing catalog subject, any missing seeded subject
+or another build error fails the command. Catalog counts are discovered, and the JSON reports deltas from
+the earlier 178/13/15/842 baseline rather than silently skipping new entries.
+
+JSON format `insight-guide-census-1` contains one row for each database, kind and stable subject ID.
+Its default time is fixed at `2026-12-04T12:00:00+00:00`; `--now` accepts another explicit offset and
+normalizes it to UTC. Fixture IDs and source dates are stable. Identical source, bundled catalog and time
+produce identical JSON across processes. The catalog SHA-256 and fixture version identify the inputs.
+Timing is printed only on standard error, so it cannot change the JSON. The complete census must finish
+within 120 seconds; exceeding that budget fails instead of emitting a partial success.
+
+| Field | Meaning and limits |
+| --- | --- |
+| `playbooks`, `query_examples` | Sections with printed query blocks, and the count of those blocks. Examples are also counted per language. No query is executed. |
+| `techniques` | Available, printed reference and playbook-covered technique IDs. Available includes the full relevant bundled catalog plus the selected fixture report tags, before display caps; industry denominators include every cited group, not just the five shown. |
+| `log_sources` | Unique mapped data components and named log sources available from those techniques, and the exact values printed in **Logs and data to gather**. The guide's explicit parent-technique fallback is included; no environment coverage is inferred. |
+| `references` | Available catalog, technique, detection and selected-report URLs, and how many actually appear. Other printed documentation URLs are counted separately as `additional_shown`, so they cannot inflate catalog-reference coverage. |
+| `description` | Length of the normalized source description and whether the complete text is printed. A missing source description is `null`, not a successful coverage result. Publisher bodies are not treated as required descriptions. |
+| `runnable_hunts_by_tier` | Silver and gold counts are `null` with `unverified_pending_r21`. Printed query examples remain unrated; counting them is not backend validation. |
+| `gqs` | Score is `null` with `unscored_pending_r02`. R01 does not invent weights, scoring rules or a quality threshold. R02 defines the score; R03 adds its regression gate. |
+| Missing subject | `status=subject_missing`, `metrics=null`; absence is distinct from a built guide with zero coverage. |
+
+R01 delivers the census foundation; R02 will supply the Guide Quality Score computation. The census
+measures the current bounded guide DTO shared by previews and exports. It does not execute a
+browser, render every PDF, verify backend syntax, measure live tenant data or replace TLP/API/browser tests.
+Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,
+exercise uncapped denominators, preserve missing-versus-failure behavior, and verify network and local-data
+isolation. These tests run with the normal offline suite; there is no new manual mutation job.
+
 ## Writing tests
 
 - Fixtures: `client`, `authed`, `make_document(**overrides)`, `login(client)`, `session_factory`/`db`,

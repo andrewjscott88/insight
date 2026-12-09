@@ -299,6 +299,12 @@ Data survives container rebuilds in `insight_insight-data` (the exact Compose pr
 
 ## Local Python development
 
+For a repeatable census of all nine hunt-guide kinds, run
+`python scripts/measure_hunt_guides.py --output guide-census.json` after installing the development
+dependencies. It uses only bundled catalogs and synthetic in-memory databases, records printed coverage
+and missing subjects, and leaves quality scores and query verification explicitly pending. See the
+[census fields and limits](docs/TESTING.md#hunt-guide-census-r01).
+
 Python 3.11, 3.12, 3.13, 3.14 and 3.15 are tested (CI runs the full suite on each). The Docker image uses 3.15, which every
 pull request tests.
 
