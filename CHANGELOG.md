@@ -20,6 +20,10 @@
   limiting current scores to 55/100. This does not establish query efficacy or environment readiness.
   Actor aggregates remain unclassified pending sourced R05 labels; R02 stays incomplete and no R03
   quality threshold is added. Worked Salt Typhoon, FIN7 and telecom examples retain full-catalog coverage.
+- **Partial R04:** 13 named offline golden fixtures cover FIN7, Scattered Spider, Akira, APT29,
+  Volt Typhoon, Salt Typhoon, Sandworm, TEMP.Veles, LAPSUS$, ransomware, telecommunications, a synthetic
+  CVE and a synthetic report. Snapshots preserve actual selected templates and separately show missing
+  expected families. Full R04 acceptance remains open; no runtime guide content or query tier changes.
 - Browser responses now include a strict Content Security Policy, Permissions-Policy and same-origin opener
   and resource policies. `INSIGHT_CSP=report` is the default for this release; `enforce` blocks violations.
   Trusted page code uses a fresh nonce. Reviewed static NiceGUI templates, commands and styles replace
