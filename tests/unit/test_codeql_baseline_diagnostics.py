@@ -37,6 +37,7 @@ def _report(
                 'results': [
                     {
                         'ruleId': 'py/example',
+                        'rule': {'id': 'py/example', 'index': 0, 'toolComponent': {'index': 0}},
                         'message': {'text': 'private credential value\n::error::private evidence'},
                         'partialFingerprints': {'primaryLocationLineHash': fingerprint},
                         'locations': [
@@ -392,6 +393,267 @@ def test_semantic_version_only_components_are_supported_but_conflicts_are_refuse
     path.write_text(json.dumps(report))
     with pytest.raises(diagnostic.DiagnosticError, match='ambiguous component version'):
         diagnostic.read_report(path, tmp_path)
+
+
+def test_repeated_component_identity_keeps_every_distinct_rule_set(tmp_path: Path) -> None:
+    """Regression: the uploaded report repeated a pack name across distinct SARIF component records."""
+    report = _report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    extensions = diagnostic._array(tool['extensions'], 32)
+    additional_rule = {'id': 'py/additional-rule'}
+    extensions.append({'name': 'codeql/python-queries', 'version': '1.9.2', 'rules': [additional_rule]})
+    results = diagnostic._array(run['results'], diagnostic.MAX_RESULTS)
+    additional_result = diagnostic._object(json.loads(json.dumps(results[0])))
+    additional_result['ruleId'] = 'py/additional-rule'
+    additional_result['rule'] = {
+        'id': 'py/additional-rule',
+        'index': 0,
+        'toolComponent': {'index': 1},
+    }
+    results.append(additional_result)
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    current = diagnostic.read_report(path, tmp_path)
+    assert current.components == (diagnostic.Component('codeql/python-queries', '1.9.2'),)
+    assert {finding.rule for finding in current.findings} == {'py/example', 'py/additional-rule'}
+    # The baseline may group those same rules in one record: redundant record boundaries are not drift.
+    first_component = diagnostic._object(extensions[0])
+    diagnostic._array(first_component['rules'], 10_000).append(additional_rule)
+    tool['extensions'] = [first_component]
+    additional_result['rule'] = {
+        'id': 'py/additional-rule',
+        'index': 1,
+        'toolComponent': {'index': 0},
+    }
+    baseline_path = tmp_path / 'baseline.sarif'
+    baseline_path.write_text(json.dumps(report))
+    baseline = diagnostic.read_report(baseline_path, tmp_path)
+    compared = diagnostic.compare(current, baseline, '2.27.6')
+    assert len(compared) == 3
+    assert all(row['local_comparison'] == 'matched-baseline' for row in compared[1:])
+
+
+def test_repeated_component_name_with_a_different_version_still_fails_closed(tmp_path: Path) -> None:
+    report = _report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    diagnostic._array(tool['extensions'], 32).append(
+        {'name': 'codeql/python-queries', 'version': '9.9.9', 'rules': [{'id': 'py/other-rule'}]}
+    )
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_DUPLICATE
+
+
+def _mixed_report() -> dict[str, object]:
+    report = _report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    python = diagnostic._object(diagnostic._array(tool['extensions'], 1)[0])
+    python['guid'] = '11111111-1111-1111-1111-111111111111'
+    diagnostic._array(python['rules'], 10_000).append(
+        {'id': 'py/without-findings', 'defaultConfiguration': {'enabled': False}}
+    )
+    tool['extensions'] = [
+        {
+            'name': 'codeql/actions-queries',
+            'version': '0.6.41',
+            'guid': '22222222-2222-2222-2222-222222222222',
+            # Deliberately reuse the ID: only the authoritative component reference selects Python.
+            'rules': [{'id': 'py/example'}],
+        },
+        python,
+    ]
+    results = diagnostic._array(run['results'], diagnostic.MAX_RESULTS)
+    reference = diagnostic._object(diagnostic._object(results[0])['rule'])
+    reference['toolComponent'] = {'index': 1}
+    results.append(
+        {
+            'ruleId': 'py/example',
+            'rule': {'index': 0, 'toolComponent': {'index': 0}},
+            'message': {'text': 'private Actions evidence'},
+        }
+    )
+    return report
+
+
+def test_mixed_language_run_selects_authoritative_python_components_and_all_rules(tmp_path: Path) -> None:
+    """Regression: equal-category merging puts Actions beside Python in the uploaded run."""
+    report = _mixed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    extensions = diagnostic._array(tool['extensions'], 32)
+    extensions.append(
+        {
+            'name': 'codeql/python-queries',
+            'version': '1.9.2',
+            'rules': [{'id': 'opaque/additional-rule'}],
+        }
+    )
+    results = diagnostic._array(run['results'], diagnostic.MAX_RESULTS)
+    additional = diagnostic._object(json.loads(json.dumps(results[0])))
+    additional['ruleId'] = 'opaque/additional-rule'
+    additional['rule'] = {'index': 0, 'toolComponent': {'index': 2}}
+    results.append(additional)
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    current = diagnostic.read_report(path, tmp_path)
+    assert current.components == (diagnostic.Component('codeql/python-queries', '1.9.2'),)
+    assert {finding.rule for finding in current.findings} == {'py/example', 'opaque/additional-rule'}
+    assert current.rules == (
+        ('codeql/python-queries', 'opaque/additional-rule', True),
+        ('codeql/python-queries', 'py/example', True),
+        ('codeql/python-queries', 'py/without-findings', False),
+    )
+    # The local database is Python-only and may group the same Python rules into one component.
+    python = diagnostic._object(extensions[1])
+    diagnostic._array(python['rules'], 10_000).append({'id': 'opaque/additional-rule'})
+    tool['extensions'] = [python]
+    primary = diagnostic._object(results[0])
+    primary['rule'] = {'index': 0, 'toolComponent': {'index': 0}}
+    additional['rule'] = {'index': 2, 'toolComponent': {'index': 0}}
+    run['results'] = [primary, additional]
+    baseline_path = tmp_path / 'baseline.sarif'
+    baseline_path.write_text(json.dumps(report))
+    rows = diagnostic.compare(current, diagnostic.read_report(baseline_path, tmp_path), '2.27.6')
+    assert rows[0]['comparison_scope'] == 'python-query-components-only'
+    assert rows[0]['python_query_rule_count'] == 3
+    assert all(row['local_comparison'] == 'matched-baseline' for row in rows[1:])
+    assert 'private' not in json.dumps(rows)
+    assert 'actions' not in json.dumps(rows)
+
+
+@pytest.mark.parametrize('component_index', [True, -1, 2, '1'])
+def test_invalid_component_index_never_falls_back_to_rule_names(
+    tmp_path: Path, component_index: object
+) -> None:
+    report = _mixed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    result = diagnostic._object(diagnostic._array(run['results'], 2)[0])
+    diagnostic._object(result['rule'])['toolComponent'] = {'index': component_index}
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.RULE_REFERENCE
+
+
+@pytest.mark.parametrize(
+    'reference',
+    [
+        {'index': 1, 'toolComponent': {'index': 1}},
+        {'index': False, 'toolComponent': {'index': 1}},
+        {'index': 0, 'id': 'py/wrong', 'toolComponent': {'index': 1}},
+        {'index': 0, 'toolComponent': {'index': 0, 'name': 'codeql/python-queries'}},
+        {'index': 0, 'toolComponent': {'name': 'codeql/python-queries'}},
+        {'index': 0},
+        {'toolComponent': {'index': 1}},
+        {
+            'index': 0,
+            'toolComponent': {'index': 1, 'guid': '22222222-2222-2222-2222-222222222222'},
+        },
+    ],
+)
+def test_missing_or_inconsistent_rule_references_fail_closed(
+    tmp_path: Path, reference: dict[str, object]
+) -> None:
+    report = _mixed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    result = diagnostic._object(diagnostic._array(run['results'], 2)[0])
+    result['rule'] = reference
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError):
+        diagnostic.read_report(path, tmp_path)
+
+
+@pytest.mark.parametrize('rule_index', [False, True, -1, 1, '0'])
+def test_redundant_rule_index_must_be_valid_and_match(tmp_path: Path, rule_index: object) -> None:
+    report = _report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    result = diagnostic._object(diagnostic._array(run['results'], 1)[0])
+    result['ruleIndex'] = rule_index
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.RULE_REFERENCE
+
+
+def test_guid_lookup_selects_exact_records_and_refuses_ambiguous_guids(tmp_path: Path) -> None:
+    report = _mixed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    extensions = diagnostic._array(tool['extensions'], 2)
+    python = diagnostic._object(extensions[1])
+    rules = diagnostic._array(python['rules'], 2)
+    diagnostic._object(rules[0])['guid'] = '33333333-3333-3333-3333-333333333333'
+    result = diagnostic._object(diagnostic._array(run['results'], 2)[0])
+    result['rule'] = {
+        'guid': '33333333-3333-3333-3333-333333333333',
+        'toolComponent': {'guid': python['guid']},
+    }
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    assert len(diagnostic.read_report(path, tmp_path).findings) == 1
+    # A present null index must not become a GUID-only reference by accident.
+    diagnostic._object(result['rule'])['index'] = None
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.RULE_REFERENCE
+    diagnostic._object(result['rule']).pop('index')
+    diagnostic._object(rules[1])['guid'] = '33333333-3333-3333-3333-333333333333'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.RULE_REFERENCE
+    diagnostic._object(rules[1]).pop('guid')
+    diagnostic._object(extensions[0])['guid'] = python['guid']
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.RULE_REFERENCE
+
+
+@pytest.mark.parametrize('difference', ['missing-rule', 'enabled-state', 'invalid-enabled-state'])
+def test_python_rule_catalog_must_match_including_rules_without_findings(
+    tmp_path: Path, difference: str
+) -> None:
+    current = diagnostic.read_report(_saved(tmp_path, 'current.sarif'), tmp_path)
+    report = _report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    python = diagnostic._object(diagnostic._array(tool['extensions'], 1)[0])
+    rules = diagnostic._array(python['rules'], 10_000)
+    if difference == 'missing-rule':
+        rules.append({'id': 'py/without-findings'})
+    else:
+        diagnostic._object(rules[0])['defaultConfiguration'] = {
+            'enabled': False if difference == 'enabled-state' else 'false'
+        }
+    path = tmp_path / 'baseline.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.compare(current, diagnostic.read_report(path, tmp_path), '2.27.6')
+    assert caught.value.code is diagnostic.DiagnosticCode.RULE_SET
+
+
+def test_unexpected_query_components_are_not_silently_projected_away(tmp_path: Path) -> None:
+    report = _mixed_report()
+    run = diagnostic._object(diagnostic._array(report['runs'], 1)[0])
+    tool = diagnostic._object(run['tool'])
+    diagnostic._array(tool['extensions'], 32).append(
+        {'name': 'codeql/unexpected-queries', 'version': '1.0.0', 'rules': []}
+    )
+    path = tmp_path / 'upload.sarif'
+    path.write_text(json.dumps(report))
+    with pytest.raises(diagnostic.DiagnosticError) as caught:
+        diagnostic.read_report(path, tmp_path)
+    assert caught.value.code is diagnostic.DiagnosticCode.COMPONENT_SCOPE
 
 
 def test_baseline_checkout_follows_required_upload_without_changing_gates() -> None:

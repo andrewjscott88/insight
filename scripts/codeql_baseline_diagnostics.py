@@ -8,6 +8,7 @@ Official configuration and output contracts:
 https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-cli-manual/database-create
 https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-cli-manual/database-analyze
 https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-cli/sarif-output
+https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html
 """
 
 from __future__ import annotations
@@ -30,10 +31,13 @@ BASE_COMMIT = '6d38bf087c798a33f97c363c364c246c4ef3aefd'
 MAX_REPORT_BYTES = 64 * 1024 * 1024
 MAX_RESULTS = 1_000
 CONFIG = 'queries:\n  - uses: security-extended\n'
+PYTHON_QUERIES = 'codeql/python-queries'
+ACTIONS_QUERIES = 'codeql/actions-queries'
 VERSION = re.compile(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?')
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9./ _-]*')
 RULE = re.compile(r'[A-Za-z0-9][A-Za-z0-9/_.-]*')
 FINGERPRINT = re.compile(r'[0-9a-fA-F]{1,64}(?::[1-9][0-9]{0,8})?')
+GUID = re.compile(r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}')
 
 
 class DiagnosticCode(StrEnum):
@@ -48,8 +52,11 @@ class DiagnosticCode(StrEnum):
     PYTHON_RUN = 'one Python run required'
     DRIVER = 'CodeQL required'
     COMPONENT_DUPLICATE = 'duplicate query components'
+    COMPONENT_SCOPE = 'unexpected query component'
     PYTHON_COMPONENT = 'Python query component required'
     RULE_COMPONENT = 'ambiguous rule component'
+    RULE_REFERENCE = 'invalid rule reference'
+    RULE_SET = 'Python query rule set mismatch'
     RULE_ID = 'invalid query rule identifier'
     RULE_UNKNOWN = 'unknown query rule'
     PRIMARY_LOCATION = 'one primary location required'
@@ -115,6 +122,7 @@ class Finding:
 class Report:
     driver: Component
     components: tuple[Component, ...]
+    rules: tuple[tuple[str, str, bool], ...]
     findings: tuple[Finding, ...]
 
 
@@ -192,14 +200,102 @@ def uploaded_report(directory: Path) -> Path:
     return present[0]
 
 
+def _indexed(values: list[object], index: object) -> dict[str, object]:
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(values):
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    return _object(values[index])
+
+
+def _by_guid(values: list[object], value: object) -> dict[str, object]:
+    guid = _text(value, GUID, 36, code=DiagnosticCode.RULE_REFERENCE).lower()
+    matches = [item for item in values if str(_object(item).get('guid', '')).lower() == guid]
+    if len(matches) != 1:
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    return _object(matches[0])
+
+
+def _referenced_rule(result: dict[str, object], tool: dict[str, object]) -> tuple[Component, str]:
+    """Use SARIF component/rule indices or GUIDs; names and IDs never choose a component."""
+    reference = _object(result.get('rule', {}))
+    component_reference = _object(reference.get('toolComponent', {}))
+    extensions = _array(tool.get('extensions'), 32)
+    if 'index' in component_reference:
+        record = _indexed(extensions, component_reference['index'])
+    elif 'guid' in component_reference:
+        record = _by_guid([tool['driver'], *extensions], component_reference['guid'])
+    else:
+        record = _object(tool['driver'])
+    component = _component(record)
+    if (
+        'guid' in component_reference
+        and _by_guid([tool['driver'], *extensions], component_reference['guid']) is not record
+    ):
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    if 'name' in component_reference and component_reference['name'] != component.name:
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+
+    entries = _array(record.get('rules', []), 10_000)
+    index = reference.get('index', result.get('ruleIndex'))
+    if 'index' in reference and 'ruleIndex' in result and reference['index'] != result['ruleIndex']:
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    if 'index' in reference or 'ruleIndex' in result:
+        descriptor = _indexed(entries, index)
+    elif 'guid' in reference:
+        descriptor = _by_guid(entries, reference['guid'])
+    else:
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    if 'ruleIndex' in result and _indexed(entries, result['ruleIndex']) is not descriptor:
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    if 'guid' in reference and _by_guid(entries, reference['guid']) is not descriptor:
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    rule = _text(result.get('ruleId', reference.get('id')), RULE, 256, code=DiagnosticCode.RULE_ID)
+    if 'id' in reference and reference['id'] != rule:
+        raise DiagnosticError(DiagnosticCode.RULE_REFERENCE)
+    if descriptor.get('id') != rule:
+        raise DiagnosticError(DiagnosticCode.RULE_UNKNOWN)
+    return component, rule
+
+
+def _python_catalog(
+    tool: dict[str, object],
+) -> tuple[tuple[Component, ...], tuple[tuple[str, str, bool], ...]]:
+    # The pinned action merges equal-category Python and Actions runs before populating categories.
+    # Its --sarif-group-rules-by-pack output identifies packs by their declared qlpack names; these
+    # exact names declare extractor: python/actions in the installed bundle's source manifests.
+    by_name: dict[str, Component] = {}
+    rules: set[tuple[str, str, bool]] = set()
+    for item in _array(tool.get('extensions'), 32):
+        component = _component(item)
+        if component.name not in {PYTHON_QUERIES, ACTIONS_QUERIES}:
+            raise DiagnosticError(DiagnosticCode.COMPONENT_SCOPE)
+        # Distinct SARIF component records can share a name/version and describe different rules.
+        # Coalesce only version identities, retaining every Python rule from every original record.
+        if component.name in by_name and by_name[component.name] != component:
+            raise DiagnosticError(DiagnosticCode.COMPONENT_DUPLICATE)
+        by_name[component.name] = component
+        if component.name == PYTHON_QUERIES:
+            for entry in _array(_object(item).get('rules', []), 10_000):
+                metadata = _object(entry)
+                rule = _text(metadata.get('id'), RULE, 256, code=DiagnosticCode.RULE_ID)
+                enabled = _object(metadata.get('defaultConfiguration', {})).get('enabled', True)
+                if not isinstance(enabled, bool):
+                    raise DiagnosticError(DiagnosticCode.RULE_SET)
+                rules.add((component.name, rule, enabled))
+    if PYTHON_QUERIES not in by_name:
+        raise DiagnosticError(DiagnosticCode.PYTHON_COMPONENT)
+    if not rules:
+        raise DiagnosticError(DiagnosticCode.RULE_SET)
+    return (by_name[PYTHON_QUERIES],), tuple(sorted(rules))
+
+
 def read_report(path: Path, repository: Path) -> Report:
-    """Select one Python run from combined SARIF; discard all evidence and other languages."""
+    """Select Python query records, including when other languages share the uploaded run."""
     runs = _array(_object(_read_json(path)).get('runs'), 8)
     python_runs: list[dict[str, object]] = []
     for item in runs:
         candidate = _object(item)
         extensions = _array(_object(candidate.get('tool')).get('extensions', []), 32)
-        if any(_object(extension).get('name') == 'codeql/python-queries' for extension in extensions):
+        if any(_object(extension).get('name') == PYTHON_QUERIES for extension in extensions):
             python_runs.append(candidate)
     if len(python_runs) != 1:
         raise DiagnosticError(DiagnosticCode.PYTHON_RUN)
@@ -208,28 +304,16 @@ def read_report(path: Path, repository: Path) -> Report:
     driver = _component(tool.get('driver'))
     if not driver.name.startswith('CodeQL'):
         raise DiagnosticError(DiagnosticCode.DRIVER)
-    extensions = _array(tool.get('extensions'), 32)
-    components = tuple(sorted(_component(item) for item in extensions))
-    if len({item.name for item in components}) != len(components):
-        raise DiagnosticError(DiagnosticCode.COMPONENT_DUPLICATE)
-    if 'codeql/python-queries' not in {item.name for item in components}:
-        raise DiagnosticError(DiagnosticCode.PYTHON_COMPONENT)
-    rules: dict[str, str] = {}
-    for item in [tool['driver'], *extensions]:
-        component = _component(item)
-        for entry in _array(_object(item).get('rules', []), 10_000):
-            rule = _text(_object(entry).get('id'), RULE, 256, code=DiagnosticCode.RULE_ID)
-            if rule in rules and rules[rule] != component.name:
-                raise DiagnosticError(DiagnosticCode.RULE_COMPONENT)
-            rules[rule] = component.name
+    components, rules = _python_catalog(tool)
     root = repository.resolve()
     findings: list[Finding] = []
     for entry in _array(run.get('results'), MAX_RESULTS):
         result = _object(entry)
-        reference = _object(result.get('rule', {}))
-        rule = _text(result.get('ruleId', reference.get('id')), RULE, 256, code=DiagnosticCode.RULE_ID)
-        if rule not in rules:
-            raise DiagnosticError(DiagnosticCode.RULE_UNKNOWN)
+        component, rule = _referenced_rule(result, tool)
+        if component.name == ACTIONS_QUERIES:
+            continue  # The required upload retains these; this local database is explicitly Python-only.
+        if component.name != PYTHON_QUERIES:
+            raise DiagnosticError(DiagnosticCode.RULE_COMPONENT)
         locations = _array(result.get('locations'), 1)
         if len(locations) != 1:
             raise DiagnosticError(DiagnosticCode.PRIMARY_LOCATION)
@@ -246,14 +330,14 @@ def read_report(path: Path, repository: Path) -> Report:
         )
         findings.append(
             Finding(
-                rules[rule],
+                component.name,
                 rule,
                 _path(_object(physical.get('artifactLocation')).get('uri'), root),
                 line,
                 fingerprint,
             )
         )
-    return Report(driver, components, tuple(findings))
+    return Report(driver, components, rules, tuple(findings))
 
 
 def compare(current: Report, baseline: Report, expected_version: str) -> list[dict[str, object]]:
@@ -263,12 +347,16 @@ def compare(current: Report, baseline: Report, expected_version: str) -> list[di
         raise DiagnosticError(DiagnosticCode.CLI_VERSION)
     if current.components != baseline.components:
         raise DiagnosticError(DiagnosticCode.PACK_VERSION)
+    if current.rules != baseline.rules:
+        raise DiagnosticError(DiagnosticCode.RULE_SET)
     rows: list[dict[str, object]] = [
         {
             'diagnostic': 'local-fingerprint-comparison-not-github-baseline-state',
+            'comparison_scope': 'python-query-components-only',
             'baseline_commit': BASE_COMMIT,
             'driver': asdict(current.driver),
             'components': [asdict(item) for item in current.components],
+            'python_query_rule_count': len(current.rules),
         }
     ]
     known: dict[tuple[str, str, str, str], set[int]] = {}
