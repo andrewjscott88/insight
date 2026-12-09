@@ -74,13 +74,13 @@ def test_initialize_notification_ping_and_catalog(client: TestClient, mcp_header
     assert client.get('/mcp', headers=mcp_headers).status_code == 405
 
 
-@pytest.mark.parametrize('access', ['read', 'read-feedback', 'read-write'])
+@pytest.mark.parametrize('scopes', [['mcp'], ['mcp', 'read-intel'], ['mcp', 'taxii', 'read-feedback']])
 @pytest.mark.parametrize('tool', ['search_reports', 'search_indicators'])
-def test_all_key_access_levels_can_use_read_tools(
-    app: FastAPI, client: TestClient, access: str, tool: str
+def test_mcp_scoped_keys_can_use_read_tools(
+    app: FastAPI, client: TestClient, scopes: list[str], tool: str
 ) -> None:
     with app.state.session_factory.begin() as db:
-        _, key = services.create_api_key(db, name='test', access=access)
+        _, key = services.create_api_key(db, name='test', scopes=scopes)
     headers = {'Authorization': f'Bearer {key}', 'Accept': ACCEPT, 'MCP-Protocol-Version': PROTOCOL_VERSION}
     result = rpc(client, headers, 'tools/call', name=tool, arguments={'q': 'nothing'})
     assert result.status_code == 200

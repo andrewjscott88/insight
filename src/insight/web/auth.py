@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from .. import apikeys, services
+from .. import apikeys, key_scopes, services
 from ..config import Settings
 from ..models import SessionFactory
 from ..permissions import NOT_PERMITTED, is_role
@@ -32,6 +32,7 @@ from .boundary import (
     tokens_match,
 )
 from .callers import PUBLIC_CALLER, SESSION_CALLER, Caller, SessionLookup
+from .key_permissions import key_scope_allows
 from .route_permissions import route_allows
 
 log = logging.getLogger('insight.auth')
@@ -62,8 +63,8 @@ SessionCheck: TypeAlias = Callable[[Mapping[str, Any]], bool]
 AuthDependency: TypeAlias = Callable[[Request], None]
 
 
-#: ``verify(token) -> (caller or None, reason)``; ``reason`` is for logs only.
-KeyVerifier: TypeAlias = Callable[[str], tuple[Caller | None, str]]
+#: ``verify(token, source_ip) -> (caller or None, reason)``; ``reason`` is for logs only.
+KeyVerifier: TypeAlias = Callable[[str, str | None], tuple[Caller | None, str]]
 
 
 def _moment(seconds: float) -> datetime:
@@ -119,15 +120,16 @@ def session_checker(app: FastAPI) -> SessionCheck:
 def api_key_verifier(sessions: SessionFactory) -> KeyVerifier:
     """Check a presented key against the database (one indexed lookup; hash comparison in constant time)."""
 
-    def verify(token: str) -> tuple[Caller | None, str]:
+    def verify(token: str, source_ip: str | None = None) -> tuple[Caller | None, str]:
         with sessions.begin() as db:
-            key, reason = services.verify_api_key(db, token)
+            key, reason = services.verify_api_key(db, token, source_ip)
             if key is None:
                 return None, reason
-            # Anything unexpected in the column reads as the narrowest access.
-            known = key.access in apikeys.ACCESS_LEVELS
-            access = cast(apikeys.Access, key.access) if known else 'read'
-            return Caller('api_key', key.key_id, access, key.max_tlp), reason
+            scopes = key_scopes.scopes_from_json(key.scopes) if key.legacy_access is None else None
+            access = cast(
+                apikeys.Access, key.legacy_access or key_scopes.access_for_scopes(scopes or frozenset())
+            )
+            return Caller('api_key', key.key_id, access, key.max_tlp, scopes=scopes), reason
 
     return verify
 
@@ -180,7 +182,11 @@ def auth_dependency(
     """
 
     def key_caller(request: Request, token: str) -> Caller:
-        caller, reason = verify_key(token) if verify_key is not None else (None, 'api keys disabled')
+        caller, reason = (
+            verify_key(token, _client_address(request))
+            if verify_key is not None
+            else (None, 'api keys disabled')
+        )
         if caller is None:
             client = _client_address(request)
             log.warning(
@@ -226,6 +232,12 @@ def auth_dependency(
                 raise HTTPException(403, 'Invalid CSRF token')
             caller = signed_in
         template = getattr(request.scope.get('route'), 'path', None)
+        if (
+            caller.kind == 'api_key'
+            and caller.scopes is not None
+            and not key_scope_allows(method, template, caller.scopes)
+        ):
+            raise HTTPException(403, 'This API key does not have the required scope')
         if not route_allows(method, template, role=caller.role, access=caller.access):
             raise HTTPException(403, NOT_PERMITTED.rstrip('.'))
         request.state.caller = caller

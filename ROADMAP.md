@@ -255,7 +255,9 @@ it must not turn Insight into a full IR or case platform.
   opt-in SIEM/EDR delivery; MCP remains read-only. No connector or result endpoint is implemented by this item.
 - [x] **RM-07** (M) Extraction corpus, phase 1, and two known defects. 279 attributed entries; both hash
   regressions fixed; per-kind 95% intervals and the existing regression gate. Depends on: none.
-- [ ] **RM-08** (M) Named, scoped, multiple API keys. Depends on: none. A key with the `mcp` scope never carries a write scope.
+- [x] **RM-08** (M) Named, scoped, multiple API keys ([ADR 0053](docs/adr/0053-scoped-api-keys.md)).
+  Private `--token-file` delivery, audited lifecycle and bounded rotation. Depends on: none.
+  A key with the `mcp` scope never carries a write scope.
 - [ ] **RM-09** (S) Public metrics and trust page. Depends on: RM-01, RM-07.
 - [ ] **RM-10** (M) Operator allowlists for known-good values. Depends on: none.
 - [ ] **RM-11** (S) Second-maintainer readiness. Depends on: none.

@@ -188,6 +188,7 @@ def world(app: FastAPI) -> dict[str, Any]:
             db, RequirementInput(kind='rfi', question=f'{MARKER} request?', tlp='AMBER')
         )
         _, token = services.create_api_key(db, name='siem', access='read-write', max_tlp='GREEN')
+        _, mcp_token = services.create_api_key(db, name='mcp-reader', scopes=['mcp'], max_tlp='GREEN')
     return {
         'actor_campaign': campaign.id,
         'case': case.id,
@@ -204,6 +205,7 @@ def world(app: FastAPI) -> dict[str, Any]:
         'hidden_entity': hidden_obs['entity_id'],
         'shared_entity': shared['entity_id'],
         'headers': {'Authorization': f'Bearer {token}'},
+        'mcp_headers': {'Authorization': f'Bearer {mcp_token}'},
     }
 
 
@@ -231,7 +233,7 @@ def test_every_mcp_tool_keeps_the_green_ceiling(
         ('get_landscape_summary', {}),
     ]
     assert {name for name, _ in calls} == set(TOOL_BY_NAME)
-    headers = world['headers'] | {
+    headers = world['mcp_headers'] | {
         'Accept': 'application/json, text/event-stream',
         'MCP-Protocol-Version': protocol,
     }
@@ -601,7 +603,9 @@ def test_an_unlimited_key_and_the_operator_still_see_everything(
     assert len(authed.get('/api/documents', params={'include_superseded': 'true'}).json()) == 4
     assert authed.get(f'/api/documents/{world["amber"]}').status_code == 200
     with app.state.session_factory.begin() as db:
-        _, token = services.rotate_api_key(db, max_tlp='RED')
+        _, token = services.rotate_api_key(
+            db, key_id=world['headers']['Authorization'].split('_')[1], max_tlp='RED'
+        )
     unlimited = {'Authorization': f'Bearer {token}'}
     assert authed.get(f'/api/documents/{world["amber"]}', headers=unlimited).status_code == 200
     # Regression: a limit of RED was stored as a limit, so the key stayed locked out of the audit log and

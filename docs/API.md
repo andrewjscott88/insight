@@ -160,8 +160,8 @@ are three fixed roles; each may do everything the one before it may:
   People who sign in through the organisation's identity provider (TIP 3.4b) get their role from an admin
   (Settings → People, or `insight users role` on the host) or from provider groups. People are managed only
   there: no API route changes a person, and no key is an `admin`.
-- A `read` or `read-feedback` key acts as a `viewer` (`read-feedback` keeps its two writes) and a `read-write`
-  key as an `analyst`. No key is ever an `admin`.
+- Scoped keys act at most as analysts. The `admin` scope never grants a person's admin role. A matching
+  scope is required in addition to the route permission; see the scope matrix below.
 - A role below the route's gets `403 {"detail": "Your role does not allow this"}`. Each route's permission is
   listed in `src/insight/web/route_permissions.py`; a route missing from that table is refused to everyone.
 - Roles do not change TLP: everyone signed in reads up to the instance limit.
@@ -171,55 +171,99 @@ are three fixed roles; each may do everything the one before it may:
 
 ## API key (scripts and SIEM)
 
-Automation should use the API key instead of the sign-in flow above. There is **one active key at a time**,
-managed only from the command line on the host (there is no API or UI for it, so a hijacked browser session
-cannot create one):
+Give each integration its own named, scoped key. Many keys can be active, each with a person/service owner
+label, TLP ceiling, expiry, optional source-IP allowlist and last-used time. Owners are labels, not accounts.
+The host CLI alone creates, rotates and revokes keys; Settings shows safe metadata and activity to admins.
+There is no HTTP key-management route, and browser sessions and API keys cannot mint credentials.
 
 ```sh
-insight api-key create --name siem                    # read-only, expires in 90 days
-insight api-key create --name scripts --access read-write --expires-days 30
-insight api-key status                                # key ID, access, expiry, last use; never the key
-insight api-key rotate                                # new key, same settings; the old one stops at once
-insight api-key revoke
-# Docker: docker compose exec insight insight api-key create --name siem
+insight api-key create --name reports --owner-kind service --owner report-reader \
+  --scope read-intel --token-file reports.key
+insight api-key create --name siem --scope taxii --max-tlp GREEN \
+  --allow-ip 192.0.2.0/24 --token-file siem.key
+insight api-key create --name agent --scope mcp --expires-days 30 --token-file agent.key
+insight api-key create --name sightings --scope write-sightings --scope read-feedback \
+  --max-tlp GREEN --token-file sightings.key
+insight api-key list
+insight api-key show --key-id KEY_ID
+insight api-key audit --key-id KEY_ID
+insight api-key rotate --key-id KEY_ID --overlap-seconds 3600 --token-file next.key
+insight api-key revoke --key-id KEY_ID
+# Docker: docker compose exec insight insight api-key ... --token-file /data/NAME.key
 ```
 
-The key (`insk_<12-hex key ID>_<43-character secret>`) is printed **once**; only its SHA-256 is stored, so a
-lost key cannot be recovered, only rotated. Store it in your secret manager or SIEM credential store, never in
-a URL or a repository. Send it on every request:
+The key (`insk_<12-hex key ID>_<43-character secret>`) goes only to the new file selected by `--token-file`;
+command output contains metadata and never the token. The file is mode 0600; the database stores only its
+SHA-256 hash. Transfer the file securely into a secret manager or SIEM credential store, then remove the
+transfer copy. Never put a token in a URL, repository or command log. Use the `Authorization: Bearer`
+header. Bearer authentication overrides any accompanying cookie; browser sessions still require CSRF on
+writes. Existing public visitors have no API access. The workspace and `GET /api/session` stay browser-only.
 
-```python
-import httpx
+`--token-file` is required for create and rotate and refused for other actions. Choose a new path in an
+existing directory you control. Existing files, symlinks in any path component, `..` and `-` are refused.
+Private delivery requires POSIX permissions; use the Linux container on other hosts and a new path in its
+data volume, such as `/data/siem.key`. Insight persists the token file before committing the key change.
+A write failure or rejected transaction leaves the previous key working. An empty reserved file can
+remain after failed delivery. Once the file is fully persisted, it is retained even if commit reports an
+error: the new key may already be active. After an interrupted operation or a lost database acknowledgement,
+inspect `api-key list` before retrying with a new path and keep the file until the key state is known.
 
-c = httpx.Client(base_url='https://insight.example.org', headers={'Authorization': f'Bearer {API_KEY}'})
-iocs = c.get('/api/iocs/export', params={'max_tlp': 'GREEN', 'review_status': 'accepted'}).json()
-```
+### Scope matrix
 
-| | Session (browser) | API key |
-| --- | --- | --- |
-| Credential | `insight_session` cookie | `Authorization: Bearer <key>` |
-| CSRF token on writes | Required (`X-CSRF-Token`) | Not used |
-| Writes (`POST`) | Yes | Only with `--access read-write`; `--access read-feedback` may send requests for information (`POST /api/rfis`) and sightings (`POST /api/sightings`) and nothing else |
-| `GET /api/session`, the workspace UI | Yes | No (`403`) |
-| Role ([Roles](#roles)) | The operator is an `admin`; a person has their own | `read`, `read-feedback`: `viewer`; `read-write`: `analyst` |
-| Reports above a TLP limit | Sees all | With `--max-tlp`, invisible (see below) |
+Scopes are additive and are checked for the exact registered route. No scope bypasses role, TLP, reuse,
+Origin, request-size or rate-limit controls. New keys without `--scope` default to `read-intel` only.
 
-- `401` with `WWW-Authenticate: Bearer error="invalid_token"` and `{"detail": "Invalid or expired API key"}`
-  for any unknown, malformed, revoked or expired key (the reason is logged server-side, with the key ID only).
-- `403 "This API key is read-only"` for a write with a read-only key.
-- When an `Authorization: Bearer` header is present, the key alone decides: a session cookie sent alongside is
-  ignored. Other schemes (e.g. `Basic` added by a reverse proxy) are ignored and the session applies.
-- Expiry is required (1-365 days, default 90). Rotate before it expires: `insight api-key status` shows the date.
-- Revocation and rotation take effect on the next request; no restart is needed.
-- **TLP limit** (`insight api-key create --max-tlp GREEN`): the key sees only reports at or below that label.
-  Reports above it behave exactly like missing ones: absent from lists, search, entity counts, stats and IOC
-  exports (an export's `max_tlp` is lowered to the key's), `404` for detail, export, review and notes, and
-  entities mentioned only in such reports are `404` too. The key cannot store a report above its limit (`422`).
-  `GET /api/audit` and CVE enrichment are refused (`403 "Not available to TLP-limited API keys"`), because
-  they reveal information across all reports. Rotation keeps the limit unless `--max-tlp` is given again;
-  `insight api-key rotate --max-tlp RED` removes it.
-- Key creation and revocation are audited (`api_key.create`, `api_key.revoke`). Every write made with the key is
-  logged by `insight.auth` as `API key <key ID>: POST /api/...`.
+| Scope | Allowed route family |
+| --- | --- |
+| `read-intel` | Existing intelligence GET/HEAD routes and exports; excludes blocklist, sightings, audit and TAXII |
+| `read-blocklist` | `GET /api/iocs/blocklist` only |
+| `taxii` | Existing read-only `/taxii2/` routes only |
+| `mcp` | Exact `POST /mcp`, whose tools are all read-only |
+| `write-sightings` | `POST /api/sightings` only; no implied reads, deletion or RFI writes |
+| `read-feedback` | `GET /api/sightings` only |
+| `admin` | Existing key-eligible analyst writes plus `GET /api/audit`; no implied read scopes |
+
+`mcp` cannot coexist with `admin` or `write-sightings`. `admin` is a scope name, never a person's admin role.
+Keys still cannot change people, keys, operator sources, schedules or demo data. All existing browser-only
+controls remain. TLP-limited keys still cannot use audit, watch-term or CVE-enrichment paths even with a scope.
+
+The old `--access` aliases are still parsed, but create explicit scoped keys: `read` grants all five read
+scopes; `read-feedback` grants those except MCP plus `write-sightings`; `read-write` grants those except MCP
+plus both write scopes. Do not combine `--access` and `--scope`. An explicit `mcp` credential is recommended
+for outside agents, and an explicit `taxii` credential for TAXII consumers.
+
+### Expiry, addresses, rotation and errors
+
+- Expiry is required: 1–365 days, default 90. The allowlist accepts at most 32 literal IPv4/IPv6 addresses or
+  CIDRs through repeatable `--allow-ip`. It checks the trusted request peer, never arbitrary forwarded headers.
+  A restricted key with no valid peer address is refused. Invalid network strings never become unrestricted.
+- Rotation preserves owner, scopes, IP restrictions and the TLP ceiling unless changed explicitly. Overlap
+  defaults to zero and is capped at 86,400 seconds and the old expiry. Repeated rotations never extend an
+  older token's deadline. Use `--clear-source-ips` to explicitly remove an allowlist on rotation.
+- Revoking any key ID also revokes every overlapping credential in its rotation family. Other integrations
+  keep working. With several active families, rotate/revoke without `--key-id` is refused.
+- Invalid, expired, revoked, retired and wrong-source tokens all receive `401`, the same error body
+  `{"detail": "Invalid or expired API key"}`, and `WWW-Authenticate: Bearer error="invalid_token"`.
+  A missing scope receives `403`; the older read-only and browser-only checks can refuse earlier.
+- Above-ceiling intelligence is absent from lists and behaves like missing data (`404`) on detail reads.
+  Labelled writes still reject a label above the caller or instance limit. Rotation keeps the limit;
+  `--max-tlp RED` explicitly removes the per-key ceiling while leaving the instance limit in place.
+- Key lifecycle changes audit `api_key.create`, `api_key.rotate` and `api_key.revoke`. Valid credential use
+  audits `api_key.use` with its public key ID and updates last use at most every five minutes. That records
+  authentication, even if later authorization refuses the action. Existing writes keep their own events.
+  Settings and CLI activity omit tokens, hashes, report text and intelligence audit details.
+
+### Migration compatibility
+
+Migration `0036` preserves the original token and its exact old access as a visible **Legacy** grant. That
+includes the read-only MCP transport on an old write key and the old feedback key's RFI intake. New keys
+cannot receive legacy access. Rotation of a legacy key requires explicit `--scope` choices and produces only
+a scoped key. Split a mixed REST-write/MCP integration into separate keys before retiring the original.
+A new RFI writer needs explicit `admin`; a migrated `read-feedback` token keeps its old access until retired.
+
+Downgrade to `0035` revokes scoped credentials and overlapping legacy originals, with audit events, because
+old code cannot represent their restrictions. Untouched legacy originals retain their state. Re-upgrading
+never revives revoked tokens. See [ADR 0053](adr/0053-scoped-api-keys.md) and the Unreleased upgrade notes.
 
 ## Rate limits
 
@@ -678,7 +722,7 @@ limit, and only for an indicator a report within its limit mentions.
 
 | Route | Input | Returns |
 | --- | --- | --- |
-| `POST /api/sightings` | `{value, kind?, first_seen, last_seen?, count?, where?, observer?, note?, external_ref?, hunt_package_id?, tlp?}`: `value` as Insight serves it (`kind` only if the value could be more than one kind); times in ISO 8601 (UTC if no zone), not in the future, `last_seen` (default `first_seen`) not before `first_seen`; `count` 1 or more (default 1); `where` and `observer` up to 120 characters | `201` and `{id, entity_id, hunt_package_id, first_seen, last_seen, count, where, observer, note, external_ref, tlp, created_at, created_by}`. `404` for an indicator Insight does not know or the caller cannot see, or a hidden hunt package; `403` for a label above the caller's limit. One of the two writes a `read-feedback` key may make. Audited as `sighting.add` on the indicator |
+| `POST /api/sightings` | `{value, kind?, first_seen, last_seen?, count?, where?, observer?, note?, external_ref?, hunt_package_id?, tlp?}`: `value` as Insight serves it (`kind` only if the value could be more than one kind); times in ISO 8601 (UTC if no zone), not in the future, `last_seen` (default `first_seen`) not before `first_seen`; `count` 1 or more (default 1); `where` and `observer` up to 120 characters | `201` and `{id, entity_id, hunt_package_id, first_seen, last_seen, count, where, observer, note, external_ref, tlp, created_at, created_by}`. `404` for an indicator Insight does not know or the caller cannot see, or a hidden hunt package; `403` for a label above the caller's limit. Requires `write-sightings` or `admin` for scoped keys. Audited as `sighting.add` on the indicator |
 | `GET /api/sightings` | `entity_id`, `hunt_package_id`, `limit` (1-500, default 200) | `{sightings: [{id, entity_id, kind, value, hunt_package_id, first_seen, last_seen, count, where, observer, note, external_ref, tlp, created_at, created_by}]}`, most recently seen first |
 | `DELETE /api/sightings/{id}` | - | `{deleted}`, for a sighting reported by mistake. Audited as `sighting.delete` on the indicator |
 
@@ -729,7 +773,7 @@ your limit; `403`: a label above your limit; `409`: retired, or a PIR with IRs u
 | --- | --- | --- |
 | `GET /api/requirements` | `status` (`open`, `answered`, `retired` or `all`; default `open`), `kind` | `{requirements: [summary]}`, high priority first, then most recently changed (at most 200). A summary is `{id, kind, parent_id, question, stakeholder, priority, status, tlp, due_at, answered_at, created_at, updated_at, criteria_count, evidence_count, recent_matches, last_match_at, quiet}`: `recent_matches` counts reports in the last 30 days; `quiet` is true for an open requirement with criteria and no match in that time |
 | `POST /api/requirements` | `{kind, question, context?, stakeholder?, priority?, tlp?, parent_id?, due?, criteria?: [{kind, value}]}` (`priority` default `medium`, `tlp` default AMBER; `due` a date, today or later; at most 50 criteria) | `201` and the requirement `{id, kind, parent_id, question, context, stakeholder, priority, status, tlp, due_at, answer, answered_at, external_ref, created_at, updated_at, created_by}`. Audited as `requirement.create` |
-| `POST /api/rfis` | `{question, context?, requester?, priority?, tlp?, due?, external_ref?}` | `201` and the RFI as above (`requester` is its `stakeholder`). One of the two writes a `read-feedback` key may make. Audited as `requirement.rfi` |
+| `POST /api/rfis` | `{question, context?, requester?, priority?, tlp?, due?, external_ref?}` | `201` and the RFI as above (`requester` is its `stakeholder`). Requires `admin` for scoped keys; migrated legacy feedback keys retain intake. Audited as `requirement.rfi` |
 | `GET /api/requirements/{id}` | - | The summary with `context, answer, external_ref, created_by`, `criteria: [{id, kind, value, name, tlp, added_at, added_by}]`, `evidence: [{id, document_id, title, note, tlp, added_at, added_by}]`, `children` (IRs, as summaries) and `matches: [{document_id, title, source_name, tlp, created_at, because}]` (newest 50; `because` lists the criteria each report meets, such as `cve: CVE-2024-3400`) |
 | `PATCH /api/requirements/{id}` | Any of `{question, context, stakeholder, priority, tlp, due}` | The requirement. A lower `tlp` stops at the strictest criterion, citation or marking. Audited as `requirement.update` |
 | `DELETE /api/requirements/{id}` | - | `{deleted}`; criteria and citations go with it, the reports stay. Audited as `requirement.delete` |

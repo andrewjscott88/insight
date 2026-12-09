@@ -75,22 +75,28 @@ and source text. The [reference](API.md#browser-policy-reports) lists formats an
 
 ### Your API credentials
 
-You need a running instance (`make up`, or `insight serve`) and, for scripts, the API key. There is one key at a
-time, created on the host; it is printed once and only its hash is stored:
+You need a running instance (`make up`, or `insight serve`) and a separate scoped key for each integration.
+Create keys on the host, selecting a new private file for each credential. The database stores only its
+hash; command output never contains the credential:
 
 ```bash
-make api-key-create NAME=scripts ACCESS=read-write           # Docker
-insight api-key create --name scripts --access read-write    # local Python
-# A read-only key for a SIEM that never sees AMBER or RED reports:
-make api-key-create NAME=siem MAX_TLP=GREEN
+# This guide covers every REST route. Give each integration only the scopes it needs:
+insight api-key create --name scripts --scope read-intel --scope admin \
+  --scope read-feedback --scope read-blocklist --scope taxii --token-file scripts.key
+# A dedicated TAXII reader that never sees AMBER or RED reports:
+insight api-key create --name siem --owner-kind service --owner siem \
+  --scope taxii --max-tlp GREEN --token-file siem.key
+# Docker: docker compose exec insight insight api-key ... --token-file /data/NAME.key
 ```
 
-Then put the base URL and the key in your shell. Keep the key out of scripts, URLs and shell history (a secret
-manager, or `read -rs INSIGHT_API_KEY` to type it without echo):
+Move the selected mode-0600 file into the client's secret store, or read it without echo for these host
+examples. Use an existing directory you control with no symlink components. Create and rotate refuse an
+existing destination; use a fresh filename. On a non-POSIX host, use the Linux container. Keep shell tracing
+off and keep the key out of scripts, URLs and shell history:
 
 ```bash
 export INSIGHT_URL=http://127.0.0.1:8080     # your public URL behind the reverse proxy, e.g. https://insight.example.org
-read -rs INSIGHT_API_KEY && export INSIGHT_API_KEY   # paste the insk_... key, then Enter
+IFS= read -r INSIGHT_API_KEY < scripts.key && export INSIGHT_API_KEY
 ```
 
 The examples use `curl -sS` (quiet, but errors are shown) and, where a value is picked out of a response, `jq`.
@@ -108,15 +114,21 @@ curl -sS "$INSIGHT_URL/api/stats" -H "Authorization: Bearer $INSIGHT_API_KEY"
 
 ### Read-only MCP
 
-MCP uses the same key, with its TLP ceiling, at `POST /mcp`. Browser cookies do not work here. Configure a
-Streamable HTTP client that supports protocol 2026-07-28 or 2025-11-25 and custom authorization headers;
-OAuth is not implemented. The examples require your local test URL and key. [MCP guide](MCP.md).
+MCP uses a separate key with the `mcp` scope and its own TLP ceiling at `POST /mcp`. A key for MCP cannot
+carry a write scope. Browser cookies do not work here. Configure a Streamable HTTP client that supports
+protocol 2026-07-28 or 2025-11-25 and custom authorization headers; OAuth is not implemented.
+The examples require your local test URL and an MCP key. [MCP guide](MCP.md).
+
+```bash
+insight api-key create --name agent --scope mcp --max-tlp GREEN --token-file agent.key
+IFS= read -r INSIGHT_MCP_KEY < agent.key && export INSIGHT_MCP_KEY
+```
 
 A modern client can discover or call tools immediately, with matching metadata and headers:
 
 ```bash
 curl -sS "$INSIGHT_URL/mcp" \
-  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  -H "Authorization: Bearer $INSIGHT_MCP_KEY" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -H 'MCP-Protocol-Version: 2026-07-28' -H 'Mcp-Method: server/discover' \
   --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
@@ -128,24 +140,24 @@ Legacy clients use this initialization sequence:
 
 ```bash
 curl -sS "$INSIGHT_URL/mcp" \
-  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  -H "Authorization: Bearer $INSIGHT_MCP_KEY" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"local-test","version":"1"}}}'
 
 curl -sS "$INSIGHT_URL/mcp" \
-  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  -H "Authorization: Bearer $INSIGHT_MCP_KEY" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -H 'MCP-Protocol-Version: 2025-11-25' \
   --data '{"jsonrpc":"2.0","method":"notifications/initialized"}'
 
 curl -sS "$INSIGHT_URL/mcp" \
-  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  -H "Authorization: Bearer $INSIGHT_MCP_KEY" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -H 'MCP-Protocol-Version: 2025-11-25' \
   --data '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 
 curl -sS "$INSIGHT_URL/mcp" \
-  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  -H "Authorization: Bearer $INSIGHT_MCP_KEY" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -H 'MCP-Protocol-Version: 2025-11-25' \
   --data '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search_reports","arguments":{"q":"ransomware","limit":10}}}'
@@ -176,14 +188,48 @@ Send `Authorization: Bearer <key>` on every request. No cookie or CSRF token is 
 
 | Key setting | Effect |
 | --- | --- |
-| `ACCESS=read` (default) | `GET` routes only; any `POST` gets `403 "This API key is read-only"` |
-| `ACCESS=read-feedback` | Also send requests for information (`POST /api/rfis`) and sightings (`POST /api/sightings`), nothing else |
-| `ACCESS=read-write` | Also ingest, triage, notes, demo, source sync and enrichment |
-| `MAX_TLP=GREEN` (optional) | Reports above GREEN are invisible to the key (they look like missing reports), exports are capped at GREEN, and the audit log, watch terms and starting CVE lookups are refused (cached scores of CVEs in reports the key can see stay readable) |
-| `EXPIRES=90` | Days until expiry (1-365, default 90). `make api-key-status` shows the date |
+| `--scope read-intel` (default) | Read intelligence and exports, without blocklist, sightings, audit or TAXII |
+| `--scope read-blocklist` | Read the blocklist only |
+| `--scope taxii` | Read TAXII collections only |
+| `--scope mcp` | Use the read-only MCP tools; cannot combine with a write scope |
+| `--scope write-sightings` | Send sightings only; no read or deletion grant |
+| `--scope read-feedback` | Read sightings only |
+| `--scope admin` | Existing key-eligible analyst writes and audit read; never people or browser-only settings |
+| `--max-tlp GREEN` | Hide stricter reports and refuse audit, watch terms and starting CVE lookups |
+| `--expires-days 90` | Required lifetime in days, 1–365 |
+| `--allow-ip 192.0.2.0/24` | Optional allowed source network; repeat for up to 32 entries |
+| `--token-file FILE` | Required on create/rotate: new private credential file; never a stdout alias |
 
-Manage it with `make api-key-status`, `make api-key-rotate` (the old key stops working at once) and
-`make api-key-revoke`. `/api/session` and the workspace UI are browser-only.
+Repeat `--scope` for a combination. Use a separate key for an MCP reader and a REST writer. No scope allows
+key creation or people management. Existing session-only and TLP controls still apply. The `--access`
+aliases now map to explicit scopes; details are in [the API scope matrix](API.md#scope-matrix).
+
+```bash
+insight api-key list
+insight api-key show --key-id KEY_ID
+insight api-key audit --key-id KEY_ID
+insight api-key rotate --key-id KEY_ID --overlap-seconds 3600 --token-file next.key
+insight api-key revoke --key-id KEY_ID
+```
+
+Transfer `next.key` securely to the client before the overlap ends, then remove the transfer copy. After
+a failed or interrupted issuance, inspect `api-key list` before retrying with a new filename. Delivery
+and database-commit failure handling are described in [the API reference](API.md#api-key-scripts-and-siem).
+
+A key with `read-blocklist` can read the current blocklist:
+
+```sh
+curl -fsS "$INSIGHT_URL/api/iocs/blocklist?kind=ip" -H "Authorization: Bearer $INSIGHT_API_KEY"
+```
+
+Overlap defaults to zero, with an explicit maximum of 24 hours. Revocation ends every token in that rotation
+family, without affecting other keys. Use `--offset` and `--limit` (1–100) to page inventory; `audit` also
+accepts `--limit`. Settings shows safe key metadata and recent activity to admins. Last use is recorded at
+most every five minutes and means a valid credential was checked, even if its route was refused later.
+
+Migration 0036 keeps the original token's old access and labels it Legacy. Rotation requires explicit scopes
+and never reproduces that grant. A legacy writer that also uses MCP needs separate scoped replacements.
+Rollback revokes scoped credentials rather than forgetting their restrictions; see the Unreleased notes.
 
 ### 2.2 Browser session (what the workspace uses)
 
@@ -768,9 +814,10 @@ curl -fsS -X POST "$INSIGHT_URL/api/requirements/$REQ_ID/reopen" -H "Authorizati
 curl -fsS -X DELETE "$INSIGHT_URL/api/requirements/$REQ_ID" -H "Authorization: Bearer $INSIGHT_API_KEY"
 ```
 
-**A hunt or response tool asks a question.** Give the tool a key with `read-feedback` access
-(`insight api-key create --name hunt-tool --access read-feedback --max-tlp AMBER`). It can read, file a
-request for information and read the answer, report sightings (below), and change nothing else.
+**A hunt or response tool asks a question.** For a new credential, explicitly grant `admin` for RFI
+submission and `read-intel` to read its answer. `admin` also permits the existing analyst write surface;
+use it only for a trusted REST integration. A migrated legacy `read-feedback` key keeps its narrower old
+intake until expiry or rotation. The new `read-feedback` scope itself reads sightings and never writes.
 `external_ref` is the tool's own reference.
 
 ```bash
@@ -784,7 +831,7 @@ curl -fsS "$INSIGHT_URL/api/requirements/$RFI_ID" -H "Authorization: Bearer $INS
 
 A hunt tool reports a known indicator it saw in its own data ([ADR 0035](adr/0035-sightings.md)). Each place
 it was seen counts as a completely reliable source in the indicator's confidence, ageing from when it was last
-seen. A key with `read-feedback` access may send sightings and nothing else.
+seen. Give the writer `write-sightings`; add `read-feedback` only if it also needs to read sightings.
 
 ```bash
 # Seen 12 times in the east office, while running a hunt package
@@ -954,8 +1001,13 @@ curl -sS -b "$JAR" -X POST "$INSIGHT_URL/api/demo" -H "X-CSRF-Token: $CSRF"   # 
 
 ### 5.1 Feed a SIEM or firewall on a schedule
 
-A read-only key limited to what the device may hold (`make api-key-create NAME=siem MAX_TLP=GREEN`), then one
-blocklist per kind per run. Every 15 minutes for two kinds uses 8 of the 30 requests per hour.
+Create a `read-blocklist` key limited to what the device may hold:
+
+```bash
+make api-key-create NAME=siem SCOPE=read-blocklist MAX_TLP=GREEN TOKEN_FILE=/data/siem.key
+```
+
+Fetch one blocklist per kind per run. Every 15 minutes for two kinds uses 8 of the 30 requests per hour.
 
 ```bash
 #!/usr/bin/env bash
@@ -1109,8 +1161,8 @@ curl -sS -X DELETE -H "Authorization: Bearer $INSIGHT_API_KEY" \
 | --- | --- | --- |
 | `401 Invalid or expired API key` | Typo, expired, revoked or rotated key | `make api-key-status`; rotate if needed. Check for a missing `Bearer ` |
 | `401 Sign in required` | No `Authorization: Bearer` header, or the session ended (8 h, sign-out, new password) | Send the key, or sign in again |
-| `403 This API key is read-only` | `POST` with a read key | `make api-key-rotate ACCESS=read-write` |
-| `403 Not available to TLP-limited API keys` | Audit log or enrichment with a `MAX_TLP` key | Use an unlimited key (`make api-key-rotate MAX_TLP=RED` lifts the limit) |
+| `403 This API key is read-only` or missing scope | The key does not grant this action | Check `insight api-key show --key-id KEY_ID`; create a separate key with only the required scope |
+| `403 Not available to TLP-limited API keys` | Audit log or enrichment with a `MAX_TLP` key | Use an unlimited key (`make api-key-rotate MAX_TLP=RED TOKEN_FILE=/data/next.key` lifts the limit) |
 | `403 Invalid CSRF token` | Session write without `X-CSRF-Token` | Fetch it from `/api/session` (section 2.2) |
 | `403 Your role does not allow this` | The person's role, or the key's (`read`: viewer, `read-write`: analyst), is below the route's | Ask an admin for the role (`insight users role` on the host); [roles](API.md#roles) |
 | `403 Forbidden` (plain text) | `Origin` header does not match the site | Call the API from scripts, not another website; behind a proxy set `INSIGHT_TRUSTED_PROXIES` |

@@ -27,6 +27,7 @@ from ..csp_nicegui import install_csp_templates
 from ..models import SessionFactory
 from ..permissions import Permission
 from ..ratelimit import READ
+from .api_keys import build_api_keys
 from .appearance import TextSizeSwitch, ThemeSwitch
 from .confidence import build_source_ratings
 from .digest_settings import build_digest_settings
@@ -118,6 +119,9 @@ def _settings(ws: Workspace) -> ui.expansion:
     if ws.can(Permission.SECURITY):
         with ui.column().classes('panel w-full p-4 sm:p-5'):
             build_hardening(ws)
+    if ws.can(Permission.API_KEYS):
+        with ui.column().classes('panel w-full p-4 sm:p-5').mark('api-keys'):
+            build_api_keys(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):
         build_digest_settings(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):

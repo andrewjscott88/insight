@@ -24,9 +24,15 @@ def test_censys_requires_explicit_approval_and_unlimited_write_access(
     app: FastAPI,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Regression: Censys rejects read-only and TLP-limited scoped keys before contacting its provider."""
     with app.state.session_factory.begin() as db:
         reviewed(db)
-        _, limited = services.create_api_key(db, name='limited', access='read-write', max_tlp='GREEN')
+        _, limited = services.create_api_key(db, name='limited writer', scopes={'admin'}, max_tlp='GREEN')
+        _, reader = services.create_api_key(db, name='reader', scopes={'read-intel'})
+        _, writer = services.create_api_key(db, name='writer', scopes={'admin'})
+        _, cache_reader = services.create_api_key(
+            db, name='cache reader', scopes={'read-intel'}, max_tlp='GREEN'
+        )
     calls: list[Any] = []
 
     async def provider(*args: Any, **kwargs: Any) -> bytes:
@@ -37,17 +43,12 @@ def test_censys_requires_explicit_approval_and_unlimited_write_access(
     monkeypatch.delenv('INSIGHT_CENSYS_PAT', raising=False)
     monkeypatch.delenv('INSIGHT_CENSYS_ORG_ID', raising=False)
     csrf = {'X-CSRF-Token': authed.get('/api/session').json()['csrf_token']}
-    headers = {'Authorization': f'Bearer {limited}'}
-    assert authed.post(POST, json={'approved': True}, headers=headers).status_code == 403
-    with app.state.session_factory.begin() as db:
-        key = services.active_api_key(db)
-        assert key is not None
-        key.access, key.max_tlp = 'read', None
-    assert authed.post(POST, json={'approved': True}, headers=headers).status_code == 403
-    with app.state.session_factory.begin() as db:
-        key = services.active_api_key(db)
-        assert key is not None
-        key.access = 'read-write'
+    limited_headers = {'Authorization': f'Bearer {limited}'}
+    assert authed.post(POST, json={'approved': True}, headers=limited_headers).status_code == 403
+    assert calls == []
+    reader_headers = {'Authorization': f'Bearer {reader}'}
+    assert authed.post(POST, json={'approved': True}, headers=reader_headers).status_code == 403
+    assert calls == []
     saved_csrf = authed.headers.pop('X-CSRF-Token')
     assert authed.post(POST, json={'approved': True}).status_code == 403
     authed.headers['X-CSRF-Token'] = saved_csrf
@@ -56,16 +57,14 @@ def test_censys_requires_explicit_approval_and_unlimited_write_access(
     assert authed.post(POST, json={'approved': True}, headers=csrf).status_code == 503
     assert calls == []
     monkeypatch.setenv('INSIGHT_CENSYS_PAT', 'censys_test_token')
-    result = authed.post(POST, json={'approved': True}, headers=headers)
+    writer_headers = {'Authorization': f'Bearer {writer}'}
+    result = authed.post(POST, json={'approved': True}, headers=writer_headers)
     assert result.status_code == 200
     assert result.json()['attribution'] == censys.ATTRIBUTION
     assert 'PRIVATE' not in result.text
     assert 'censys_test_token' not in result.text
-    with app.state.session_factory.begin() as db:
-        key = services.active_api_key(db)
-        assert key is not None
-        key.access, key.max_tlp = 'read', 'GREEN'
-    assert authed.get(GET, headers=headers).json() == result.json()
+    cache_headers = {'Authorization': f'Bearer {cache_reader}'}
+    assert authed.get(GET, headers=cache_headers).json() == result.json()
     assert len(calls) == 1
     THROTTLES['censys'].reset()
     assert (

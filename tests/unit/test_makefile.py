@@ -288,14 +288,30 @@ def test_api_key_create_needs_a_name(project: Path) -> None:
 @pytest.mark.parametrize(
     ('args', 'expected'),
     [
-        (['api-key-create', 'NAME=siem'], 'run --rm insight insight api-key create --name siem'),
         (
-            ['api-key-create', 'NAME=siem', 'ACCESS=read-write', 'MAX_TLP=GREEN', 'EXPIRES=30'],
-            'run --rm insight insight api-key create --name siem --access read-write --max-tlp GREEN '
-            '--expires-days 30',
+            ['api-key-create', 'NAME=siem', 'TOKEN_FILE=/data/siem.key'],
+            'run --rm insight insight api-key create --name siem --token-file /data/siem.key',
         ),
-        (['api-key-rotate'], 'run --rm insight insight api-key rotate'),
-        (['api-key-rotate', 'MAX_TLP=RED'], 'run --rm insight insight api-key rotate --max-tlp RED'),
+        (
+            [
+                'api-key-create',
+                'NAME=siem',
+                'ACCESS=read-write',
+                'MAX_TLP=GREEN',
+                'EXPIRES=30',
+                'TOKEN_FILE=/data/siem.key',
+            ],
+            'run --rm insight insight api-key create --name siem --access read-write --max-tlp GREEN '
+            '--expires-days 30 --token-file /data/siem.key',
+        ),
+        (
+            ['api-key-rotate', 'TOKEN_FILE=/data/next.key'],
+            'run --rm insight insight api-key rotate --token-file /data/next.key',
+        ),
+        (
+            ['api-key-rotate', 'MAX_TLP=RED', 'TOKEN_FILE=/data/next.key'],
+            'run --rm insight insight api-key rotate --max-tlp RED --token-file /data/next.key',
+        ),
         (['api-key-status'], 'run --rm insight insight api-key status'),
         (['api-key-revoke'], 'run --rm insight insight api-key revoke'),
     ],
@@ -303,6 +319,25 @@ def test_api_key_create_needs_a_name(project: Path) -> None:
 def test_api_key_targets(project: Path, args: list[str], expected: str) -> None:
     assert make(project, *args).returncode == 0
     assert [' '.join(call.split()) for call in calls(project)] == [expected]
+
+
+@pytest.mark.parametrize('args', [['api-key-create', 'NAME=siem'], ['api-key-rotate']])
+def test_api_key_issuance_needs_a_private_file(project: Path, args: list[str]) -> None:
+    """Regression: convenience targets must not create or rotate a key with stdout as its destination."""
+    result = make(project, *args)
+    assert result.returncode != 0
+    assert 'TOKEN_FILE=' in result.stderr
+    assert calls(project) == []
+
+
+def test_api_key_token_path_is_one_quoted_argument(project: Path) -> None:
+    """Regression: an output filename cannot become a shell command through the Makefile wrapper."""
+    destination = '/data/key file; harmless $$HOME.key'
+    result = make(project, 'api-key-create', 'NAME=siem', f'TOKEN_FILE={destination}')
+    assert result.returncode == 0
+    assert calls(project) == [
+        'run --rm insight insight api-key create --name siem --token-file /data/key file; harmless $HOME.key'
+    ]
 
 
 # --------------------------------------------------------------------------- MFA

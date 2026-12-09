@@ -1,6 +1,10 @@
 # ADR 0035: Sightings from hunt tools
 
-Status: Accepted
+Status: Accepted; key grants refined by [ADR 0053](0053-scoped-api-keys.md).
+
+The single-key context and `read-feedback` access level below are historical. New credentials use explicit
+scopes: `write-sightings` for submission and `read-feedback` for reads; new RFI writers need `admin`.
+Migration preserves the original key's access until expiry, revocation or rotation to explicit scopes.
 
 ## Context
 TIP Phase 4 lets intelligence flow back from hunt tools (the maintainer's is Shift), but only as intelligence:

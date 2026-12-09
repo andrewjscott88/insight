@@ -8,14 +8,10 @@ module re-exports every public name, so callers write ``services.ingest(...)`` w
 from __future__ import annotations
 
 from .access import (
-    API_KEY_TOUCH_INTERVAL,
-    MAX_API_KEY_NAME_LENGTH,
     OPERATOR_PRINCIPAL,
     SESSION_TTL,
     SessionPrincipal,
-    active_api_key,
     count_operator_sessions,
-    create_api_key,
     end_all_operator_sessions,
     end_operator_session,
     end_own_sessions,
@@ -23,13 +19,10 @@ from .access import (
     operator_session_valid,
     pair_mfa,
     reset_mfa,
-    revoke_api_key,
-    rotate_api_key,
     session_binding,
     session_principal,
     sign_out,
     start_operator_session,
-    verify_api_key,
     verify_mfa_code,
 )
 from .actor_campaigns import ActorCampaignView, actor_campaigns, link_actor_campaign, unlink_actor_campaign
@@ -65,6 +58,23 @@ from .alerts import (
     recent_alerts,
     set_target_enabled,
     validate_address,
+)
+from .api_key_views import (
+    ApiKeyActivity,
+    ApiKeyPage,
+    ApiKeyView,
+    api_key_activity,
+    api_key_info,
+    api_key_page,
+)
+from .api_keys import (
+    API_KEY_TOUCH_INTERVAL,
+    MAX_API_KEY_NAME_LENGTH,
+    active_api_key,
+    create_api_key,
+    revoke_api_key,
+    rotate_api_key,
+    verify_api_key,
 )
 from .assessments import (
     BLOCKLIST_KINDS,
@@ -462,6 +472,9 @@ __all__ = [
     'ActorCampaignView',
     'ActorTimeline',
     'AlertReport',
+    'ApiKeyActivity',
+    'ApiKeyPage',
+    'ApiKeyView',
     'BlocklistEntry',
     'BriefData',
     'BriefDocument',
@@ -548,6 +561,9 @@ __all__ = [
     'analyst_claim_view',
     'analyst_claims',
     'answer_requirement',
+    'api_key_activity',
+    'api_key_info',
+    'api_key_page',
     'apply_tlp_policy',
     'ask_gap',
     'assess_entity',

@@ -29,16 +29,23 @@ Use a client that supports **Streamable HTTP**, MCP protocol **2026-07-28** or *
 tools and security policy. A specific client still needs bearer-header and protocol support; OAuth-only
 clients are not supported.
 
-Create the key on the host using the existing API-key command. Choose `read` access and the lowest TLP
-ceiling that covers the information you intend to share. There is one active Insight key; creating another
-is refused until the current key is revoked or rotated. Rotation affects existing clients, so use the
-operator's key-management process.
+Create a dedicated key on the host with the `mcp` scope and the lowest TLP ceiling that covers the
+information you intend to share. Each integration has its own credential. A key with `mcp` cannot carry
+`admin` or `write-sightings`; MCP never gains write tools.
 
 ```bash
-insight api-key create --name agent --access read --max-tlp GREEN
+insight api-key create --name agent --owner-kind service --owner outside-agent \
+  --scope mcp --max-tlp GREEN --token-file agent.key
+insight api-key rotate --key-id KEY_ID --overlap-seconds 3600 --token-file next-agent.key
 ```
 
-Store the key in the client's secret store. Send it only in the authorization header, never a URL, prompt,
+Overlap is optional and bounded to 24 hours; revoking the key ends its whole overlap family. Original keys
+migrated by 0036 keep their prior access until expiry or rotation. Their replacements must choose explicit
+scopes, and a client that mixed REST writes and MCP needs separate credentials.
+
+Create and rotate save the credential only to the named, new mode-0600 file. Command output contains no
+token. Transfer that file into the client's secret store and remove the transfer copy. For Docker use a
+new file under `/data`; paths cannot contain symlinks. Send the key only in the authorization header, never a URL, prompt,
 checked-in configuration or report. Modern clients send these headers on every request:
 
 ```text

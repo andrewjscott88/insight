@@ -4,6 +4,11 @@
 
 ### Added
 
+- Named API keys with person/service owners, explicit scopes, TLP ceilings, expiry, optional source-IP
+  allowlists and independent revocation. Host CLI commands list keys, inspect safe metadata and show each
+  key's activity. Admins can read the same inventory in Settings. The database stores only token hashes.
+- Key rotation supports an explicit overlap of up to 24 hours (default zero). Revocation ends all overlap
+  credentials for that key family. MCP-scoped keys cannot carry `admin` or `write-sightings`.
 - **R01:** an offline hunt-guide census measures every bundled actor, software, theme and industry,
   plus five saved-evidence samples, against empty and seeded in-memory databases. Its repeatable JSON
   records printed playbooks, techniques, logs, references and descriptions. Missing empty-database
@@ -77,11 +82,28 @@
 
 ### Upgrade notes
 
+- **API-key delivery:** `create` and `rotate` now require `--token-file FILE` (`TOKEN_FILE` in Make).
+  The credential goes to a new mode-0600 file, never stdout, stderr or command logs. Existing paths and
+  symlinks are refused; use a POSIX host or the Linux container, with `/data/NAME.key` for Docker.
+  Transfer the file securely to the client's secret store and remove the transfer copy. Scripts that
+  captured command output must read the selected private file instead. A failed delivery before commit
+  rolls back creation/rotation and clears only the open output file; an empty reserved file may remain.
+  A fully persisted file stays available if the database commit reports an error, since the commit may
+  already have succeeded. Check `api-key list` before retrying; keep that file until the key state is known.
+- **RM-08 / migration 0036:** the existing token keeps its exact old access, hash, expiry and TLP limit.
+  It is labelled Legacy. New keys default to `read-intel`; select `taxii` or `mcp` for those transports.
+  Use `insight api-key list` to find IDs, then `--key-id` for rotation or revocation when several keys exist.
+  Rotation of a legacy key requires explicit `--scope` choices and never carries legacy access forward.
+  Clients that shared a REST-write/MCP key must move to separate keys; an explicit bounded overlap allows
+  that change without downtime. New `--access read-feedback` profiles write sightings only; existing
+  migrated feedback keys keep RFI intake. A new RFI writer requires the explicit `admin` scope.
+- Back up before migration. Downgrading from 0036 revokes scoped keys and overlapping legacy originals,
+  with audit events, because old code cannot enforce their scopes, IP lists or retirement deadline.
+  Re-upgrading does not revive them. An untouched migrated original retains its old state.
 - **Census JSON:** `insight-guide-census-2` replaces version 1's null GQS with a numeric partial score
   and adds `quality_summary`. Automation must check both format and scoring-policy version and retain
   unavailable reasons. Existing version-1 artifacts remain unscored. Application guide JSON, APIs and
   the database schema are unchanged by this measurement step.
-
 - No migration or new dependency is needed for the browser policy. Keep the locked NiceGUI version: startup
   refuses framework files that differ from the reviewed CSP manifest. Maintainers who change UI components
   or upgrade NiceGUI must rebuild and review the static assets with `python scripts/build_csp_assets.py`, then

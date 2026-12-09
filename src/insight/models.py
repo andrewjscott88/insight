@@ -305,8 +305,8 @@ class ExploitSignal(Base):
 class ApiKey(Base):
     """API key for scripts and SIEM integrations. Only the SHA-256 of the key is stored (``insight.apikeys``).
 
-    Rows are never deleted: revoked and expired keys stay as a record of what existed. At most one key is
-    active (not revoked, not expired) at a time; ``services.create_api_key`` enforces this.
+    Many independent credentials may be active. Rows are never deleted; rotations share a family so
+    revocation also ends any overlapping credentials. Only migration 0036 sets ``legacy_access``.
     """
 
     __tablename__ = 'api_keys'
@@ -321,6 +321,14 @@ class ApiKey(Base):
     revoked_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
     #: Most restrictive TLP label this key may read or write; ``None`` means the instance limit only.
     max_tlp: Mapped[str | None] = mapped_column(String(20), default=None)
+    owner_kind: Mapped[str] = mapped_column(String(10), default='person', server_default='person')
+    owner: Mapped[str] = mapped_column(String(100), default='operator', server_default='operator')
+    scopes: Mapped[str] = mapped_column(Text, default='[]', server_default='[]')
+    source_networks: Mapped[str] = mapped_column(Text, default='[]', server_default='[]')
+    #: Old access only for credentials carried through migration 0036, never issued by current code.
+    legacy_access: Mapped[str | None] = mapped_column(String(20), default=None)
+    family_id: Mapped[str] = mapped_column(String(36), default=uid, index=True)
+    retire_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
 
 
 class OperatorSession(Base):

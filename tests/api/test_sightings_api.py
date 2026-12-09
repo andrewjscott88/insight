@@ -27,7 +27,7 @@ def key(app: FastAPI, access: str, max_tlp: str | None = None) -> dict[str, str]
     return {'Authorization': f'Bearer {token}'}
 
 
-def test_a_feedback_key_sends_sightings_and_requests_and_nothing_else(
+def test_a_scoped_feedback_profile_sends_sightings_and_changes_nothing_else(
     app: FastAPI, client: TestClient, authed: TestClient
 ) -> None:
     doc(authed, 'Beacon to 203.0.113.95.')
@@ -47,7 +47,7 @@ def test_a_feedback_key_sends_sightings_and_requests_and_nothing_else(
     )
     assert sighting['created_by'].startswith('api-key:')
     asked = client.post('/api/rfis', headers=shift, json={'question': 'Who else uses 203.0.113.95?'})
-    assert asked.status_code == 201, asked.text
+    assert asked.status_code == 403, asked.text  # A new write-sightings grant cannot file RFIs.
     listed = client.get('/api/sightings', headers=shift, params={'entity_id': sighting['entity_id']}).json()
     assert [s['id'] for s in listed['sightings']] == [sighting['id']]
     detail = client.get(f'/api/entities/{sighting["entity_id"]}', headers=shift).json()

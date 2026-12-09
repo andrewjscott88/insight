@@ -123,7 +123,7 @@ as the CLI options, written `kind`, `review_status`, `max_tlp`, `defang`, `evide
 evidence out), `document_id`, `q`, `status`, `tlp` and `include_superseded`. Values are **case-sensitive** here:
 `ip`, not `IP`; `GREEN`, not `green`.
 
-With curl and the API key (`make api-key-create NAME=siem MAX_TLP=GREEN` creates a read-only one):
+With curl and the API key (`make api-key-create NAME=siem MAX_TLP=GREEN TOKEN_FILE=/data/siem.key` creates a read-only one):
 
 ```sh
 curl -fsS -OJ -H "Authorization: Bearer $INSIGHT_API_KEY" \

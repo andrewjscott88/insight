@@ -92,9 +92,8 @@ grouping's `object_refs`.
 
 ## Connect a client
 
-1. Create an API key for the client (`make api-key-create NAME=sentinel`, or `insight api-key create`). A
-   read-only key with the lowest TLP limit that works is best, for example `MAX_TLP=GREEN`. Insight has one
-   active key at a time, so the client shares it with any other script.
+1. Create a dedicated read-only key: `insight api-key create --name sentinel --scope taxii --max-tlp GREEN --token-file sentinel.key`.
+   Choose the lowest TLP ceiling that works. Other integrations keep their own independently revocable keys.
 2. Point the client at the discovery URL, `https://insight.example.org/taxii2/`, or straight at the API root,
    `https://insight.example.org/taxii2/insight/`.
 3. Send the key as a Bearer token: `Authorization: Bearer <key>`. Insight does not accept a user name and

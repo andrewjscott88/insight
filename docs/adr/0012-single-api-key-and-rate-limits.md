@@ -1,6 +1,9 @@
 # ADR 0012: One API key, managed from the CLI; per-caller rate limits
 
-Status: Accepted
+Status: Accepted; key multiplicity, grants and lifecycle refined by [ADR 0053](0053-scoped-api-keys.md).
+
+The one-key limit and access modes below record the original decision. RM-08 replaces them with named,
+scoped keys and bounded rotation overlap; the credential format and per-caller rate controls remain.
 
 ## Context
 Scripts and a SIEM need to call the API. Until now the only credential was the browser session: clients had to

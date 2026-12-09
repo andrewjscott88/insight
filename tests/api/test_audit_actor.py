@@ -55,12 +55,20 @@ async def test_connectors_are_recorded_by_source(
         assert db.scalars(select(AuditEvent.actor)).all() == ['connector:sans-isc']
 
 
-def test_the_cli_is_recorded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_the_cli_is_recorded(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Regression: audited CLI key creation must use the required private credential destination."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(os, 'environ', {'INSIGHT_DATA_DIR': str(tmp_path / 'data')})
     assert cli.main(['migrate']) == 0
-    assert cli.main(['api-key', 'create', '--name', 'siem']) == 0
+    token_file = tmp_path / 'siem.key'
+    assert cli.main(['api-key', 'create', '--name', 'siem', '--token-file', str(token_file)]) == 0
+    token = token_file.read_text(encoding='ascii').strip()
+    assert token
     assert cli.main(['export-iocs', str(tmp_path / 'iocs.json')]) == 0
+    captured = capsys.readouterr()
+    assert token not in captured.out + captured.err
     from insight.config import database_url_from_env
     from insight.models import database
 

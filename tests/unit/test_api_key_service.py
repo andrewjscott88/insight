@@ -1,4 +1,4 @@
-"""The API key lifecycle in the service layer: one active key, hash-only storage, audited changes."""
+"""The API key lifecycle in the service layer: many active keys, hash-only storage, audited changes."""
 
 from __future__ import annotations
 
@@ -14,7 +14,12 @@ from insight.models import ApiKey, AuditEvent, now
 
 
 def audit_actions(db: Session) -> list[str]:
-    return [e.action for e in db.scalars(select(AuditEvent).order_by(AuditEvent.created_at))]
+    return [
+        e.action
+        for e in db.scalars(
+            select(AuditEvent).where(AuditEvent.action != 'api_key.use').order_by(AuditEvent.created_at)
+        )
+    ]
 
 
 def test_create_stores_only_the_hash_and_audits_without_the_secret(db: Session) -> None:
@@ -30,17 +35,21 @@ def test_create_stores_only_the_hash_and_audits_without_the_secret(db: Session) 
     assert json.loads(event.detail) == {
         'key_id': key.key_id,
         'name': 'siem',
-        'access': 'read',
+        'owner_kind': 'person',
+        'owner': 'operator',
+        'scopes': ['mcp', 'read-blocklist', 'read-feedback', 'read-intel', 'taxii'],
+        'source_networks': [],
         'expires_at': key.expires_at,
         'max_tlp': None,
     }
     assert token not in event.detail
 
 
-def test_only_one_key_may_be_active(db: Session) -> None:
-    key, _ = services.create_api_key(db, name='siem', access='read')
-    with pytest.raises(ValueError, match=f'{key.key_id} is already active'):
-        services.create_api_key(db, name='second', access='read')
+def test_many_keys_may_be_active(db: Session) -> None:
+    first, token_a = services.create_api_key(db, name='siem', access='read')
+    second, token_b = services.create_api_key(db, name='second', access='read')
+    assert services.verify_api_key(db, token_a)[0] is first
+    assert services.verify_api_key(db, token_b)[0] is second
 
 
 @pytest.mark.parametrize(
@@ -96,7 +105,7 @@ def test_rotate_replaces_the_key_keeping_its_settings(db: Session) -> None:
     assert services.verify_api_key(db, old_token) == (None, 'revoked')
     assert services.verify_api_key(db, new_token) == (new, 'ok')
     assert services.active_api_key(db) == new
-    assert audit_actions(db) == ['api_key.create', 'api_key.create', 'api_key.revoke']
+    assert audit_actions(db) == ['api_key.create', 'api_key.create', 'api_key.revoke', 'api_key.rotate']
     revoke = db.scalars(select(AuditEvent).where(AuditEvent.action == 'api_key.revoke')).one()
     assert json.loads(revoke.detail) == {'key_id': old.key_id, 'reason': 'rotated'}
 

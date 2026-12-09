@@ -221,12 +221,13 @@ def test_api_key_lifecycle(sqlite_env: Path, capsys: pytest.CaptureFixture[str])
     assert cli.main(['api-key', 'status']) == 0
     assert 'No active API key' in capsys.readouterr().out
 
-    assert cli.main(['api-key', 'create', '--name', 'siem']) == 0
+    assert cli.main(['api-key', 'create', '--name', 'siem', '--token-file', 'siem.key']) == 0
     out = capsys.readouterr().out
-    token = key_from(out)
+    token = key_from(Path('siem.key').read_text())
     key_id = apikeys.parse_key_id(token)
     assert f'Created API key {key_id} "siem" (read-only; sees every label stored; expires ' in out
-    assert 'shown only once' in out
+    assert 'new private file' in out
+    assert token not in out
     assert 'Authorization: Bearer' in out
 
     assert cli.main(['api-key', 'status']) == 0
@@ -235,12 +236,33 @@ def test_api_key_lifecycle(sqlite_env: Path, capsys: pytest.CaptureFixture[str])
     assert 'last used never' in status
     assert token not in status
 
-    assert cli.main(['api-key', 'create', '--name', 'second']) == 1
-    assert f'API key {key_id} is already active; rotate or revoke it first' in capsys.readouterr().err
+    assert cli.main(['api-key', 'create', '--name', 'second', '--token-file', 'second.key']) == 0
+    second_id = apikeys.parse_key_id(key_from(Path('second.key').read_text()))
+    capsys.readouterr()
+    assert second_id is not None
+    assert cli.main(['api-key', 'rotate', '--token-file', 'ambiguous.key']) == 1
+    assert 'Several API keys' in capsys.readouterr().err
+    assert cli.main(['api-key', 'revoke', '--key-id', second_id]) == 0
+    capsys.readouterr()
 
-    assert cli.main(['api-key', 'rotate', '--access', 'read-write', '--expires-days', '7']) == 0
+    assert (
+        cli.main(
+            [
+                'api-key',
+                'rotate',
+                '--access',
+                'read-write',
+                '--expires-days',
+                '7',
+                '--token-file',
+                'rotated.key',
+            ]
+        )
+        == 0
+    )
     rotated = capsys.readouterr().out
-    assert key_from(rotated) != token
+    assert key_from(Path('rotated.key').read_text()) != token
+    assert 'insk_' not in rotated
     assert 'Rotated to API key' in rotated
     assert '"siem" (read-write;' in rotated
 
@@ -248,15 +270,15 @@ def test_api_key_lifecycle(sqlite_env: Path, capsys: pytest.CaptureFixture[str])
     assert 'Revoked API key' in capsys.readouterr().out
     assert cli.main(['api-key', 'revoke']) == 0
     assert 'nothing to revoke' in capsys.readouterr().out
-    assert cli.main(['api-key', 'rotate']) == 1
+    assert cli.main(['api-key', 'rotate', '--token-file', 'absent.key']) == 1
     assert 'No active API key to rotate' in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
     ('argv', 'message'),
     [
-        (['api-key'], 'usage: insight api-key {create,rotate,revoke,status}'),
-        (['api-key', 'delete'], 'usage: insight api-key {create,rotate,revoke,status}'),
+        (['api-key'], 'usage: insight api-key {create,rotate,revoke,status,list,show,audit}'),
+        (['api-key', 'delete'], 'usage: insight api-key {create,rotate,revoke,status,list,show,audit}'),
         (['api-key', 'create'], 'usage: insight api-key create --name NAME'),
     ],
 )
@@ -266,7 +288,12 @@ def test_api_key_usage_errors(argv: list[str], message: str, capsys: pytest.Capt
 
 
 def test_api_key_rejects_invalid_expiry(sqlite_env: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.main(['api-key', 'create', '--name', 'siem', '--expires-days', '400']) == 1
+    assert (
+        cli.main(
+            ['api-key', 'create', '--name', 'siem', '--expires-days', '400', '--token-file', 'invalid.key']
+        )
+        == 1
+    )
     assert 'between 1 and 365 days' in capsys.readouterr().err
 
 
@@ -287,8 +314,9 @@ def test_api_key_status_shows_last_use(sqlite_env: Path, capsys: pytest.CaptureF
     from insight.config import database_url_from_env
     from insight.models import database
 
-    assert cli.main(['api-key', 'create', '--name', 'siem']) == 0
-    token = key_from(capsys.readouterr().out)
+    assert cli.main(['api-key', 'create', '--name', 'siem', '--token-file', 'siem.key']) == 0
+    token = key_from(Path('siem.key').read_text())
+    capsys.readouterr()
     engine, sessions = database(database_url_from_env(), migrate=False)
     with sessions.begin() as db:
         services.verify_api_key(db, token)
@@ -298,16 +326,22 @@ def test_api_key_status_shows_last_use(sqlite_env: Path, capsys: pytest.CaptureF
 
 
 def test_api_key_with_a_tlp_limit(sqlite_env: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.main(['api-key', 'create', '--name', 'siem', '--max-tlp', 'green']) == 0
+    assert (
+        cli.main(['api-key', 'create', '--name', 'siem', '--max-tlp', 'green', '--token-file', 'green.key'])
+        == 0
+    )
     assert '(read-only; sees TLP:GREEN and below;' in capsys.readouterr().out
-    assert cli.main(['api-key', 'rotate']) == 0
+    assert cli.main(['api-key', 'rotate', '--token-file', 'green-rotated.key']) == 0
     assert 'sees TLP:GREEN and below' in capsys.readouterr().out  # kept on rotation
-    assert cli.main(['api-key', 'rotate', '--max-tlp', 'RED']) == 0  # RED hides nothing: the limit is lifted
+    # RED hides nothing: the limit is lifted.
+    assert cli.main(['api-key', 'rotate', '--max-tlp', 'RED', '--token-file', 'red.key']) == 0
     assert 'sees every label stored' in capsys.readouterr().out
-    assert cli.main(['api-key', 'rotate']) == 0
+    assert cli.main(['api-key', 'rotate', '--token-file', 'red-rotated.key']) == 0
     assert 'sees every label stored' in capsys.readouterr().out  # and stays lifted
     assert cli.main(['api-key', 'revoke']) == 0
-    assert cli.main(['api-key', 'create', '--name', 'x', '--max-tlp', 'WHITE']) == 1
+    assert (
+        cli.main(['api-key', 'create', '--name', 'x', '--max-tlp', 'WHITE', '--token-file', 'bad.key']) == 1
+    )
     assert 'TLP limit must be one of' in capsys.readouterr().err
 
 

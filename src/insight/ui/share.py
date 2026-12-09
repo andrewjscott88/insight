@@ -47,8 +47,9 @@ def build_share(ws: Workspace) -> None:
             new_tab_link('How to connect a client', f'{DOCS}/TAXII.md')
         with _card(
             'API keys',
-            'Create a key on the host with insight api-key create --name NAME. It is read-only unless you '
-            'say otherwise, and --max-tlp GREEN hides stricter reports from it.',
+            'Give each service its own key. On the host, use insight api-key create --name NAME '
+            '--token-file FILE to save it in a new private file. '
+            'Choose scopes for the work it needs. Use --max-tlp GREEN to hide stricter reports.',
         ):
             new_tab_link('API guide', f'{DOCS}/API.md#api-key-scripts-and-siem')
         with _card(

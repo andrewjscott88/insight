@@ -101,6 +101,16 @@ every supported Python (`workflow_call`), then:
 
 Reports are attached to the run summary and as artifacts (90 days).
 
+The authenticated active scan also writes `zap-pii-provenance.json` for recorded PII alerts (10062).
+A read-only packaged-scan hook inspects each alert's original response before ZAP exits; it never refetches
+the page. The diagnostic identifies a candidate numeric tail in the pinned NiceGUI bootstrap's UUID only
+when every matching occurrence lies in that field. Other occurrences remain separate, and unsupported or
+missing context stays unknown. It emits fixed context labels and counts, without response text, credentials,
+URLs, evidence values or their hashes. Processing is limited to ten recorded alerts, one million response
+characters each, 128 occurrences and a ten-second history-read budget. These bounds do not claim coverage
+of every response: ZAP also caps recorded passive findings. Missing or partial diagnostics provide no
+clearance. All alerts, high-risk failures, authentication checks and browser-header gates remain unchanged.
+
 ### Milestone-specific gates to add when each milestone starts
 
 | Milestone | Gate to add |

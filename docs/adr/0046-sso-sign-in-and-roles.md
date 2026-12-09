@@ -92,6 +92,23 @@ providers.
 
 ### 3. The permission matrix
 
+**RM-08 extension (ADR 0053).** A scoped API key must also match the per-route matrix below. The key's
+role remains viewer or analyst, never admin over people. All browser-only controls stay in place.
+
+| Key scope | Additional route boundary |
+| --- | --- |
+| `read-intel` | Intelligence GET/HEAD routes, excluding the separate feeds below and audit |
+| `read-blocklist` | GET blocklist only |
+| `taxii` | Read-only TAXII only |
+| `mcp` | Exact read-only POST /mcp only; cannot coexist with either write scope |
+| `write-sightings` | POST /api/sightings only |
+| `read-feedback` | GET /api/sightings only |
+| `admin` | Existing key-eligible analyst writes and audit read; no people, keys or browser-only settings |
+
+The admin-only `Permission.API_KEYS` permits Settings inventory and safe activity reads, never key creation.
+Only migration 0036's original keys keep their pre-upgrade access. Explicitly scoped replacements end that
+compatibility grant; see [ADR 0053](0053-scoped-api-keys.md) for the upgrade and downgrade contract.
+
 RM-04 adds `security`: read the start-up self-check. Its lowest role is **admin**, and a live browser
 session is required. All API keys and public visitors are refused ([ADR 0055](0055-secure-defaults.md)).
 
