@@ -38,7 +38,6 @@ def browser_policy(nonce: str) -> str:
             "base-uri 'none'",
             "form-action 'self'",
             "worker-src 'none'",
-            f'report-uri {CSP_REPORT_PATH}',
             'report-to insight-csp',
         )
     )

@@ -67,6 +67,10 @@
 
 ### Fixed
 
+- Browser policy reports use the current `report-to` and `Reporting-Endpoints` mechanism without the
+  deprecated `report-uri` directive. The bounded intake still accepts both report formats. Older browsers
+  may omit automatic reports; delivery is best effort and needs a trustworthy origin, normally HTTPS.
+  Policy restrictions and the strict browser-header scan gate stay in place.
 - The reviewed browser assets now include NiceGUI's refreshable wrapper. Its template was missing from
   the finite map and was refused when the workspace loaded it. The wrapper's source is now hash-checked;
   unknown templates and dynamic expressions remain blocked.

@@ -34,8 +34,12 @@ instance (they were executed end to end before this guide was published); `bash`
 
 ### Browser policy reports
 
-Browsers submit content security policy reports to `POST /csp-report` without API credentials. To check the
-intake on a test instance, send one short diagnostic report:
+Browsers submit content security policy reports to `POST /csp-report` without API credentials. The response
+headers name that endpoint through `report-to` and `Reporting-Endpoints`. Automatic reporting needs a browser
+that supports both headers and a trustworthy origin, normally HTTPS. Reports may be delayed or dropped;
+an empty audit log does not prove that every page met the policy. The deprecated `report-uri` directive is
+not advertised, but the intake still accepts its report format. To check the intake on a test instance,
+send one short diagnostic report:
 
 ```bash
 curl -i -X POST "$INSIGHT_URL/csp-report" \

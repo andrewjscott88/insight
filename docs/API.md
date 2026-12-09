@@ -62,7 +62,9 @@ the existing protected audit interface; this adds no public read route. See [ADR
 
 HTML, API and static responses include the policy and the same-origin opener/resource headers.
 `INSIGHT_CSP=report` uses `Content-Security-Policy-Report-Only` (default this release); `enforce` uses
-`Content-Security-Policy`. Both advertise `/csp-report` through `report-uri` and `Reporting-Endpoints`/`report-to`.
+`Content-Security-Policy`. Both advertise `/csp-report` through `Reporting-Endpoints` and `report-to`.
+The deprecated `report-uri` directive is not sent. Automatic delivery needs a browser that supports these
+headers and a trustworthy origin, normally HTTPS; delivery is best effort. Legacy report bodies remain valid.
 
 ### Sign-in and authenticated calls
 

@@ -32,6 +32,7 @@ def events(app: FastAPI) -> list[AuditEvent]:
 @pytest.mark.parametrize('path', ['/login', '/api/documents', '/static/app.css', '/health', '/missing'])
 @pytest.mark.parametrize('mode', ['report', 'enforce'])
 def test_browser_policy_on_html_api_static_and_errors(settings: Settings, path: str, mode: str) -> None:
+    """Regression: the deprecated report-uri advertisement caused ZAP's strict CSP notice gate to fail."""
     app = create_app(dataclasses.replace(settings, csp=parse_csp(mode)), with_ui=False)
     with TestClient(app) as client:
         response = client.get(path)
@@ -45,16 +46,62 @@ def test_browser_policy_on_html_api_static_and_errors(settings: Settings, path: 
         "form-action 'self'",
         "script-src-attr 'none'",
         "style-src-attr 'none'",
-        'report-uri /csp-report',
         'report-to insight-csp',
     ):
         assert required in policy
     assert 'unsafe-inline' not in policy
     assert 'unsafe-eval' not in policy
+    assert 'report-uri' not in policy
     assert response.headers['Cross-Origin-Opener-Policy'] == 'same-origin'
     assert response.headers['Cross-Origin-Resource-Policy'] == 'same-origin'
     assert 'camera=()' in response.headers['Permissions-Policy']
     assert response.headers['Reporting-Endpoints'] == 'insight-csp="/csp-report"'
+
+
+@pytest.mark.parametrize('mode', ['report', 'enforce'])
+def test_advertised_reporting_endpoint_accepts_anonymous_modern_reports(
+    settings: Settings, mode: str
+) -> None:
+    app = create_app(dataclasses.replace(settings, csp=parse_csp(mode)), with_ui=False)
+    with TestClient(app) as client:
+        headers = client.get('/login').headers
+        policy_header = 'Content-Security-Policy' + ('-Report-Only' if mode == 'report' else '')
+        group, _, quoted_endpoint = headers['Reporting-Endpoints'].partition('=')
+        assert f'report-to {group}' in headers[policy_header].split('; ')
+        endpoint = json.loads(quoted_endpoint)
+        assert endpoint == '/csp-report'
+        response = client.post(
+            endpoint,
+            json=[
+                {
+                    'type': 'csp-violation',
+                    'body': {
+                        'effectiveDirective': 'script-src-elem',
+                        'blockedURL': 'inline',
+                        'disposition': mode,
+                        'statusCode': 200,
+                        'originalPolicy': 'private-policy-value',
+                        'documentURL': 'https://example.org/private-report',
+                    },
+                }
+            ],
+            headers={'Content-Type': 'application/reports+json'},
+        )
+        assert response.status_code == 204
+        assert response.content == b''
+        assert 'set-cookie' not in response.headers
+        assert client.get('/api/documents').status_code == 401
+        assert client.post('/api/documents', json={}).status_code == 401
+    [event] = events(app)
+    assert event.actor == 'public:csp-report'
+    assert event.object_id == 'browser-policy'
+    assert json.loads(event.detail) == {
+        'directive': 'script-src-elem',
+        'blocked_type': 'inline',
+        'disposition': mode,
+        'status': 200,
+        'verified': False,
+    }
 
 
 def test_report_mode_is_default_and_nonces_change_for_each_response(client: TestClient) -> None:

@@ -28,7 +28,7 @@ script-src 'nonce-<fresh random value>' 'strict-dynamic'; script-src-attr 'none'
 style-src 'self' 'nonce-<fresh random value>'; style-src-attr 'none';
 img-src 'self' data:; font-src 'self'; connect-src 'self';
 frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none';
-form-action 'self'; worker-src 'none'; report-uri /csp-report; report-to insight-csp
+form-action 'self'; worker-src 'none'; report-to insight-csp
 ```
 
 The response wrapper creates 32 random bytes for each HTTP request. Only trusted template literals and
@@ -42,6 +42,17 @@ refusals. It keeps existing cache behavior and adds `Reporting-Endpoints: insigh
 which denies camera, microphone, location, motion sensors, payments, USB, screen capture and browsing topics.
 Existing `nosniff`, frame denial, same-origin referrers and conditional HSTS stay in place. Clipboard writes
 remain available for the analyst's existing copy buttons.
+
+Reporting uses the CSP Level 3 `report-to` directive and its named `Reporting-Endpoints` mapping. The
+deprecated `report-uri` advertisement produced ZAP's `10055-3` notice even with `report-to` present; it is
+omitted, with every enforcement directive and the strict scanner gate retained. The public endpoint still
+accepts both modern batches and legacy report bodies. There is no browser-specific or scanner-specific policy.
+
+MDN records `report-to` support across current browsers from March 2026. Older browsers may enforce the
+policy but omit automatic reports because they lack this reporting mechanism. The Reporting API requires
+a trustworthy origin, normally HTTPS; non-secure origins are ignored. Its delivery is best effort and can
+be delayed, disabled or dropped. A missing report never proves that the policy was satisfied. The API tests
+check the advertised endpoint and its bounded audit intake; they do not establish browser report delivery.
 
 ### Finite NiceGUI integration
 
@@ -131,6 +142,7 @@ References:
 
 - [CSP Level 3](https://www.w3.org/TR/CSP3/), including nullable report fields and nonce/strict-dynamic semantics.
 - [Reporting API](https://www.w3.org/TR/reporting-1/), including same-origin relative endpoint resolution.
+- [Browser support for report-to](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/report-to).
 - [NiceGUI CSP discussion](https://github.com/zauberzeug/nicegui/discussions/4864).
 - [ZAP CSP](https://www.zaproxy.org/docs/alerts/10038/),
   [Permissions-Policy](https://www.zaproxy.org/docs/alerts/10063/), and
