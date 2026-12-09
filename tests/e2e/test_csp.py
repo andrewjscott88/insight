@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import sys
 from typing import Any
 
 import pytest
@@ -10,7 +12,8 @@ import pytest
 if not os.environ.get('INSIGHT_E2E_URL') or not os.environ.get('INSIGHT_E2E_PASSWORD'):
     pytest.skip('set INSIGHT_E2E_URL and INSIGHT_E2E_PASSWORD to run browser tests', allow_module_level=True)
 
-from .test_browser import browser, expect, show, sign_in
+from .browser_diagnostics import DIRECTIVES, BrowserDiagnostics
+from .test_browser import BASE_URL, browser, expect, show, sign_in
 from .test_readability import screens
 from .test_theme_and_mobile import new_context
 
@@ -20,17 +23,19 @@ pytestmark = pytest.mark.e2e
 _OBSERVE = """() => {
   window.insightPolicyViolations = [];
   document.addEventListener('securitypolicyviolation', (event) => {
-    window.insightPolicyViolations.push({directive: event.effectiveDirective, blocked: event.blockedURI});
+    if (window.insightPolicyViolations.length >= 24) return;
+    const directives = __DIRECTIVES__;
+    const directive = directives.includes(event.effectiveDirective) ? event.effectiveDirective : 'other';
+    window.insightPolicyViolations.push({directive});
   });
-}"""
+}""".replace('__DIRECTIVES__', json.dumps(sorted(DIRECTIVES)))
 
 
 def test_every_screen_and_dynamic_dialog_work_with_csp_enforced(browser: Any) -> None:
     context = new_context(browser, reduced_motion='reduce')
+    diagnostics = BrowserDiagnostics(context, BASE_URL)
     context.add_init_script(f'({_OBSERVE})();')
     page = context.new_page()
-    errors: list[str] = []
-    page.on('pageerror', lambda error: errors.append(str(error)))
     try:
         response = page.goto('/login')
         assert response is not None
@@ -46,17 +51,19 @@ def test_every_screen_and_dynamic_dialog_work_with_csp_enforced(browser: Any) ->
         page.get_by_role('button', name='Dismiss').click()
         for screen in screens(page):
             assert page.evaluate('window.insightPolicyViolations') == [], screen
-            assert errors == [], screen
+            assert not diagnostics.page_error_seen, screen
         page.get_by_role('button', name='Larger text').click()
         expect(page.locator('html')).to_have_attribute('data-text', 'large')
         assert page.evaluate('window.insightPolicyViolations') == []
-        assert errors == []
+        assert not diagnostics.page_error_seen
     finally:
+        sys.stdout.write(diagnostics.summary() + '\n')
         context.close()
 
 
 def test_enforcement_blocks_injected_code_and_inline_styles(browser: Any) -> None:
     context = new_context(browser)
+    diagnostics = BrowserDiagnostics(context, BASE_URL)
     context.add_init_script(f'({_OBSERVE})();')
     page = context.new_page()
     try:
@@ -79,4 +86,5 @@ def test_enforcement_blocks_injected_code_and_inline_styles(browser: Any) -> Non
             'style-src-elem',
         }
     finally:
+        sys.stdout.write(diagnostics.summary() + '\n')
         context.close()

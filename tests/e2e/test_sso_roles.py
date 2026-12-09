@@ -14,6 +14,7 @@ Skipped unless ``INSIGHT_E2E_SSO_URL`` is set.
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Iterator
 from typing import Any
 
@@ -28,6 +29,7 @@ playwright_api = pytest.importorskip('playwright.sync_api')
 expect = playwright_api.expect
 expect.set_options(timeout=30_000)
 
+from tests.e2e.browser_diagnostics import BrowserDiagnostics  # noqa: E402
 from tests.e2e.sso_flow import URL, launch, new_context, sign_in  # noqa: E402
 
 REFUSED = 'Your role does not allow this'
@@ -69,8 +71,12 @@ def browser() -> Iterator[Any]:
 @pytest.fixture
 def context(browser: Any) -> Iterator[Any]:
     context = new_context(browser)
-    yield context
-    context.close()
+    diagnostics = BrowserDiagnostics(context, URL)
+    try:
+        yield context
+    finally:
+        sys.stdout.write(diagnostics.summary() + '\n')
+        context.close()
 
 
 def call(page: Any, method: str, path: str, body: dict[str, object] | None) -> tuple[int, str]:

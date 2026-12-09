@@ -108,6 +108,12 @@ This change requires real Chromium and ZAP gate evidence before review approval.
 offline JavaScript check cannot establish browser compatibility by themselves. The rollout default remains
 report for this release as requested; enforcement by default needs a later decision and release note.
 
+The password and provider browser fixtures record bounded diagnostic metadata before sign-in starts. Only
+fixed error classes, exact reviewed same-origin source paths and line numbers, CSP directive names and blocked
+resource categories may appear in test output. They never print console text, exception messages, page contents,
+cookies, URL queries or source samples. Records and repeat counts are capped. These unverified observations
+help explain a failed workspace assertion; they neither relax that assertion nor establish acceptance.
+
 ## Conservative choices and consequences
 
 Unknown framework versions, templates, dynamic expressions and command strings fail closed. This requires
