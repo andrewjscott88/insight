@@ -128,7 +128,7 @@ jobs:
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
-          python scripts/container_test_setup.py --image "${IMAGE}@${DIGEST}" \
+          bash scripts/start_secure_test_container.sh --image "${IMAGE}@${DIGEST}" \
             --directory "${RUNNER_TEMP}/insight-tls"
       - name: Smoke test
         run: |

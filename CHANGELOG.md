@@ -80,9 +80,17 @@
 
 ### Fixed
 
+- The disposable container test helper no longer prints credentials when a local environment file is set.
+  Actions registers all fixture masks before starting the helper, which refuses unprepared Actions use.
+  The synthetic TLS server also sets an explicit TLS 1.2 minimum; certificate verification stays enabled.
+- The ZAP baseline uses the test proxy's IPv4 loopback listener and keeps the named HTTPS URL. A bounded
+  check from the pinned scanner image verifies that route with the generated CA before scanning.
 - Secure-default container checks use the certificate's `localhost` name and verify HTTPS readiness
   before smoke tests. Test credentials are omitted from command arguments and unused config files;
   the runner's environment file is private before credentials are written. TLS checks stay enabled.
+- Actor hunt guides again include **Behaviours to check** and **Logs and data to gather** in the preview,
+  JSON, Markdown and PDF. They retain the actor playbooks and one opening section, with the existing
+  technique, source and guide-size limits. No migration or configuration change is required (R06, #138).
 - Concurrent digest publishers now resolve both the logical-slot and actual-window unique constraints.
   Requests for the same slot share the original snapshot and its single audit event. A different slot
   cannot reuse that window, and an outer transaction failure still rolls back publication and its audit.

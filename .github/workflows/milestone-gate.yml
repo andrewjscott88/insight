@@ -108,7 +108,7 @@ jobs:
       # INSIGHT_MAX_TLP=RED: the browser tests ingest the synthetic TLP:RED report to check label raising.
       - name: Start with default hardening and MFA behind a test TLS proxy
         run: >-
-          python scripts/container_test_setup.py --image insight:rc
+          bash scripts/start_secure_test_container.sh --image insight:rc
           --directory "${RUNNER_TEMP}/insight-tls" --max-tlp RED
       - name: Install browser test tooling
         run: |
@@ -119,6 +119,14 @@ jobs:
           --ca-file "${INSIGHT_E2E_CA_FILE}"
       - name: Playwright (Chromium)
         run: pytest tests/e2e -m e2e -v --junitxml=junit-e2e.xml
+      - name: Verify the ZAP container can reach the test TLS proxy
+        run: |
+          docker run --rm --network host \
+            -v "${INSIGHT_E2E_CA_FILE}:/tmp/insight-test-ca.pem:ro" \
+            ghcr.io/zaproxy/zaproxy@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
+            curl --fail --silent --show-error --ipv4 --noproxy '*' \
+              --cacert /tmp/insight-test-ca.pem --connect-timeout 5 --max-time 10 \
+              "${INSIGHT_E2E_URL}/health"
       - name: OWASP ZAP baseline scan, signed in (fails on FAIL-level alerts)
         run: |
           cookie="$(python scripts/smoke.py "${INSIGHT_E2E_URL}" --password "${INSIGHT_E2E_PASSWORD}" --ca-file "${INSIGHT_E2E_CA_FILE}" --no-demo --print-cookie)"
@@ -127,7 +135,9 @@ jobs:
           # Pinned by digest (code review L7): it runs on the host network. Tag: stable.
           docker run --rm --network host -v "${PWD}/zap:/zap/wrk" \
             ghcr.io/zaproxy/zaproxy:stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
-            zap-baseline.py -t "${INSIGHT_E2E_URL}/" -I -r zap-report.html -J zap-report.json \
+            sh -c 'export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Djava.net.preferIPv4Stack=true"; \
+              exec zap-baseline.py "$@"' zap-baseline \
+            -t "${INSIGHT_E2E_URL}/" -I -r zap-report.html -J zap-report.json \
             -z "-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true \
                 -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie \
                 -config replacer.full_list(0).replacement=${cookie}"

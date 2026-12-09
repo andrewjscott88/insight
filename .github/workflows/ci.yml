@@ -209,7 +209,7 @@ jobs:
           exit-code: '1'
       - name: Start with default hardening and MFA behind a test TLS proxy
         run: >-
-          python scripts/container_test_setup.py --image insight:ci
+          bash scripts/start_secure_test_container.sh --image insight:ci
           --directory "${RUNNER_TEMP}/insight-tls"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

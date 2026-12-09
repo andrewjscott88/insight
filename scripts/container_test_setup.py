@@ -12,6 +12,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import secrets
 import ssl
 import stat
@@ -22,6 +23,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 CADDY = 'caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0'
+FIXTURE_VARIABLES = (
+    'INSIGHT_FIXTURE_PASSWORD',
+    'INSIGHT_FIXTURE_SESSION_SECRET',
+    'INSIGHT_FIXTURE_MFA_SECRET',
+)
 PAIR = """
 import json, os, sys
 from insight import services, totp
@@ -106,7 +112,30 @@ def release_refuses_open_access(image: str) -> None:
         raise RuntimeError('The release image did not refuse open access before opening its listener')
 
 
+def _fixture_credentials() -> tuple[str, str, str]:
+    """Actions prepares and masks these before launch; local callers may generate them without logging."""
+    password, session_secret, mfa_secret = (os.environ.get(name, '') for name in FIXTURE_VARIABLES)
+    if any((password, session_secret, mfa_secret)):
+        if (
+            re.fullmatch(r'[A-Za-z0-9_-]{32,128}', password) is None
+            or re.fullmatch(r'[A-Za-z0-9_-]{64,128}', session_secret) is None
+            or re.fullmatch(r'[A-Z2-7]{32}', mfa_secret) is None
+        ):
+            raise RuntimeError(
+                'Supply all three valid fixture credentials; no value is included in this error'
+            )
+        return password, session_secret, mfa_secret
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        raise RuntimeError('Actions must prepare and mask fixture credentials before starting the helper')
+    return (
+        secrets.token_urlsafe(24),
+        secrets.token_urlsafe(48),
+        base64.b32encode(secrets.token_bytes(20)).decode().rstrip('='),
+    )
+
+
 def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
+    password, session_secret, mfa_secret = _fixture_credentials()
     release_refuses_open_access(image)
     # Refuse reuse and create privately before OpenSSL writes any key material.
     directory.mkdir(parents=True, mode=0o700)
@@ -179,11 +208,6 @@ def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
         '  tls /certs/cert.pem /certs/key.pem\n'
         '  reverse_proxy insight:8080\n}\n'
     )
-    password, session_secret = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
-    mfa_secret = base64.b32encode(secrets.token_bytes(20)).decode().rstrip('=')
-    if os.environ.get('GITHUB_ENV'):
-        for value in (password, session_secret, mfa_secret):
-            print(f'::add-mask::{value}', flush=True)
     run('docker', 'network', 'create', '--subnet', '172.29.0.0/24', 'insight-defaults')
     run(
         'docker',

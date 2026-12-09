@@ -146,7 +146,7 @@ jobs:
         env:
           DIGEST: ${{ needs.publish.outputs.digest }}
         run: |
-          python scripts/container_test_setup.py --image "${IMAGE}@${DIGEST}" \
+          bash scripts/start_secure_test_container.sh --image "${IMAGE}@${DIGEST}" \
             --directory "${RUNNER_TEMP}/insight-tls"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

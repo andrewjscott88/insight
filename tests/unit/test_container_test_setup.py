@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import json
+import secrets
 import ssl
 import threading
 from collections.abc import Iterator, Mapping
@@ -16,8 +18,9 @@ import pytest
 from scripts import container_test_setup
 
 
-@pytest.fixture
-def fixture_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, str], Path]:
+def mocked_fixture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, environment: Mapping[str, str] | None = None
+) -> tuple[dict[str, str], Path]:
     directory = tmp_path / 'tls'
     actual_run = container_test_setup.run
 
@@ -27,7 +30,16 @@ def fixture_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dic
         return actual_run(*command, data=data)
 
     with monkeypatch.context() as setup_patch:
-        setup_patch.delenv('GITHUB_ENV', raising=False)
+        for name in (
+            'GITHUB_ENV',
+            'GITHUB_ACTIONS',
+            'INSIGHT_FIXTURE_PASSWORD',
+            'INSIGHT_FIXTURE_SESSION_SECRET',
+            'INSIGHT_FIXTURE_MFA_SECRET',
+        ):
+            setup_patch.delenv(name, raising=False)
+        for name, value in (environment or {}).items():
+            setup_patch.setenv(name, value)
         setup_patch.setattr(container_test_setup, 'run', run)
         setup_patch.setattr(container_test_setup, 'release_refuses_open_access', lambda _image: None)
         setup_patch.setattr(
@@ -35,6 +47,78 @@ def fixture_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dic
         )
         values = container_test_setup.start('synthetic-test-image', directory, max_tlp='AMBER+STRICT')
     return values, directory
+
+
+@pytest.fixture
+def fixture_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, str], Path]:
+    return mocked_fixture(tmp_path, monkeypatch)
+
+
+def test_standalone_helper_never_prints_credentials_for_an_environment_filename(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Regression: setting GITHUB_ENV outside Actions made the reusable helper print generated secrets."""
+    values, _directory = mocked_fixture(tmp_path, monkeypatch, {'GITHUB_ENV': str(tmp_path / 'github-env')})
+    output = capsys.readouterr()
+    assert output.out == ''
+    assert output.err == ''
+    assert values['INSIGHT_E2E_PASSWORD']
+    assert values['INSIGHT_E2E_MFA_SECRET']
+
+
+def prepared_credentials() -> dict[str, str]:
+    return {
+        'INSIGHT_FIXTURE_PASSWORD': secrets.token_urlsafe(24),
+        'INSIGHT_FIXTURE_SESSION_SECRET': secrets.token_urlsafe(48),
+        'INSIGHT_FIXTURE_MFA_SECRET': base64.b32encode(secrets.token_bytes(20)).decode().rstrip('='),
+    }
+
+
+def test_actions_helper_uses_prepared_credentials_without_printing_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    credentials = prepared_credentials()
+    values, _directory = mocked_fixture(tmp_path, monkeypatch, {'GITHUB_ACTIONS': 'true', **credentials})
+    assert values['INSIGHT_E2E_PASSWORD'] == credentials['INSIGHT_FIXTURE_PASSWORD']
+    assert values['INSIGHT_E2E_MFA_SECRET'] == credentials['INSIGHT_FIXTURE_MFA_SECRET']
+    assert values['INSIGHT_TEST_MFA_SECRET'] == credentials['INSIGHT_FIXTURE_MFA_SECRET']
+    output = capsys.readouterr()
+    assert output.out == output.err == ''
+
+
+def test_actions_without_prepared_credentials_stops_before_resources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    for name in container_test_setup.FIXTURE_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(
+        container_test_setup, 'release_refuses_open_access', lambda _image: pytest.fail('started a container')
+    )
+    directory = tmp_path / 'tls'
+    with pytest.raises(RuntimeError, match='prepare and mask fixture credentials'):
+        container_test_setup.start('synthetic-test-image', directory, max_tlp='AMBER+STRICT')
+    assert not directory.exists()
+
+
+@pytest.mark.parametrize('name', container_test_setup.FIXTURE_VARIABLES)
+@pytest.mark.parametrize('invalid', ['', '\n'])
+def test_actions_refuses_incomplete_or_unsafe_credentials_before_resources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, invalid: str
+) -> None:
+    credentials = prepared_credentials()
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    for variable, value in credentials.items():
+        monkeypatch.setenv(variable, value)
+    monkeypatch.setenv(name, invalid)
+    monkeypatch.setattr(
+        container_test_setup, 'release_refuses_open_access', lambda _image: pytest.fail('started a container')
+    )
+    directory = tmp_path / 'tls'
+    with pytest.raises(RuntimeError, match='Supply all three valid fixture credentials') as caught:
+        container_test_setup.start('synthetic-test-image', directory, max_tlp='AMBER+STRICT')
+    assert not directory.exists()
+    assert not any(value in str(caught.value) for value in credentials.values())
 
 
 @contextmanager
@@ -60,7 +144,8 @@ def tls_server(directory: Path) -> Iterator[tuple[int, list[str | None]]]:
         # Like the proxy on its Docker address, this server has no certificate for an empty SNI name.
         return None if name == 'localhost' else ssl.ALERT_DESCRIPTION_UNRECOGNIZED_NAME
 
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(directory / 'cert.pem', directory / 'key.pem')
     context.sni_callback = server_name
     server = HTTPServer(('127.0.0.1', 0), Handler)

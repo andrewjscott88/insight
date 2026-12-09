@@ -72,3 +72,19 @@ URLs, response bodies or credential values, and failure cleanup includes proxy l
 travel to Docker through its process environment, not command arguments. The runner environment file is
 restricted before writing; symlinks, shared links and non-owned files are refused. No extra plaintext
 credential file is retained, and key files are created inside a new private directory.
+
+GitHub Actions uses `scripts/start_secure_test_container.sh` to generate and register masks for all three
+fixture credentials before launching the Python helper. Shell tracing is disabled before generation;
+credentials pass through the process environment. The wrapper refuses use outside Actions, where mask
+commands would disclose their values. The reusable Python helper never prints credentials and refuses
+Actions startup without complete prepared values. Local callers may still generate a fixture directly.
+The synthetic TLS server uses a default security context with an explicit TLS 1.2 minimum. The same CA,
+hostname and server-name checks remain in place; no scanner rule or security gate is suppressed.
+
+The ZAP baseline JVM uses IPv4 to match the fixture's existing `127.0.0.1` port publication. Its URL stays
+`https://localhost:8443` so TLS still has the expected server name. The launch command appends the JVM
+option to inherited options; it preserves image defaults and all scan criteria. A separate bounded curl
+check from the same pinned ZAP image and host network uses IPv4 and the read-only test CA to verify
+`/health` before scanning. It never skips certificate verification or sends the request through a proxy.
+The old connection-refused log cannot establish the address family it used. The new gate verifies
+deterministic IPv4 connectivity; a passing check cannot prove which address the old run selected.
