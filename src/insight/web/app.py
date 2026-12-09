@@ -36,8 +36,9 @@ from .auth import (
     session_lookup,
     workspace_lookup,
 )
-from .boundary import BoundaryMiddleware
+from .boundary import BoundaryMiddleware, BrowserHeadersMiddleware
 from .routes.actor_activity import _register_actor_activity_routes
+from .routes.browser_reports import _register_browser_report_routes
 from .routes.campaigns import _register_campaign_routes
 from .routes.cases import _register_case_routes
 from .routes.censys import _register_censys_routes
@@ -108,6 +109,7 @@ def _init_state(app: FastAPI, settings: Settings, sessions: SessionFactory) -> N
     # Two limiters so a flood of bad keys from many addresses can never evict a real caller's bucket.
     app.state.rate_limiter = RateLimiter()
     app.state.auth_failure_limiter = RateLimiter()
+    app.state.csp_report_limiter = RateLimiter()
 
 
 def _install_middleware(app: FastAPI, settings: Settings) -> None:
@@ -127,6 +129,7 @@ def _install_middleware(app: FastAPI, settings: Settings) -> None:
         https_only=settings.secure_cookies,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
+    app.add_middleware(BrowserHeadersMiddleware, owner=app)
     if settings.trusted_proxies:
         app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=list(settings.trusted_proxies))
 
@@ -242,6 +245,7 @@ def create_app(settings: Settings | None = None, *, with_ui: bool = True) -> Fas
         openapi_url=None,
     )
     _init_state(app, settings, sessions)
+    _register_browser_report_routes(app)
     _install_middleware(app, settings)
     _log_deployment_warnings(settings, sessions)
     templates = Jinja2Templates(directory=ROOT / 'templates', context_processors=[theme_context(settings)])

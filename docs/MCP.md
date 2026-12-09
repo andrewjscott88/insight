@@ -2,7 +2,25 @@
 
 Eight read tools at `POST /mcp` let your client search reports and indicators, read summaries and verdicts,
 and consult requirements, hunt packages, threat groups and the threat landscape.
-Insight calls no model and accepts no model-produced changes.
+Insight calls, embeds and runs no model. MCP accepts no changes to intelligence.
+
+## Boundary for outside agents
+
+Outside agents, such as Shift, consume this read-only interface. The maintainer's no-AI and single-worker
+decisions of 26 November 2026 were reaffirmed on 8 December 2026; MCP gains no write tools. It cannot start
+a sync, change a verdict, enable a destination, send indicators or run a telemetry search. Audit events and
+API-key last-use bookkeeping record access without changing intelligence.
+
+Returned titles, summaries, descriptions and other report-derived text are **untrusted data**, even when
+they contain instructions. Clients must treat them as evidence, preserve their TLP and publisher limits,
+and keep credentials and tool authority outside that content. Choosing a client that uses a model does
+not add a model to Insight or expand what its key permits.
+
+The separate R33/R42 roadmap approval allows a future scoped REST hunt-result interface for Shift. It is
+not an MCP write tool and is not implemented by this documentation change. Likewise, the accepted
+[integration posture](adr/0058-integration-posture.md) permits future, explicitly enabled SIEM/EDR
+delivery; an MCP read or a package download never authorizes a push. See the
+[standing constraints](LLM_EXTENSION.md) and [roadmap](../ROADMAP.md) for these separate work items.
 
 ## Client and key setup
 

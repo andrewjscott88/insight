@@ -21,7 +21,7 @@ import pytest
 if not os.environ.get('INSIGHT_E2E_URL') or not os.environ.get('INSIGHT_E2E_PASSWORD'):
     pytest.skip('set INSIGHT_E2E_URL and INSIGHT_E2E_PASSWORD to run browser tests', allow_module_level=True)
 
-from .test_browser import expect, show, sign_in
+from .test_browser import TIMEOUT, expect, show, sign_in
 from .test_theme_and_mobile import IPHONE_13, browser, new_context
 
 __all__ = ['browser']  # the fixture is used by name
@@ -245,10 +245,11 @@ def test_no_axe_violations_on_any_screen(browser: Any, device: dict[str, Any], s
 def test_rendered_typography_follows_the_readability_guidance(
     browser: Any, device: dict[str, Any], larger: bool
 ) -> None:
+    """Regression: asynchronous font-size checks must not evaluate source strings under enforced CSP."""
     context, page = signed_in(browser, device, 'light')
     if larger:
         page.get_by_role('button', name='Larger text').click()
-        page.wait_for_function("getComputedStyle(document.documentElement).fontSize === '19px'")
+        expect(page.locator('html')).to_have_css('font-size', '19px', timeout=TIMEOUT)
     for screen in screens(page):
         assert page.evaluate(BROKEN_WORDS) == [], f'{screen}: words split across lines'
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), screen
@@ -329,7 +330,7 @@ def test_larger_text_scales_the_page_and_is_remembered(browser: Any) -> None:
     assert page.evaluate(root) == '16px'
     page.get_by_role('button', name='Larger text').click()
     expect(page.get_by_role('button', name='Larger text')).to_have_attribute('aria-pressed', 'true')
-    page.wait_for_function(f"{root} === '19px'")
+    expect(page.locator('html')).to_have_css('font-size', '19px', timeout=TIMEOUT)
     page.reload()
     expect(page.get_by_role('button', name='Larger text')).to_have_attribute('aria-pressed', 'true')
     assert page.evaluate(root) == '19px', 'applied before the page renders, not after'

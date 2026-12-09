@@ -32,7 +32,10 @@ telemetry execution inside Insight.
 
 **P0 Measure**
 
-- [ ] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind. Depends on: none.
+- [x] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
+  [Run the offline census](docs/TESTING.md#hunt-guide-census-r01) for complete bundled catalogs and saved
+  samples on empty and seeded databases. Fixed-time JSON measures actual printed content; GQS and verified
+  tiers stay explicitly pending R02 and R21. The full census has a 120-second execution budget.
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
@@ -221,22 +224,31 @@ The guided-hunt flagship is in the section above.
   Insight, multiple workers, or an agent write path, which the constraints below rule out. New IDs continue from RM-79.
 
 **Standing constraints (maintainer decisions of 26 November 2026, reaffirmed 8 December 2026).** Insight is
-single-user for now: items that only serve several people (RM-26, RM-57, RM-58, RM-59) wait until it goes
-multi-user. Insight stays single-worker (TIP 3.5, #16). Insight has no AI: it writes nothing with a model and calls or embeds none (TIP 3.6,
-[docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md), ADR 0049). Outside agents, such as Shift, read Insight only through
-the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md)); MCP gains no write tools. No item below
-may contradict these. Approved (8 December 2026): Shift may post hunt results back through a scoped REST write path
-(R33), never through MCP. Also approved: the RM-05 integration-posture ADR (Insight may push to EDR and SIEM
-destinations; the ADR file is still to be written), and in principle an ADR that amends or supersedes ADR 0036 to allow
-hunt and incident support, not a full IR or case platform.
+single-user for now: items that only serve several people (RM-26, RM-57, RM-58, RM-59) wait. Existing OIDC,
+roles, MFA and permissions remain in force; this priority does not remove them. Insight stays single-worker
+(TIP 3.5, #16), with in-memory rate limits and an in-process job runner. Insight calls, embeds and runs no
+model and writes nothing with one (TIP 3.6, [no-model boundary](docs/LLM_EXTENSION.md), ADR 0049).
+Outside agents, such as Shift, read through the read-only MCP endpoint
+([ADR 0039](docs/adr/0039-read-only-mcp.md)); MCP gains no write tools. No item below may contradict these.
+
+**Separate approved work (8 December 2026).** R33/R42 may add a scoped REST hunt-result write path for
+Shift, never through MCP. [ADR 0058](docs/adr/0058-integration-posture.md) records the accepted RM-05
+integration posture: future delivery of labelled, expiring indicators and detection content to explicitly
+enabled SIEM/EDR destinations. The ADR implements no destination or result endpoint. The separate ADR
+to amend or supersede ADR 0036 for hunt and incident support is still approved in principle and unwritten;
+it must not turn Insight into a full IR or case platform.
 
 **Now (0–30 days)**
 
 - [ ] **RM-01** (S) Green nightly, patched image, close #91. Depends on: none.
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift. Depends on: RM-01.
-- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Depends on: none.
+- [x] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Implementation:
+  [ADR 0054](docs/adr/0054-content-security-policy.md); enforced browser and axe checks, plus both strict ZAP
+  header gates, passed.
 - [x] **RM-04** (M) Secure by default for any non-loopback deployment. Default password MFA, release-image open-access refusal and an admin start-up self-check (ADR 0055).
-- [ ] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none. Records the standing constraints below; the integration-posture ADR is an approved decision (8 December 2026; the ADR file is still to be written): Insight may push to EDR and SIEM destinations.
+- [x] **RM-05** (S) Record the standing constraints and the integration posture.
+  [ADR 0058](docs/adr/0058-integration-posture.md) records the accepted direction and safeguards for future
+  opt-in SIEM/EDR delivery; MCP remains read-only. No connector or result endpoint is implemented by this item.
 - [x] **RM-07** (M) Extraction corpus, phase 1, and two known defects. 279 attributed entries; both hash
   regressions fixed; per-kind 95% intervals and the existing regression gate. Depends on: none.
 - [x] **RM-08** (M) Named, scoped, multiple API keys ([ADR 0053](docs/adr/0053-scoped-api-keys.md)).
@@ -493,12 +505,13 @@ automated adversary attribution, and any always-on cloud AI.
 
 **Taken off the roadmap (26 November 2026, maintainer's decision):** TIP 3.5, multi-worker deployments
 (Insight runs as one worker; rate limits and sign-in throttles stay in that process), and TIP 3.6, opt-in LLM
-proposals (Insight writes nothing with a model; [docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md) stays as the
-boundary any future work would have to meet).
+proposals (Insight writes nothing with a model;
+[docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md) records the standing constraint).
 
 **Reaffirmed (8 December 2026, maintainer's decision):** Insight stays single-worker and has no AI. Outside agents,
 such as Shift, may read Insight only through the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md));
-MCP gains no write tools. Nothing on this roadmap may contradict these constraints.
+MCP gains no write tools. [ADR 0058](docs/adr/0058-integration-posture.md) records the separate integration
+posture and future scoped REST result intake. Nothing on this roadmap may contradict these constraints.
 
 ## Done
 

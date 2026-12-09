@@ -6,10 +6,11 @@ import ipaddress
 import re
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated, Any, Literal, get_args
+from typing import Annotated, Any, Literal, Self, get_args
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import (
+    AliasChoices,
     BaseModel,
     ConfigDict,
     Field,
@@ -27,6 +28,60 @@ from .operator_endpoints import valid_collection_id
 from .source_registry import Reuse
 
 TLP = Literal['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED']
+
+
+class CspViolationInput(BaseModel):
+    """Both browser report formats; accepted URL and sample fields are discarded before auditing."""
+
+    model_config = ConfigDict(extra='forbid', strict=True)
+    document: str = Field(
+        default='', max_length=2048, validation_alias=AliasChoices('document-uri', 'documentURL')
+    )
+    referrer: str | None = Field(default='', max_length=2048)
+    violated: str = Field(default='', max_length=256, alias='violated-directive')
+    effective: str = Field(
+        default='', max_length=80, validation_alias=AliasChoices('effective-directive', 'effectiveDirective')
+    )
+    policy: str = Field(
+        default='', max_length=4096, validation_alias=AliasChoices('original-policy', 'originalPolicy')
+    )
+    disposition: Literal['enforce', 'report'] = 'report'
+    blocked: str | None = Field(
+        default='', max_length=2048, validation_alias=AliasChoices('blocked-uri', 'blockedURL')
+    )
+    source: str | None = Field(
+        default='', max_length=2048, validation_alias=AliasChoices('source-file', 'sourceFile')
+    )
+    status: int = Field(default=0, ge=0, le=599, validation_alias=AliasChoices('status-code', 'statusCode'))
+    line: int | None = Field(
+        default=0, ge=0, le=2**32 - 1, validation_alias=AliasChoices('line-number', 'lineNumber')
+    )
+    column: int | None = Field(
+        default=0, ge=0, le=2**32 - 1, validation_alias=AliasChoices('column-number', 'columnNumber')
+    )
+    sample: str | None = Field(
+        default='', max_length=1024, validation_alias=AliasChoices('script-sample', 'sample')
+    )
+
+    @model_validator(mode='after')
+    def _has_directive(self) -> Self:
+        if not (self.effective.strip() or self.violated.strip()):
+            raise ValueError('A report must name the blocked directive')
+        return self
+
+
+class CspReportInput(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    report: CspViolationInput = Field(alias='csp-report')
+
+
+class CspReportingInput(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    type: Literal['csp-violation']
+    body: CspViolationInput
+    age: int = Field(default=0, ge=0, le=2**53 - 1)
+    url: str = Field(default='', max_length=2048)
+    user_agent: str = Field(default='', max_length=1024)
 
 
 class CensysLookupInput(BaseModel):

@@ -480,14 +480,15 @@ def api_key(
     offset: int = 0,
     limit: int = 25,
     token_file: Path | None = None,
-) -> str:
-    """Manage named keys on the host, retaining the existing command entry point."""
-    from .cli_api_keys import manage_api_key
+) -> None:
+    """Manage named keys on the host; the command presents metadata and returns no credential payload."""
+    from .cli_api_keys import format_summary, manage_api_key
 
     with _current_database() as sessions:
-        return manage_api_key(
+        manage_api_key(
             sessions,
             action,
+            present=lambda summary: print(format_summary(summary)),
             name=name,
             access=access,
             expires_days=expires_days,
@@ -899,23 +900,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raise ValueError('Do not combine --clear-source-ips and --allow-ip')
             if args.clear_source_ips and args.destination != 'rotate':
                 raise ValueError('Use --clear-source-ips only when rotating')
-            print(
-                api_key(
-                    args.destination,
-                    name=args.name,
-                    access=args.access,
-                    key_id=args.key_id,
-                    scopes=args.scope,
-                    owner_kind=args.owner_kind,
-                    owner=args.owner,
-                    source_networks=[] if args.clear_source_ips else args.allow_ip,
-                    overlap_seconds=args.overlap_seconds,
-                    offset=args.offset,
-                    limit=args.limit,
-                    token_file=args.token_file,
-                    expires_days=args.expires_days,
-                    max_tlp=args.max_tlp.upper() if args.max_tlp else None,
-                )
+            api_key(
+                args.destination,
+                name=args.name,
+                access=args.access,
+                key_id=args.key_id,
+                scopes=args.scope,
+                owner_kind=args.owner_kind,
+                owner=args.owner,
+                source_networks=[] if args.clear_source_ips else args.allow_ip,
+                overlap_seconds=args.overlap_seconds,
+                offset=args.offset,
+                limit=args.limit,
+                token_file=args.token_file,
+                expires_days=args.expires_days,
+                max_tlp=args.max_tlp.upper() if args.max_tlp else None,
             )
         except ValueError as exc:
             print(f'API key: {exc}', file=sys.stderr)

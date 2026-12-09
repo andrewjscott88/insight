@@ -45,6 +45,36 @@ instance (they were executed end to end before this guide was published); `bash`
 
 ## 1. Before you start
 
+### Browser policy reports
+
+Browsers submit content security policy reports to `POST /csp-report` without API credentials. The response
+headers name that endpoint through `report-to` and `Reporting-Endpoints`. Automatic reporting needs a browser
+that supports both headers and a trustworthy origin, normally HTTPS. Reports may be delayed or dropped;
+an empty audit log does not prove that every page met the policy. The deprecated `report-uri` directive is
+not advertised, but the intake still accepts its report format. To check the intake on a test instance,
+send one short diagnostic report:
+
+```bash
+curl -i -X POST "$INSIGHT_URL/csp-report" \
+  -H 'Content-Type: application/csp-report' \
+  --data '{"csp-report":{"effective-directive":"script-src-elem","blocked-uri":"inline","disposition":"report","status-code":200}}'
+```
+
+Expect `204` and one unverified `security.csp` audit entry. A modern browser batch uses:
+
+```bash
+curl -i -X POST "$INSIGHT_URL/csp-report" \
+  -H 'Content-Type: application/reports+json' \
+  --data '[{"type":"csp-violation","body":{"effectiveDirective":"script-src","blockedURL":"eval","disposition":"report"}}]'
+```
+
+Use at most eight records and 8 KiB per request. Every record counts toward the separate 10-per-address and
+100-per-instance burst budgets, which refill over a minute. Respect `Retry-After` on `429`. This endpoint
+does not sign you in, read intelligence or grant access to any other write. It discards reported web addresses
+and source text. The [reference](API.md#browser-policy-reports) lists formats and responses.
+
+### Your API credentials
+
 You need a running instance (`make up`, or `insight serve`) and a separate scoped key for each integration.
 Create keys on the host, selecting a new private file for each credential. The database stores only its
 hash; command output never contains the credential:
@@ -971,8 +1001,13 @@ curl -sS -b "$JAR" -X POST "$INSIGHT_URL/api/demo" -H "X-CSRF-Token: $CSRF"   # 
 
 ### 5.1 Feed a SIEM or firewall on a schedule
 
-A read-only key limited to what the device may hold (`make api-key-create NAME=siem MAX_TLP=GREEN TOKEN_FILE=/data/siem.key`), then one
-blocklist per kind per run. Every 15 minutes for two kinds uses 8 of the 30 requests per hour.
+Create a `read-blocklist` key limited to what the device may hold:
+
+```bash
+make api-key-create NAME=siem SCOPE=read-blocklist MAX_TLP=GREEN TOKEN_FILE=/data/siem.key
+```
+
+Fetch one blocklist per kind per run. Every 15 minutes for two kinds uses 8 of the 30 requests per hour.
 
 ```bash
 #!/usr/bin/env bash

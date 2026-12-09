@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 from collections.abc import Iterator
 
 import pytest
@@ -56,7 +57,12 @@ def test_cross_site_entry_finishes_before_continuing(open_client: TestClient) ->
     assert response.status_code == 200
     assert 'location' not in response.headers
     assert 'href="/">Continue to workspace</a>' in response.text
-    assert '<script src="/static/login-entry.js" defer></script>' in response.text
+    policy = response.headers['Content-Security-Policy-Report-Only']
+    script_sources = [value.strip() for value in policy.split(';') if value.strip().startswith('script-src ')]
+    assert len(script_sources) == 1
+    nonce = re.fullmatch(r"script-src 'nonce-([A-Za-z0-9_-]{43})' 'strict-dynamic'", script_sources[0])
+    assert nonce is not None
+    assert f'<script nonce="{nonce.group(1)}" src="/static/login-entry.js" defer></script>' in response.text
     assert 'elsewhere.example' not in response.text
     assert response.headers['cache-control'] == 'no-store'
     assert len(response.headers.get_list('set-cookie')) == 1

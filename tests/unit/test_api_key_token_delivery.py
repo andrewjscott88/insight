@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import os
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -62,7 +62,7 @@ def test_create_rotate_and_inventory_never_disclose_credentials(
             key_id, old_token = _create(first)
             assert cli.main(['api-key', 'rotate', '--key-id', key_id, '--token-file', str(second)]) == 0
             new_token = second.read_text(encoding='ascii').strip()
-            for action in ('list', 'show', 'audit'):
+            for action in ('status', 'list', 'show', 'audit'):
                 assert cli.main(['api-key', action, '--key-id', key_id]) == 0
     finally:
         os.umask(previous)
@@ -78,8 +78,53 @@ def test_create_rotate_and_inventory_never_disclose_credentials(
         activity = repr(services.api_key_activity(db, key_id))
         assert services.verify_api_key(db, old_token)[0] is None
         assert services.verify_api_key(db, new_token)[0] is not None
-    for token in (old_token, new_token):
-        assert token not in stdout.getvalue() + stderr.getvalue() + caplog.text + inventory + activity
+    for sensitive in (old_token, new_token, apikeys.hash_token(old_token), apikeys.hash_token(new_token)):
+        assert sensitive not in stdout.getvalue() + stderr.getvalue() + caplog.text + inventory + activity
+
+
+def test_host_operation_returns_no_printable_payload(
+    key_store: SessionFactory, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Regression: the host operation returned an unconstrained string for its caller to print."""
+    output = tmp_path / 'direct.key'
+    operation: Callable[..., object] = cli.api_key
+    result = operation('create', name='Direct reader', access=None, expires_days=7, token_file=output)
+    assert result is None
+    token = output.read_text(encoding='ascii').strip()
+    captured = capsys.readouterr()
+    assert 'Created API key' in captured.out
+    assert 'Direct reader' in captured.out
+    assert not captured.err
+    assert token not in captured.out
+    assert apikeys.hash_token(token) not in captured.out
+    with key_store() as db:
+        assert services.verify_api_key(db, token)[0] is not None
+
+
+@pytest.mark.parametrize('action', ['status', 'list', 'show', 'audit', 'revoke'])
+def test_management_never_prints_success_before_commit(
+    key_store: SessionFactory, tmp_path: Path, capsys: pytest.CaptureFixture[str], action: str
+) -> None:
+    """Regression: moving presentation inside an operation must not announce an uncommitted result."""
+    key_id, token = _create(tmp_path / 'active.key')
+    capsys.readouterr()
+
+    def reject_commit(db: Session) -> None:
+        raise SQLAlchemyError(token)
+
+    event.listen(Session, 'before_commit', reject_commit)
+    try:
+        assert cli.main(['api-key', action, '--key-id', key_id]) == 1
+    finally:
+        event.remove(Session, 'before_commit', reject_commit)
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert 'Check the key inventory before retrying' in captured.err
+    assert token not in captured.err
+    assert apikeys.hash_token(token) not in captured.err
+    with key_store() as db:
+        assert services.verify_api_key(db, token)[0] is not None
+        assert not any(entry.action == 'api_key.revoke' for entry in services.api_key_activity(db, key_id))
 
 
 @pytest.mark.parametrize('kind', ['existing', 'symlink', 'dangling-symlink', 'parent-symlink', 'directory'])

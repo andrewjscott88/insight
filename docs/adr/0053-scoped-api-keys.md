@@ -1,6 +1,6 @@
 # ADR 0053: Named, scoped API keys and bounded rotation overlap
 
-- Status: Proposed for RM-08 review
+- Status: Accepted
 - Date: 2026-12-08
 - Migration: `0036`, after `0035`
 - Extends: [ADR 0012](0012-single-api-key-and-rate-limits.md), ADR 0014 and
@@ -33,8 +33,9 @@ default for new keys is `read-intel` alone; expiry remains required, 1–365 day
 
 ### Private credential delivery
 
-Creation and rotation require `--token-file FILE`. The command returns and prints only safe metadata; a
-plaintext token is never part of that return value, stdout, stderr or exception diagnostics. The selected
+Creation and rotation require `--token-file FILE`. Host operations return no printable payload. A separate
+presentation step prints only selected fields from safe inventory and activity records after the transaction
+commits. A plaintext token or its hash is never part of stdout, stderr or exception diagnostics. The selected
 file contains just the token and a newline. It is a deliberate transfer artifact for the client's secret
 store, not part of Insight's database or recoverable inventory.
 

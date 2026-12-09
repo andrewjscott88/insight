@@ -11,6 +11,7 @@ from typing import Final, Self, cast
 
 from .appearance import DEFAULT_THEME, Theme, parse_theme
 from .build_mode import RELEASE_IMAGE
+from .csp import CspMode, parse_csp
 from .oidc_settings import OidcSettings
 from .schemas import TLP, TLP_LEVELS
 
@@ -181,6 +182,8 @@ class Settings:
     public_view: bool = False
     #: Sign-in through an OpenID Connect provider (``INSIGHT_OIDC_*``, ADR 0046); ``None``: password only.
     oidc: OidcSettings | None = None
+    #: Strict browser policy: report violations for one release; opt in to enforcement (ADR 0054).
+    csp: CspMode = 'report'
 
     @property
     def hardening_required(self) -> bool:
@@ -193,6 +196,7 @@ class Settings:
         return self.oidc is None or not self.oidc.sso_only
 
     def __post_init__(self) -> None:
+        parse_csp(self.csp)
         if self.dev_no_auth and RELEASE_IMAGE:
             raise RuntimeError('The release image refuses INSIGHT_DEV_NO_AUTH=on; use INSIGHT_PUBLIC_VIEW')
         if self.dev_no_auth and not loopback_bind(self.bind_host):
@@ -274,6 +278,7 @@ class Settings:
             bind_host=bind_host,
             public_view=parse_public_view(env.get('INSIGHT_PUBLIC_VIEW', '')),
             oidc=OidcSettings.from_env(env),
+            csp=parse_csp(env.get('INSIGHT_CSP', '')),
         )
 
 

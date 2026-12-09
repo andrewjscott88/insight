@@ -7,15 +7,24 @@ import json
 import math
 from collections.abc import Iterator, Sequence
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 from urllib.parse import unquote, urlsplit
 
 
-class Finding(TypedDict):
-    rule: str | None
-    severity: str | None
+class Location(TypedDict):
     path: str | None
     line: int | None
+
+
+class FlowEndpoints(TypedDict):
+    source: Location
+    sink: Location
+
+
+class Finding(Location):
+    rule: str | None
+    severity: str | None
+    flows: NotRequired[list[FlowEndpoints]]
 
 
 def _object(value: object) -> dict[str, object]:
@@ -58,8 +67,37 @@ def _path(uri: object, root: Path) -> str | None:
         return None
 
 
+def _location(value: object, root: Path) -> Location:
+    physical = _object(_object(value).get('physicalLocation'))
+    line = _object(physical.get('region')).get('startLine')
+    return {
+        'path': _path(_object(physical.get('artifactLocation')).get('uri'), root),
+        'line': line if isinstance(line, int) and not isinstance(line, bool) and line > 0 else None,
+    }
+
+
+def _flow_endpoints(result: dict[str, object], root: Path) -> list[FlowEndpoints]:
+    """Show up to three repository source/sink pairs, without SARIF messages or source text."""
+    pairs: list[FlowEndpoints] = []
+    for flow in _array(result.get('codeFlows'))[:3]:
+        for thread in _array(_object(flow).get('threadFlows'))[:3]:
+            locations = _array(_object(thread).get('locations'))
+            if not locations:
+                continue
+            source = _location(_object(locations[0]).get('location'), root)
+            sink = _location(_object(locations[-1]).get('location'), root)
+            if source['path'] is None or sink['path'] is None:
+                continue
+            pair: FlowEndpoints = {'source': source, 'sink': sink}
+            if pair not in pairs:
+                pairs.append(pair)
+                if len(pairs) == 3:
+                    return pairs
+    return pairs
+
+
 def findings(report: object, repository: Path) -> Iterator[Finding]:
-    """Project only rule, severity and primary repository location, never SARIF evidence."""
+    """Project rule, severity and repository locations, never SARIF evidence or values."""
     root = repository.resolve()
     for item in _array(_object(report).get('runs')):
         run = _object(item)
@@ -80,18 +118,18 @@ def findings(report: object, repository: Path) -> Iterator[Finding]:
                 rule = rules[index]
                 rule_id = rule_id or _text(rule.get('id'))
             locations = _array(result.get('locations')) or [None]
+            endpoints = _flow_endpoints(result, root)
             for location in locations:
-                physical = _object(_object(location).get('physicalLocation'))
-                path = _path(_object(physical.get('artifactLocation')).get('uri'), root)
-                line = _object(physical.get('region')).get('startLine')
-                yield {
+                primary = _location(location, root)
+                finding: Finding = {
                     'rule': rule_id,
                     'severity': _severity(rule, result),
-                    'path': path,
-                    'line': line
-                    if isinstance(line, int) and not isinstance(line, bool) and line > 0
-                    else None,
+                    'path': primary['path'],
+                    'line': primary['line'],
                 }
+                if endpoints:
+                    finding['flows'] = endpoints
+                yield finding
 
 
 def main(argv: Sequence[str] | None = None) -> int:
