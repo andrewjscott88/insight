@@ -4,19 +4,18 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..hunt_guide import GuideSection, HuntGuide
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
+from ..hunt_guide_ranking import rank_techniques
 from ..industries import BY_KEY, plain
-from ..models import DocumentTechnique
 from ..schemas import most_restrictive
 from ..threat_library import library
 from .actor_reports import ReportRef
+from .hunt_guide_ranking import _report_techniques
 from .industry_briefs import _sector_reports
-from .techniques import TAGGED
 from .threat_guides import SweepEntry
 from .threat_profiles import _candidates
 
@@ -90,16 +89,12 @@ def _industry_parts(
         for item in selection.items[: _REPORT_CAP + 1]
     ]
     used = reports[:_REPORT_CAP]
-    report_techniques = db.scalars(
-        select(DocumentTechnique.technique_id)
-        .where(
-            DocumentTechnique.document_id.in_([item.document_id for item in used]),
-            DocumentTechnique.status == TAGGED,
-        )
-        .distinct()
-        .order_by(DocumentTechnique.technique_id)
+    ranking = rank_techniques(
+        catalog_techniques,
+        _report_techniques(db, (item.document_id for item in used), max_tlp=max_tlp),
+        evidence_kind='matching report',
     )
-    techniques = tuple(dict.fromkeys((*report_techniques, *catalog_techniques)))
+    techniques = tuple(item.id for item in ranking)
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, when)
     labels.append(evidence_label)
     sector_lines = tuple(
@@ -119,8 +114,7 @@ def _industry_parts(
         'routes; it is attached once.',
         'Linked groups may target other sectors too. '
         'Reports retain their saved links; this guide creates no actor assignments.',
-        'Techniques tagged on included reports come first, then catalog techniques of the groups shown. '
-        'IDs break ties.',
+        'Report tags come first, then starter examples, rare catalog methods and tactic spread.',
     ]
     if selection.scan_capped:
         selection_lines.append(
@@ -152,7 +146,7 @@ def _industry_parts(
             ),
             limits,
             GuideSection('Groups known to target this sector', tuple(group_lines)),
-            *planning_sections(techniques),
+            *planning_sections(techniques, ranking=ranking),
             GuideSection(
                 'Reports mentioning this sector',
                 sector_lines or ('No included report directly mentions a reviewed sector term.',),
@@ -165,5 +159,6 @@ def _industry_parts(
             *evidence,
             evidence_selection,
         ),
+        ranking,
     )
     return guide, reports, techniques, sweep

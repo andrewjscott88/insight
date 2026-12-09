@@ -27,6 +27,22 @@ class GuideSection:
 
 
 @dataclass(frozen=True, slots=True)
+class GuideTechnique:
+    """One ranked exact technique, with its visible evidence and reproducible selection inputs."""
+
+    id: str
+    name: str
+    tactics: tuple[str, ...]
+    report_ids: tuple[str, ...]
+    evidence_kind: str
+    has_playbook: bool
+    catalog_groups: int
+    catalog_group_total: int
+    reason: str
+    source_url: str
+
+
+@dataclass(frozen=True, slots=True)
 class HuntGuide:
     kind: str
     ref: str
@@ -35,11 +51,23 @@ class HuntGuide:
     tlp: str
     created_at: str
     sections: tuple[GuideSection, ...]
+    techniques: tuple[GuideTechnique, ...] = ()
 
 
 def bounded(guide: HuntGuide) -> HuntGuide:
     """Cap all feed-derived text and the full plan; keep the label even when evidence is shortened."""
     remaining, shortened = 40_000, False
+    priority = (
+        {'Techniques and sources', 'Additional report techniques', 'Gaps and limits', 'Evidence selection'}
+        if guide.techniques
+        else set()
+    )
+    reserved = sum(
+        min(1_200, len(' '.join(line.split())))
+        for section in guide.sections[:24]
+        if section.title in priority
+        for line in section.lines[:150]
+    )
     sections = []
     query_count = 0
     query_sections = 0
@@ -47,7 +75,10 @@ def bounded(guide: HuntGuide) -> HuntGuide:
         lines = []
         for line in section.lines[:150]:
             clean = ' '.join(line.split())
-            capped = clean[: min(1_200, remaining)]
+            budget = remaining if section.title in priority else max(0, remaining - reserved)
+            capped = clean[: min(1_200, budget)]
+            if section.title in priority:
+                reserved -= min(1_200, len(clean))
             shortened |= len(capped) != len(clean)
             if capped:
                 lines.append(capped)

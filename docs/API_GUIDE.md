@@ -683,6 +683,11 @@ and Security Onion Hunt examples. JSON sections add a `queries` array; both file
 Choose dates, indexes and required log mappings in your own tool before using an example. For a catalog
 actor, use a returned reference such as `actor/G1054` with the same `format=json`, `md` or `pdf` routes below.
 
+Every kind's JSON also has an ordered `techniques` array. Read its `report_ids`, `reason`, `tactics` and
+catalog counts to see why a method ranked where it did. It includes methods beyond the twelve detailed
+entries in the preview. A `has_playbook` flag describes starter availability, not verification or execution.
+The examples below request the same array without any extra parameter.
+
 These reads work with a session or any valid key that has read access. They respect both the key and instance
 sharing ceilings. The guide uses saved metadata and fixed advice; it neither contacts a source nor runs a
 hunt. It is not saved as a product or package. Each successful generation records `hunt.guide` in the audit.

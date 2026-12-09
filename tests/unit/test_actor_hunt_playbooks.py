@@ -108,10 +108,11 @@ def test_sparse_analyst_actor_has_no_filler_and_nonactor_plans_keep_existing_ste
 def test_saved_actor_package_keeps_selected_techniques_and_never_partial_query_code(db: Session) -> None:
     """Regression: saving a guide must retain its selected methods and disclose omitted query blocks."""
     guide, _, techniques, _ = _guide_parts(db, 'actor', 'G0069', max_tlp='CLEAR', now=NOW)
-    assert techniques[:4] == ('T1059.001', 'T1003.001', 'T1053.005', 'T1560.001')
+    assert techniques == tuple(item.id for item in guide.techniques)
+    assert {'T1059.001', 'T1003.001', 'T1053.005', 'T1560.001'} <= set(techniques[:12])
     saved = services.create_hunt_package_from_guide(db, 'actor', 'G0069', max_tlp='CLEAR')
     package = services.get_hunt_package(db, saved.id, max_tlp='CLEAR')
-    assert set(techniques[:4]) <= {item.target_id for item in package.items if item.kind == 'technique'}
+    assert set(techniques[:12]) == {item.target_id for item in package.items if item.kind == 'technique'}
     assert 'Starter queries are not stored in this package.' in package.hypothesis
     assert 'Markdown or PDF for complete query blocks' in package.hypothesis
     assert len(package.hypothesis) <= 10_000
