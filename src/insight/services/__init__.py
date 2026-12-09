@@ -86,6 +86,7 @@ from .brief import (
     BriefKev,
     brief_data,
 )
+from .browser_reports import record_csp_report
 from .campaigns import (
     ThreatLinkView,
     create_campaign,
@@ -715,6 +716,7 @@ __all__ = [
     'recent_jobs',
     'recent_source_runs',
     'record_check',
+    'record_csp_report',
     'record_exploit_signals',
     'record_industry_claim',
     'record_lookup_failure',

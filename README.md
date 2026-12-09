@@ -202,6 +202,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 - **Sign-in MFA** uses authenticator-app codes and starts switched on. Use `make mfa-enable` or
   `make mfa-disable`. The stored pairing is encrypted with a key derived from `INSIGHT_SESSION_SECRET`. [Setup and recovery](docs/RUNBOOK.md#sign-in-second-factor-mfa)
 - **Public deployment** behind a TLS reverse proxy: trusted proxy headers (`INSIGHT_TRUSTED_PROXIES`), secure cookies and HSTS. See [docs/RUNBOOK.md](docs/RUNBOOK.md) ("Reverse proxy").
+- **Browser policy:** fresh nonces for trusted page code, fixed styles and reviewed browser commands, plus
+  Permissions-Policy and same-origin opener/resource headers. Content Security Policy starts in report mode
+  for this release (`INSIGHT_CSP=report`); `enforce` blocks violations. Bounded reports appear as unverified
+  audit entries. [Operator guide](docs/RUNBOOK.md#browser-policy).
 - The audit log records who acted: the operator, the API key (by key ID), the CLI or a connector.
 - A `Makefile` for every routine task: `make help`.
 - Clearly labeled synthetic demo data. All examples use reserved test infrastructure, not live malicious endpoints.

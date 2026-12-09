@@ -3,6 +3,14 @@ Copyright (c) 2026 Andrew Scott and the Insight contributors.
 
 Insight is licensed under the MIT License; see LICENSE.
 
+The reviewed CSP browser assets (src/insight/static/csp-templates.js and
+csp-utilities.css) include generated derivatives of NiceGUI 3.19.0 component
+templates and Headwind styles, Vue 3.5.22 render-function output, and Tailwind
+CSS 4.1.13 styles. They use only the compiler copies already included in the
+locked NiceGUI package. Source hashes are in csp-assets.json; regenerate them
+offline with scripts/build_csp_assets.py. The full upstream MIT notices are
+preserved in src/insight/static/csp-LICENSE.txt and shipped with the assets.
+
 This product includes pinned IANA RDAP bootstrap registry files for DNS, IPv4
 and IPv6 under src/insight/data/rdap-*.json. Their source URLs, publication dates
 and SHA-256 checksums are recorded in rdap-bootstrap-pins.json; the manual

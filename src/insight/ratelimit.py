@@ -51,6 +51,9 @@ SSO_FAILURES: Final = Policy('sso-failures', 10, 60)
 #: Public-view visitors' hunt-guide builds, query copies and file downloads, per client address (ADR 0048).
 #: Page loads have their own budget; these button callbacks rebuild a guide and may render a file.
 PUBLIC_GUIDE: Final = Policy('public-guide', 20, 60)
+#: Anonymous browser reports cannot consume the authenticated caller's budgets or flood the audit log.
+CSP_REPORT: Final = Policy('csp-report', 10, 60)
+CSP_REPORT_GLOBAL: Final = Policy('csp-report-global', 100, 60)
 
 
 @dataclass(frozen=True, slots=True)

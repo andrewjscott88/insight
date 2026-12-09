@@ -4,6 +4,11 @@
 
 ### Added
 
+- Browser responses now include a strict Content Security Policy, Permissions-Policy and same-origin opener
+  and resource policies. `INSIGHT_CSP=report` is the default for this release; `enforce` blocks violations.
+  Trusted page code uses a fresh nonce. Reviewed static NiceGUI templates, commands and styles replace
+  runtime string compilation. A bounded public report endpoint adds short, unverified `security.csp` audit
+  entries without saving page addresses or source code. [Browser policy](docs/RUNBOOK.md#browser-policy).
 - The extraction corpus now has 279 attributed entries, with source, licence and labelling notes on each.
   It preserves the original 39 and adds NCSC/CISA excerpts and marked format tests. The benchmark prints
   per-kind precision, recall, counts and 95% Wilson intervals in CI. Related fixtures are not independent
@@ -53,6 +58,11 @@
 
 ### Upgrade notes
 
+- No migration or new dependency is needed for the browser policy. Keep the locked NiceGUI version: startup
+  refuses framework files that differ from the reviewed CSP manifest. Maintainers who change UI components
+  or upgrade NiceGUI must rebuild and review the static assets with `python scripts/build_csp_assets.py`, then
+  run the browser and ZAP gates in enforce mode. An unknown template, dynamic expression or browser command
+  is refused even in report mode. `INSIGHT_CSP` accepts only `report` or `enforce`.
 - Newly ingested reports and revisions use extractor `regex-v6`. Existing observations keep their recorded
   version and evidence; this change does not silently re-extract stored reports. No migration or new
   dependency is required. Explicitly wrapped, labelled hash tables now produce one complete digest.
@@ -88,6 +98,17 @@
 
 ### Fixed
 
+- Enforced browser tests now wait for font sizes and policy events without repeated string evaluation.
+  The exact size, script/style blocking, timeout and accessibility checks remain in place.
+  The injection check adds nonce-free test markup to the real response before HTML parsing, preserving its
+  security headers; dynamically created scripts follow the policy's separate trusted-code path.
+- Browser policy reports use the current `report-to` and `Reporting-Endpoints` mechanism without the
+  deprecated `report-uri` directive. The bounded intake still accepts both report formats. Older browsers
+  may omit automatic reports; delivery is best effort and needs a trustworthy origin, normally HTTPS.
+  Policy restrictions and the strict browser-header scan gate stay in place.
+- The reviewed browser assets now include NiceGUI's refreshable wrapper. Its template was missing from
+  the finite map and was refused when the workspace loaded it. The wrapper's source is now hash-checked;
+  unknown templates and dynamic expressions remain blocked.
 - Hash extraction no longer takes MD5 fragments from a longer hex token interrupted by invisible or
   non-ASCII word characters. An explicitly labelled wrapped SHA-256 in the SALT MERIDIAN corpus now
   produces its complete hash, preserving the exact table evidence. Unlabelled lists of MD5 values stay

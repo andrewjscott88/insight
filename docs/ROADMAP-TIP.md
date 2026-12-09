@@ -994,7 +994,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 - **Phase:** Now (0–30 days) · **Theme:** PLT · **Effort:** M · **Impact:** High
 - **Depends on:** none
-- **Links:** `docs/VALIDATION.md` (1.1.0 ZAP findings), `docs/SECURITY.md`, `web/boundary.py`
+- **Links:** [ADR 0054](adr/0054-content-security-policy.md), `docs/SECURITY.md`, `web/boundary.py`
 - **What:** Send a strict CSP, using nonces or hashes because NiceGUI injects inline scripts and styles. Start
   with `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'` and
   `form-action 'self'`, plus a `report-to` endpoint that writes audit events. Add `Permissions-Policy`,
@@ -1003,8 +1003,11 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 - **Why:** ZAP's signed-in active scan flagged the missing CSP as its only medium alert, with Permissions-Policy
   and cross-origin isolation as low alerts. Insight renders untrusted report text all day, so CSP is the last
   line of defence against an XSS slip.
-- **Current state:** `web/boundary.py` sets `nosniff`, `X-Frame-Options`, `Referrer-Policy: same-origin`,
-  `no-store` and HSTS when secure cookies are on. No CSP is present anywhere in `src/` *(measured)*.
+- **Current state:** Strict nonce-based CSP ships in report mode with `INSIGHT_CSP=enforce` available. The
+  remaining headers, bounded public diagnostic audit intake, reviewed static NiceGUI assets and enforced
+  browser/ZAP gates are implemented. Enforced Chromium checks and axe passed on desktop and phone in both
+  themes. Signed-in baseline and active ZAP scans passed with no CSP, Permissions-Policy, COOP or CORP alerts
+  at any severity.
 - **Acceptance criteria:** ZAP reports no CSP, Permissions-Policy or COOP alerts; Playwright with axe passes on
   every screen with CSP enforced; a test asserts the header on HTML, API and static responses; violations show
   in the audit log.
@@ -2133,7 +2136,8 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 
 - [ ] **RM-01** (S) Green nightly, patched image, close #91
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift
-- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers
+- [x] **RM-03** (M) Content-Security-Policy and the remaining browser headers — ADR 0054; enforced browser
+  and axe checks, plus both strict ZAP header gates, passed.
 - [x] **RM-04** (M) Secure by default for any non-loopback deployment (ADR 0055)
 - [ ] **RM-05** (S) Record the standing constraints and the integration posture
 - [x] **RM-07** (M) Extraction corpus, phase 1, and two known defects

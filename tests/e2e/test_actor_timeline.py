@@ -11,7 +11,7 @@ import pytest
 if not os.environ.get('INSIGHT_E2E_URL') or not os.environ.get('INSIGHT_E2E_PASSWORD'):
     pytest.skip('set INSIGHT_E2E_URL and INSIGHT_E2E_PASSWORD to run browser tests', allow_module_level=True)
 
-from .test_browser import BASE_URL, browser, context, expect, show, sign_in
+from .test_browser import BASE_URL, TIMEOUT, browser, context, expect, show, sign_in
 
 __all__ = ['browser', 'context']
 pytestmark = pytest.mark.e2e
@@ -49,7 +49,7 @@ def test_report_title_does_not_overlap_timeline(context: Any, width: int, theme:
     page.reload()
     page.get_by_role('button', name=f'{theme.title()} theme', exact=True).click()
     page.get_by_role('button', name='Larger text', exact=True).click()
-    page.wait_for_function("getComputedStyle(document.documentElement).fontSize === '19px'")
+    expect(page.locator('html')).to_have_css('font-size', '19px', timeout=TIMEOUT)
     show(page, 'Investigate', 'Threat groups')
     page.get_by_text('Find any group by name', exact=True).click()
     page.get_by_label('Group name or ID, such as APT29 or G0016', exact=True).fill('G0016')
