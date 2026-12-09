@@ -39,6 +39,10 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 - [x] **R06** ([#138](https://github.com/andrewjscott88/insight/issues/138)): actor guides retain the shared
   **Behaviours to check** and **Logs and data to gather** sections, alongside their actor playbooks.
   The preview, JSON, Markdown and PDF use the same bounded plan and preserve the existing sharing limits.
+- [x] **R07** ([#139](https://github.com/andrewjscott88/insight/issues/139)): all nine guide kinds use one
+  four-line **Gaps and limits** block for evidence meaning, unrun checks and sharing/source rules.
+  Query-language setup appears only for supported examples. Technical query limits, indicator exclusions
+  and source-selection caps remain explicit ([ADR 0062](adr/0062-conditional-guide-overview-and-evidence-limits.md)).
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand

@@ -47,7 +47,7 @@ def test_actor_selection_uses_the_whole_catalog_and_distinct_families(
     assert 'seven-day example window' in overview
     assert 'Defender and Splunk examples show up to 200' in overview
     assert 'Elastic and Security Onion use their own result controls' in overview
-    assert 'No query has run' in overview
+    assert 'No query has run' not in overview  # The full guide states this once in its shared limits block.
     assert f'{len(group.techniques)} exact technique IDs' in overview
     workflow = next(s for s in plan.sections if s.title == 'Follow a lead in Security Onion 2.4')
     assert workflow.title == 'Follow a lead in Security Onion 2.4'

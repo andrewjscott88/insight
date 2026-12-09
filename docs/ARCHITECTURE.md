@@ -281,6 +281,10 @@ metadata for nine starting kinds. `hunt_guide_industries.py` shares the sector c
 with focused briefs and preserves source claims and match reasons. `hunt_guide_plan.py` supplies fixed
 planning steps and pinned ATT&CK references; `hunt_guide.py` bounds the DTO and renders Markdown/PDF
 with the existing writer.
+`hunt_guide_limits.py` supplies one four-line evidence-limits block for all nine kinds and conditional
+query setup notes ([ADR 0062](adr/0062-conditional-guide-overview-and-evidence-limits.md)). Shared limits
+appear before long evidence lists; distinct selection metadata and query-specific technical limits
+remain visible. Supported query blocks, not a template match alone, enable platform advice.
 For actors, pure `hunt_playbooks.py` selects exact technique matches from `hunt_queries.py` before the
 12-technique reference cap. Current linked-report matches precede catalog-only matches; at most four
 distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_query_elastic.py` provide

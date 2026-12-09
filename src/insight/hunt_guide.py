@@ -93,6 +93,20 @@ def _valid_query(query: GuideQuery) -> bool:
     )
 
 
+def query_languages(sections: tuple[GuideSection, ...]) -> frozenset[str]:
+    """Languages that survive the same query validation and section caps as the rendered guide."""
+    languages: set[str] = set()
+    query_sections = 0
+    for section in sections[:24]:
+        found = {query.language for query in section.queries[:4] if _valid_query(query)}
+        if found:
+            languages.update(found)
+            query_sections += 1
+            if query_sections == 4:
+                break
+    return frozenset(languages)
+
+
 def _markdown(text: str) -> str:
     # User and feed text stays text: it cannot add HTML, links or Markdown sections.
     escaped = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
@@ -133,8 +147,8 @@ def to_pdf(guide: HuntGuide) -> bytes:
         paragraph(defang_text(guide.summary)),
         paragraph(
             'Evidence indicators use [.] and hxxp so they are not opened by mistake. '
-            'Example queries keep their original syntax. '
-            'Built by Insight from saved intelligence and fixed guidance. No AI wrote this guide.',
+            + ('Example queries keep their original syntax. ' if query_languages(guide.sections) else '')
+            + 'Built by Insight from saved intelligence and fixed guidance. No AI wrote this guide.',
             size=9,
             leading=12,
             before=4,

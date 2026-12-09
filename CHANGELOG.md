@@ -4,6 +4,10 @@
 
 ### Added
 
+- **R07:** hunt guides omit query-language setup when they contain no supported queries. All nine guide
+  kinds share one four-line **Gaps and limits** block near the start, retaining technical query limits,
+  handling rules and source-selection details. The preview and JSON/Markdown/PDF share this wording.
+  [ADR 0062](docs/adr/0062-conditional-guide-overview-and-evidence-limits.md).
 - Named API keys with person/service owners, explicit scopes, TLP ceilings, expiry, optional source-IP
   allowlists and independent revocation. Host CLI commands list keys, inspect safe metadata and show each
   key's activity. Admins can read the same inventory in Settings. The database stores only token hashes.
@@ -86,6 +90,10 @@
 
 ### Upgrade notes
 
+- **Guide wording:** generated hunt-guide section order and text change, with general evidence limits
+  near the start and factual **Evidence selection** details near the end. JSON fields and query bytes
+  are unchanged; consumers should use section titles rather than fixed positions. Saved package text
+  is not rewritten. No migration or new dependency is needed.
 - **API-key delivery:** `create` and `rotate` now require `--token-file FILE` (`TOKEN_FILE` in Make).
   The credential goes to a new mode-0600 file, never stdout, stderr or command logs. Existing paths and
   symlinks are refused; use a POSIX host or the Linux container, with `/data/NAME.key` for Docker.
