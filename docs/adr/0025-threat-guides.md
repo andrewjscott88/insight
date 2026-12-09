@@ -66,8 +66,10 @@ and decisions, and say exactly where each statement comes from. Constraints:
    CSV on its first line) and are audited (`actor.guide`). CLI files are created 0600 and never overwritten.
 8. **Retention.** Deleting a report removes its group links and rule links, and analyst industry claims that
    rested only on it; claims that also cite a URL keep the URL.
-9. **No AI in the loop.** Nothing calls a model; an opt-in, reviewed model could later suggest links
-   (`docs/LLM_EXTENSION.md`).
+9. **No AI in the loop.** Nothing calls a model. The earlier, unimplemented opt-in model suggestion was
+   withdrawn on 26 November 2026 and remains withdrawn after the 8 December reaffirmation
+   ([ADR 0058](0058-integration-posture.md), [no-model boundary](../LLM_EXTENSION.md)). The guide and evidence
+   decisions in this record remain in force.
 
 ## Consequences
 - An analyst can pick an industry, see up to ten groups with the evidence for each, open a guide with aliases,

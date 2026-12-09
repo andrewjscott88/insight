@@ -51,6 +51,14 @@
   publication waits for the required sources and enabled EPSS checks. Daily still covers the past 24 hours;
   Weekly still covers seven days. The calendar option and existing schedule settings remain available.
 
+### Documentation
+
+- **RM-05:** record the accepted integration posture in [ADR 0058](docs/adr/0058-integration-posture.md).
+  Future SIEM/EDR delivery needs an explicit destination switch and the existing handling, permission,
+  audit and egress controls. Reaffirm the no-model and single-worker decisions, clarify read-only MCP
+  versus future scoped REST hunt results, and remove the obsolete model-proposal sketch. This changes
+  no runtime behaviour, enables no integration and requires no migration.
+
 ### Upgrade notes
 
 - Newly ingested reports and revisions use extractor `regex-v6`. Existing observations keep their recorded

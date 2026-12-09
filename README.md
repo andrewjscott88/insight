@@ -425,6 +425,11 @@ docker compose cp insight:/data/backup-$(date +%Y%m%d).db ./
 
 ## Scope and known limits
 
+- The maintainer reaffirmed **no AI inside Insight and one worker** on 8 December 2026, following the
+  26 November decisions. Current roadmap work prioritises one analyst; existing OIDC, roles and MFA stay
+  in force. [ADR 0058](docs/adr/0058-integration-posture.md) records the approved direction for future
+  opt-in SIEM/EDR delivery and its handling, audit and egress requirements. It ships no destination
+  connector. MCP stays read-only; future scoped REST hunt-result intake is a separate roadmap item.
 - No recipient-level dissemination rules yet. Roles (viewer, analyst, admin) and their permission matrix are in place (TIP 3.4a), and people can sign in through an OpenID Connect provider such as Keycloak or Authentik (TIP 3.4b, [set-up](docs/RUNBOOK.md#identity-provider-sign-in)); admins approve them in Settings → People (or with `insight users` on the host). A read-only public view for TLP:CLEAR instances is available (`INSIGHT_PUBLIC_VIEW=on`, [runbook](docs/RUNBOOK.md#public-view)). MFA is an authenticator-app code for the workspace password, on by default (`make mfa-enable` pairs the app); people who sign in through your identity provider use its second factor. One API key at a time.
 - Rate limits live in server memory: one worker, and a restart resets them. Sessions are stored in the database and survive restarts. The API is unversioned (breaking changes are listed in the CHANGELOG's upgrade notes).
 - No full-text relevance ranking engine or drawn graph visualization yet. Source syncs can run on opt-in schedules (off by default).
@@ -441,7 +446,11 @@ Planned work is listed in [ROADMAP.md](ROADMAP.md).
 
 ## Extending it
 
-Add adapters in `connectors.py` only after reviewing their destinations, size limits and source terms. Keep deterministic evidence and analyst review independent of enrichment. Insight writes nothing with a model; `docs/LLM_EXTENSION.md` records the boundary any LLM work would have to meet (none is planned).
+Add adapters in `connectors.py` only after reviewing their destinations, size limits and source terms.
+Keep deterministic evidence and analyst review independent of enrichment. Insight calls, embeds and runs
+no model; [the no-model boundary](docs/LLM_EXTENSION.md) records that standing constraint. Future outbound
+adapters must also meet [the integration posture](docs/adr/0058-integration-posture.md); approving its
+design does not enable a destination or authorize telemetry searches.
 
 ## License
 

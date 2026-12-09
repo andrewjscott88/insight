@@ -59,3 +59,4 @@ superseded ones are marked, never deleted.
 | [0052](0052-weekly-landscape-synthesis.md) | Separate synthesis of the full week's technical reporting | Accepted |
 | [0055](0055-secure-defaults.md) | Secure defaults for the listener and built-in sign-in | Accepted |
 | [0056](0056-extraction-corpus-and-hash-boundaries.md) | Explicit hash continuations, licensed extraction fixtures and 95% intervals | Accepted |
+| [0058](0058-integration-posture.md) | Opt-in destination delivery, read-only MCP and the no-model, single-worker constraints | Accepted |
