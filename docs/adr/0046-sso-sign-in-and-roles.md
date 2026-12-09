@@ -109,6 +109,8 @@ The admin-only `Permission.API_KEYS` permits Settings inventory and safe activit
 Only migration 0036's original keys keep their pre-upgrade access. Explicitly scoped replacements end that
 compatibility grant; see [ADR 0053](0053-scoped-api-keys.md) for the upgrade and downgrade contract.
 
+RM-04 adds `security`: read the start-up self-check. Its lowest role is **admin**, and a live browser
+session is required. All API keys and public visitors are refused ([ADR 0055](0055-secure-defaults.md)).
 
 One table in code (`insight.permissions`) maps each action to the lowest role allowed to do it:
 

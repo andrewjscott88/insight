@@ -69,6 +69,8 @@ class Permission(StrEnum):
     PEOPLE = 'people'
     #: View key ownership, scope, expiry and activity. Credentials are managed only on the host.
     API_KEYS = 'api-keys'
+    #: Read the start-up hardening check. Only signed-in admins may see configuration gaps.
+    SECURITY = 'security'
 
 
 #: The lowest role allowed each permission: the matrix in ADR 0046.
@@ -89,6 +91,7 @@ MINIMUM_ROLE: Final[Mapping[Permission, Role]] = MappingProxyType(
         Permission.DEMO: 'admin',
         Permission.PEOPLE: 'admin',
         Permission.API_KEYS: 'admin',
+        Permission.SECURITY: 'admin',
     }
 )
 

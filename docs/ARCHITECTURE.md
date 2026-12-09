@@ -183,9 +183,9 @@ TLS reverse proxy (optional; the container listens on loopback)
   person an error, `actor` covers lookups and syncs outside a transaction). Architecture tests fail when a
   route has no `require_auth` or no permission, or a workspace action names none. Audit events name a person
   `user:<id>`.
-- **Sign-in MFA** is optional. The host CLI pairs the authenticator, and `INSIGHT_MFA=on` requires a code.
+- **Sign-in MFA** defaults on for the built-in password. The host CLI pairs the authenticator before sign-in.
   The database stores an AES-256-GCM ciphertext under a key derived from `INSIGHT_SESSION_SECRET`.
-  [ADR 0015](adr/0015-totp-second-factor.md)
+  [ADR 0015](adr/0015-totp-second-factor.md); [secure defaults](adr/0055-secure-defaults.md).
 
 No live connection happens at startup. Sources sync when the operator asks (**Sync now**, **Sync all sources**)
 or on opt-in schedules, off by default ([ADR 0018](adr/0018-opt-in-scheduled-syncs.md)): both go through the
@@ -261,3 +261,14 @@ API and package permissions are unchanged.
 No publisher bodies, summaries or analyst notes are included, and no external request, model call,
 telemetry query or rule execution occurs. There is no new dependency or migration. See
 [THREAT_HUNT](THREAT_HUNT.md) for bounds, attribution rules and the difference from saved products/packages.
+
+## Secure startup defaults
+
+`insight serve` passes its actual bind to the factory. A non-loopback or unknown bind requires the existing
+hardening checks unless explicitly disabled; that override is logged on every start and shown in Settings.
+The CLI converts its `localhost` alias to `127.0.0.1` before the listener and checks receive it; other names
+fail closed without name resolution. Only literal loopback addresses qualify for open development access.
+The password sign-in defaults to MFA; an SSO-only provider keeps its own second factor. Open development
+access requires loopback and is compiled out of the default Docker wheel through `INSIGHT_RELEASE_IMAGE`.
+The session-only admin page `/settings/self-check` projects every settings gap with a fixed help link.
+It reads no intelligence and writes nothing. [ADR 0055](adr/0055-secure-defaults.md).

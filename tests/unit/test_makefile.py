@@ -365,8 +365,9 @@ def test_mfa_status_and_reset(project: Path, target: str, command: str) -> None:
     assert 'INSIGHT_MFA=off' in env_lines(project)  # unchanged
 
 
-def test_compose_passes_the_mfa_switch_through_with_off_as_default() -> None:
-    assert 'INSIGHT_MFA: ${INSIGHT_MFA:-off}' in (ROOT / 'compose.yaml').read_text()
+def test_compose_passes_the_mfa_switch_through_with_on_as_default() -> None:
+    """Regression: Compose used to turn off the password's second factor when the setting was absent."""
+    assert 'INSIGHT_MFA: ${INSIGHT_MFA:-on}' in (ROOT / 'compose.yaml').read_text()
 
 
 # --------------------------------------------------------------------------- appearance

@@ -9,7 +9,11 @@
   key's activity. Admins can read the same inventory in Settings. Tokens remain hash-only and host-managed.
 - Key rotation supports an explicit overlap of up to 24 hours (default zero). Revocation ends all overlap
   credentials for that key family. MCP-scoped keys cannot carry `admin` or `write-sightings`.
-
+- **RM-04:** non-loopback listeners require hardened settings by default. The built-in password now
+  requires an authenticator code by default. Open development access is limited to loopback source or
+  development builds; release images refuse it. Admins can open **Settings → Start-up self-check** for
+  every configuration gap and a fix-it link. An explicit hardening opt-out is logged on every start and
+  shown in Settings. [ADR 0055](docs/adr/0055-secure-defaults.md).
 - Weekly digests now synthesize the full seven-day technical reporting into up to three evidence-linked
   themes, with practical checks and clear limits on week-to-week comparisons. Daily digests keep their
   specific 24-hour lead. Weekly report details expand beneath the synthesis; old editions remain unchanged.
@@ -59,7 +63,24 @@
 - Back up before migration. Downgrading from 0036 revokes scoped keys and overlapping legacy originals,
   with audit events, because old code cannot enforce their scopes, IP lists or retirement deadline.
   Re-upgrading does not revive them. An untouched migrated original retains its old state.
-
+- **RM-04 changes startup and sign-in defaults; no database migration is needed.** Before upgrading,
+  pair an authenticator with `insight mfa setup` (Docker: `docker compose run --rm insight insight mfa setup`)
+  and keep the existing `INSIGHT_SESSION_SECRET`. An omitted or empty `INSIGHT_MFA` now means `on`; an
+  unpaired built-in password sign-in stays locked. Existing pairings and provider second factors work
+  as before. If a provider is the only sign-in path, its second factor remains the requirement.
+- A non-loopback `--host`, including the image's `0.0.0.0`, now refuses startup without secure cookies
+  and built-in password MFA. Host-side loopback port publishing does not change the container's bind.
+  Configure a TLS proxy, `INSIGHT_SECURE_COOKIES=1` and explicit trusted proxy addresses before upgrading.
+  An explicit `INSIGHT_REQUIRE_HARDENED=off` still opts out, with a warning on every start and in Settings;
+  it does not allow non-loopback or release-image open access. A direct ASGI factory has an unknown bind
+  and requires hardening; no environment value can claim loopback. Use `insight serve` for local work.
+- `insight serve --host localhost` now binds literal `127.0.0.1`, independently of hosts-file or DNS
+  answers. Use `--host ::1` for IPv6 loopback. A raw hostname supplied outside that CLI alias is treated
+  as non-loopback and cannot enable open development access.
+- Remove `INSIGHT_DEV_NO_AUTH=on` before using a release image. The image refuses it even on loopback.
+  For public reading use `INSIGHT_PUBLIC_VIEW=on` with `INSIGHT_MAX_TLP=CLEAR`; for local development use
+  a source checkout, a loopback bind and an explicit `INSIGHT_MFA=off`. Review Settings → Start-up
+  self-check after restarting. [Upgrade procedure](docs/RUNBOOK.md#secure-defaults-and-start-up-check).
 - Migration `0035` adds the digest refresh interval. Existing schedules keep calendar mode (`0`); the new
   two-hour option (`120` minutes) requires an explicit admin choice. Back up before upgrading. Source
   schedules remain separately controlled and must match the collection slots. Downgrading `0035` disables
@@ -74,6 +95,16 @@
 
 ### Fixed
 
+- The disposable container test helper no longer prints credentials when a local environment file is set.
+  Actions registers all fixture masks before starting the helper, which refuses unprepared Actions use.
+  The synthetic TLS server also sets an explicit TLS 1.2 minimum; certificate verification stays enabled.
+- The ZAP baseline uses the test proxy's IPv4 loopback listener and keeps the named HTTPS URL. A bounded
+  check from the pinned scanner image verifies that route with the generated CA before scanning.
+- The disposable test proxy selects its existing `localhost` certificate when Java sends no server
+  name during TLS setup. The generated CA, hostname verification and scanner checks remain in place.
+- Secure-default container checks use the certificate's `localhost` name and verify HTTPS readiness
+  before smoke tests. Test credentials are omitted from command arguments and unused config files;
+  the runner's environment file is private before credentials are written. TLS checks stay enabled.
 - Actor hunt guides again include **Behaviours to check** and **Logs and data to gather** in the preview,
   JSON, Markdown and PDF. They retain the actor playbooks and one opening section, with the existing
   technique, source and guide-size limits. No migration or configuration change is required (R06, #138).

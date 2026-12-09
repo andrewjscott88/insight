@@ -24,7 +24,7 @@ from insight.main import create_app
 open_access = sys.argv[2] == "on"
 settings = Settings(
     database_url="sqlite:///" + sys.argv[1], password="correct-password", session_secret="s" * 48,
-    dev_no_auth=open_access,
+    dev_no_auth=open_access, mfa=False,
 )
 app = create_app(settings)
 with TestClient(app) as client:

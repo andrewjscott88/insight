@@ -12,9 +12,11 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import ssl
 import sys
 import time
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -39,27 +41,48 @@ def check(condition: object, message: str) -> None:
 
 def wait_until_healthy(client: HttpClient, timeout: float = 60.0) -> dict[str, Any]:
     deadline = time.monotonic() + timeout
+    last_problem = 'no response'
     while True:
         try:
             response = client.get('/health')
             if response.status_code == 200:
                 body: dict[str, Any] = response.json()
                 return body
-        except (OSError, httpx.TransportError):
-            pass  # not listening yet
+            last_problem = f'HTTP {response.status_code}'
+        except (OSError, httpx.TransportError) as exc:
+            # Exception text can contain a supplied URL or credentials. Keep only the failure kinds.
+            kinds = [type(exc).__name__]
+            cause = exc.__cause__
+            while cause is not None and len(kinds) < 4:
+                kinds.append(type(cause).__name__)
+                cause = cause.__cause__
+            last_problem = ' / '.join(kinds)
         if time.monotonic() > deadline:
-            raise SmokeFailure(f'/health did not become ready within {timeout:.0f}s')
+            raise SmokeFailure(
+                f'/health did not become ready within {timeout:.0f}s; last result: {last_problem}'
+            )
         time.sleep(1)
 
 
-def sign_in(client: HttpClient, password: str) -> str:
+def sign_in(client: HttpClient, password: str, *, mfa_secret: str = '', otp: str = '') -> str:
     """Real form sign-in; returns the API CSRF token."""
     page = client.get('/login')
     check(page.status_code == 200, f'GET /login returned {page.status_code}')
     match = CSRF.search(page.text)
     if match is None:
         raise SmokeFailure('login form has no CSRF token')
-    response = client.post('/login', data={'csrf_token': match.group(1), 'password': password})
+    data = {'csrf_token': match.group(1), 'password': password, 'otp': otp}
+    if mfa_secret:
+        from scripts.mfa_test_support import next_code
+
+        # A previous smoke process can have used the current step; retry only with a fresh code.
+        for _ in range(3):
+            data['otp'] = next_code(mfa_secret)
+            response = client.post('/login', data=data)
+            if response.status_code != 401:
+                break
+    else:
+        response = client.post('/login', data=data)
     check(response.status_code == 303, f'sign-in failed with HTTP {response.status_code}')
     response = client.get('/api/session')
     check(response.status_code == 200, f'GET /api/session returned {response.status_code} after sign-in')
@@ -70,7 +93,15 @@ def sign_in(client: HttpClient, password: str) -> str:
     return token
 
 
-def run(client: HttpClient, password: str, *, load_demo: bool = True, ui: bool = True) -> dict[str, Any]:
+def run(
+    client: HttpClient,
+    password: str,
+    *,
+    load_demo: bool = True,
+    ui: bool = True,
+    mfa_secret: str = '',
+    otp: str = '',
+) -> dict[str, Any]:
     """Run every smoke check; returns the final ``/api/stats``. ``ui=False`` skips the NiceGUI page checks."""
     health = wait_until_healthy(client)
     check(health == {'status': 'ok'}, 'public /health must return only the liveness status')
@@ -86,7 +117,7 @@ def run(client: HttpClient, password: str, *, load_demo: bool = True, ui: bool =
         client.post('/login', data={'csrf_token': 'missing', 'password': password}).status_code == 403,
         'forged CSRF sign-in was not rejected',
     )
-    token = sign_in(client, password)
+    token = sign_in(client, password, mfa_secret=mfa_secret, otp=otp)
     headers = {'X-CSRF-Token': token}
     if load_demo:
         demo = client.post('/api/demo', headers=headers)
@@ -107,14 +138,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('base_url')
     parser.add_argument('--password', default=os.environ.get('INSIGHT_PASSWORD', ''))
+    parser.add_argument('--otp', default='', help='a fresh authenticator code, if MFA is on')
+    parser.add_argument('--ca-file', default='', help='a trusted test or private certificate authority')
     parser.add_argument('--no-demo', action='store_true', help='do not load the synthetic demo')
     parser.add_argument('--print-cookie', action='store_true', help='print "insight_session=<value>"')
     args = parser.parse_args(argv)
     if not args.password:
         parser.error('--password or INSIGHT_PASSWORD is required')
-    with httpx.Client(base_url=args.base_url, timeout=30, trust_env=False) as client:
+    verification: bool | ssl.SSLContext = (
+        ssl.create_default_context(cafile=args.ca_file) if args.ca_file else True
+    )
+    with httpx.Client(base_url=args.base_url, timeout=30, trust_env=False, verify=verification) as client:
         try:
-            stats = run(client, args.password, load_demo=not args.no_demo)
+            stats = run(
+                client,
+                args.password,
+                load_demo=not args.no_demo,
+                otp=args.otp,
+                mfa_secret=os.environ.get('INSIGHT_TEST_MFA_SECRET', ''),
+            )
         except SmokeFailure as exc:
             print(f'SMOKE FAILED: {exc}', file=sys.stderr)
             return 1
@@ -126,4 +168,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     sys.exit(main())

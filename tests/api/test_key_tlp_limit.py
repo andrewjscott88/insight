@@ -355,6 +355,7 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
         '/api/attack/navigator?days=0&domain=ics',
         '/api/attack/techniques?domain=mobile',
         '/api/attack/techniques?domain=ics',
+        '/settings/self-check',
         '/api/attack/techniques/T1398/documents',
         '/api/attack/techniques/T0800/documents',
         '/api/landscape?days=7',

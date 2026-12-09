@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import __version__
+from ._listener import bind_context
 
 if TYPE_CHECKING:
     from .models import SessionFactory
@@ -60,7 +61,7 @@ api-key examples (independent scoped keys; each token is printed only once):
   With no scope given, a new key gets read-intel only. An MCP key cannot have a write scope.
   In Docker: docker compose exec insight insight api-key ... . Guide: docs/API.md
 
-mfa (sign-in second factor: a code from an authenticator app; off by default):
+mfa (sign-in second factor: a code from an authenticator app; on by default):
   insight mfa setup       pair an app: shows a secret for it, then asks for one code to confirm
   insight mfa status      whether MFA is on (INSIGHT_MFA) and whether an app is paired
   insight mfa reset       forget the paired app (e.g. a lost phone; needs shell access to the host)
@@ -577,7 +578,7 @@ def schedule(source: str | None, every: str | None, at: str | None = None) -> st
 def mfa(action: str, read_code: Callable[[str], str] | None = None) -> str:
     """Pair (interactively), reset or describe the sign-in authenticator app; raises ``ValueError``.
 
-    Pairing is separate from the switch that requires a code at sign-in (``INSIGHT_MFA``, off by default; the
+    Pairing is separate from the switch that requires a code at sign-in (``INSIGHT_MFA``, on by default; the
     Makefile's ``mfa-enable``/``mfa-disable`` set it). ``read_code`` asks for the code the app shows (default:
     ``input``, looked up per call).
     """
@@ -742,15 +743,19 @@ def serve(host: str, port: int) -> None:
     configure_logging()
     import uvicorn
 
-    uvicorn.run(
-        'insight.main:create_app',
-        factory=True,
-        host=host,
-        port=port,
-        workers=1,
-        proxy_headers=False,
-        log_level='info',
-    )
+    # Never classify a name as loopback and then let a hosts-file or DNS answer choose another address.
+    host = '127.0.0.1' if host.lower() == 'localhost' else host
+    # This context reaches the in-process factory, but cannot be forged by a launcher environment value.
+    with bind_context(host):
+        uvicorn.run(
+            'insight.main:create_app',
+            factory=True,
+            host=host,
+            port=port,
+            workers=1,
+            proxy_headers=False,
+            log_level='info',
+        )
 
 
 def export_filters(args: argparse.Namespace) -> dict[str, Any]:
