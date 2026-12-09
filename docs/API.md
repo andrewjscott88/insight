@@ -1,5 +1,13 @@
 # HTTP API (1.1.0)
 
+## Start-up self-check
+
+`GET /settings/self-check` returns HTML listing every current setting gap and a fixed help link. It shows
+whether startup hardening was explicitly disabled. It requires a live **admin browser session** and the
+`security` permission. Anonymous and public visitors receive `401`; viewers, analysts and all API keys
+receive `403`. The page returns `Cache-Control: no-store`. It contains no intelligence, credentials or
+host names, performs no write, and does not contact another service.
+
 ## Software
 
 Software catalog entries are public reference data, but these routes require authentication like other API
@@ -73,8 +81,8 @@ headers and a trustworthy origin, normally HTTPS; delivery is best effort. Legac
 2. `POST /login` (form fields `csrf_token`, `password`, and `otp` when MFA is on) → `303` to `/` on
    success; `401` wrong password or authentication code (one message for both); `403` bad or missing CSRF
    token; `429` a wrong password after 30 failures in the last minute (each failure waits ~1 s; the right password always signs in); `503` MFA is on but no
-   authenticator app is paired (sign-in locked). MFA is off by default (`INSIGHT_MFA=on` or `make mfa-enable`
-   turns it on); then `otp` is the 6-digit code from the app, and each code works once.
+   authenticator app is paired (sign-in locked). MFA is on by default (`make mfa-enable` pairs the app);
+   `otp` is the 6-digit code from the app, and each code works once.
 3. `GET /api/session` returns `{"csrf_token": "…", "version": "…", "role": "admin", "actor": "operator"}` for
    the signed-in session. Send the `csrf_token` value as `X-CSRF-Token` on **every non-GET** API request. The
    `version` field is the running Insight version; `role` and `actor` say what you may do and how the audit log

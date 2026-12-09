@@ -107,6 +107,13 @@ exception to the general rule that application writes require authentication.
 
 ## Verification and rollout
 
+The secure container harness accepts an explicit `--csp enforce` for the Milestone browser job. Its Actions
+wrapper forwards that bounded choice while leaving MFA and hardened startup at their defaults. Omitting
+the option keeps the image's report-only policy. A regression reads the actual workflow command, captures
+environment-only credentials and checks the resulting settings. Its offline fixture clears Actions-only
+credential variables and stubs external readiness; the separate real TLS regressions still verify the CA,
+hostname and server name. Container execution, browser behavior and ZAP still require the real gate.
+
 API tests cover headers, fresh nonces, both modes, early refusals, byte/batch/rate limits, nullable report
 formats, privacy-preserving audit summaries, actors and isolation from existing protected routes. NiceGUI
 simulation tests check trusted nonces and that untrusted head/body content receives none. An offline V8 test
@@ -118,6 +125,15 @@ Computed-style waits use native locator assertions with the same exact values an
 checks use function predicates: Playwright caches the compiled function, while a raw expression may call
 `eval` again on a later animation frame and be correctly refused by the policy. These test-only waits keep
 the script/style injection assertions and browser restrictions intact.
+
+The negative injection fixture fetches the actual login response and inserts fixed, nonce-free script and
+style tags into its HTML before browser parsing. It preserves the response headers and checks that the
+enforced policy is unchanged. The listener is installed before navigation; the test still requires both
+directive events, no script execution and no applied injected style within the original deadline.
+Programmatically creating a script from privileged test code would exercise an allowed `strict-dynamic`
+path: [CSP Level 3 section 6.7.3.3](https://www.w3.org/TR/CSP3/#match-element-to-source-list) distinguishes
+non-parser-inserted scripts from untrusted markup encountered by the HTML parser.
+
 The existing axe suite runs in that same enforced instance. The ZAP JSON checker fails on CSP,
 Permissions-Policy, COOP or CORP alerts at every severity, including informational findings, while preserving
 the existing baseline and active-scan gates. A missing or malformed scan report also fails.

@@ -1012,6 +1012,9 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-04. Secure by default for any non-loopback deployment
 
+Implementation: [ADR 0055](adr/0055-secure-defaults.md), with a session-only admin self-check and secure
+container fixtures. The current defaults supersede the historical 0.6.0 findings in §2.3 and Phase 0.3.
+
 - **Phase:** Now (0–30 days) · **Theme:** PLT · **Effort:** M · **Impact:** High
 - **Depends on:** none
 - **Links:** TIP 0.3, ADR 0015, `config.py`, `web/app.py`, `docs/RUNBOOK.md`
@@ -2129,7 +2132,7 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift
 - [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers — implemented in ADR 0054;
   enforced browser and ZAP acceptance evidence pending.
-- [ ] **RM-04** (M) Secure by default for any non-loopback deployment
+- [x] **RM-04** (M) Secure by default for any non-loopback deployment (ADR 0055)
 - [ ] **RM-05** (S) Record the standing constraints and the integration posture
 - [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects
 - [ ] **RM-08** (M) Named, scoped, multiple API keys

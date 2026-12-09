@@ -92,6 +92,9 @@ providers.
 
 ### 3. The permission matrix
 
+RM-04 adds `security`: read the start-up self-check. Its lowest role is **admin**, and a live browser
+session is required. All API keys and public visitors are refused ([ADR 0055](0055-secure-defaults.md)).
+
 One table in code (`insight.permissions`) maps each action to the lowest role allowed to do it:
 
 | Role | May |

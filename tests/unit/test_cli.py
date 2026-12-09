@@ -352,8 +352,8 @@ def test_mfa_setup_confirms_a_code_before_pairing(
     captured = capsys.readouterr()
     assert 'JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP' in captured.out
     assert 'otpauth://totp/Insight%3Aoperator?secret=' + MFA_SECRET in captured.out
-    # MFA stays off: pairing alone does not switch it on (INSIGHT_MFA does).
-    assert 'Authenticator app paired. MFA is still off until INSIGHT_MFA=on' in captured.out
+    # The default now requires MFA; pairing unlocks the built-in password sign-in.
+    assert 'Authenticator app paired. MFA is on: sign-in asks for the password and a code.' in captured.out
     assert 'does not match' in captured.err
     assert prompts == ['Code shown by the app: '] * 2
     with closing(sqlite3.connect(mfa_cli_env / 'insight.db')) as connection:
@@ -382,7 +382,7 @@ def test_mfa_setup_is_idempotent(
         (
             '',
             False,
-            'MFA is off (INSIGHT_MFA=off). No authenticator app is paired: sign-in needs the password only',
+            'MFA is on (INSIGHT_MFA=on). No authenticator app is paired: sign-in is LOCKED',
         ),
         (
             'off',

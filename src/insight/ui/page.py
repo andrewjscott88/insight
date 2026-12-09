@@ -32,6 +32,7 @@ from .confidence import build_source_ratings
 from .digest_settings import build_digest_settings
 from .digests import build_digests
 from .glossary import open_glossary
+from .hardening import build_hardening
 from .ingest import build_ingest_dialog
 from .investigate import INVESTIGATE as INVESTIGATE
 from .investigate import build_investigate, connect_navigation
@@ -114,6 +115,9 @@ def _too_many_page_loads(app: FastAPI, request: Request) -> Response | None:
 def _settings(ws: Workspace) -> ui.expansion:
     """The Settings section; returns the advanced intelligence questions, which other links open."""
     heading('Settings', 1)
+    if ws.can(Permission.SECURITY):
+        with ui.column().classes('panel w-full p-4 sm:p-5'):
+            build_hardening(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):
         build_digest_settings(ws)
     with ui.column().classes('panel w-full p-4 sm:p-5'):

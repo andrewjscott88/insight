@@ -58,3 +58,4 @@ superseded ones are marked, never deleted.
 | [0051](0051-technical-digest-stories.md) | Complete technical findings and local checks in digest stories | Accepted |
 | [0052](0052-weekly-landscape-synthesis.md) | Separate synthesis of the full week's technical reporting | Accepted |
 | [0054](0054-content-security-policy.md) | Strict browser policy with reviewed NiceGUI assets | Accepted |
+| [0055](0055-secure-defaults.md) | Secure defaults for the listener and built-in sign-in | Accepted |

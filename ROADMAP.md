@@ -236,7 +236,7 @@ hunt and incident support, not a full IR or case platform.
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift. Depends on: RM-01.
 - [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Implementation:
   [ADR 0054](docs/adr/0054-content-security-policy.md); enforced browser and ZAP acceptance evidence pending.
-- [ ] **RM-04** (M) Secure by default for any non-loopback deployment. Depends on: none.
+- [x] **RM-04** (M) Secure by default for any non-loopback deployment. Default password MFA, release-image open-access refusal and an admin start-up self-check (ADR 0055).
 - [ ] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none. Records the standing constraints below; the integration-posture ADR is an approved decision (8 December 2026; the ADR file is still to be written): Insight may push to EDR and SIEM destinations.
 - [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects. Depends on: none.
 - [ ] **RM-08** (M) Named, scoped, multiple API keys. Depends on: none. A key with the `mcp` scope never carries a write scope.

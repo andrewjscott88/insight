@@ -11,6 +11,7 @@ from importlib.resources import files
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from scripts import (
@@ -484,6 +485,34 @@ def test_smoke_detects_missing_security_headers(client: TestClient, monkeypatch:
     monkeypatch.setattr(smoke, 'REQUIRED_HEADERS', (*smoke.REQUIRED_HEADERS, 'content-security-policy'))
     with pytest.raises(smoke.SmokeFailure, match='security headers missing'):
         smoke.run(client, 'longtestpassword', ui=False)
+
+
+def test_smoke_reports_the_last_health_status() -> None:
+    """Regression: readiness failures hid the HTTP status that separated proxy and app problems."""
+    transport = httpx.MockTransport(lambda _request: httpx.Response(503))
+    with (
+        httpx.Client(base_url='https://localhost', transport=transport) as client,
+        pytest.raises(smoke.SmokeFailure, match='last result: HTTP 503'),
+    ):
+        smoke.wait_until_healthy(client, timeout=0)
+
+
+def test_smoke_reports_failure_kinds_without_the_supplied_secret() -> None:
+    """Regression: a swallowed transport failure left TLS readiness errors without safe diagnostics."""
+
+    def refused(request: httpx.Request) -> httpx.Response:
+        try:
+            raise OSError('synthetic-private-value')
+        except OSError as exc:
+            raise httpx.ConnectError('synthetic-private-value', request=request) from exc
+
+    transport = httpx.MockTransport(refused)
+    with (
+        httpx.Client(base_url='https://localhost', transport=transport) as client,
+        pytest.raises(smoke.SmokeFailure, match='last result: ConnectError / OSError') as caught,
+    ):
+        smoke.wait_until_healthy(client, timeout=0)
+    assert 'synthetic-private-value' not in str(caught.value)
 
 
 @pytest.mark.slow

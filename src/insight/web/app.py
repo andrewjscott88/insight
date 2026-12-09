@@ -19,6 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from .. import __version__, services
+from .._listener import current_bind
 from ..appearance import PAGE_BACKGROUND, TEXT_SIZE_COOKIE, THEME_COOKIE, text_size_choice, theme_choice
 from ..config import Settings
 from ..models import SessionFactory, database
@@ -47,6 +48,7 @@ from .routes.documents import _register_document_routes
 from .routes.entities import _register_entity_routes
 from .routes.explore import _register_explore_routes
 from .routes.exports import _register_export_routes
+from .routes.hardening import _register_hardening_routes
 from .routes.hunt_guides import _register_hunt_guide_routes
 from .routes.hunt_packages import _register_hunt_package_routes
 from .routes.hunting import _register_hunting_routes
@@ -151,25 +153,34 @@ def _log_deployment_warnings(settings: Settings, sessions: SessionFactory) -> No
         )
     if settings.trusted_proxies:
         log.info('Trusting X-Forwarded-For/-Proto from: %s', ', '.join(settings.trusted_proxies))
-    if settings.require_hardened:
-        log.info('INSIGHT_REQUIRE_HARDENED is on: secure cookies and MFA are required to start')
+    if settings.require_hardened is False:
+        log.warning(
+            'INSIGHT_REQUIRE_HARDENED=off: the operator has disabled start-up hardening checks; '
+            'review Settings > Start-up self-check'
+        )
+    if settings.hardening_required:
+        log.info('INSIGHT_REQUIRE_HARDENED is on: secure cookies and password MFA are required to start')
     elif settings.internet_facing() and (gaps := settings.hardening_gaps()):
         hosts = settings.public_hosts()
         log.warning(
             'This instance %s, so it may be reachable from the internet, but: %s. Fix these, then set '
             'INSIGHT_REQUIRE_HARDENED=on so Insight refuses to start without them (docs/RUNBOOK.md, '
             '"Reverse proxy").',
-            f'answers to {", ".join(hosts)}' if hosts else 'trusts a reverse proxy',
+            f'answers to {", ".join(hosts)}'
+            if hosts
+            else 'trusts a reverse proxy'
+            if settings.trusted_proxies
+            else 'listens beyond this machine',
             '; '.join(gaps),
         )
     with sessions() as db:
         above = services.count_documents_above(db, settings.max_tlp)
         paired = services.mfa_paired(db)
-    if settings.mfa and not paired:
+    if settings.password_sign_in and settings.mfa and not paired:
         log.error(MFA_UNPAIRED_LOG)
-    elif settings.mfa:
+    elif settings.password_sign_in and settings.mfa:
         log.info('MFA is on: sign-in needs the password and an authenticator-app code')
-    elif settings.trusted_proxies and not settings.dev_no_auth:
+    elif settings.password_sign_in and settings.trusted_proxies and not settings.dev_no_auth:
         log.info(
             'MFA is off (INSIGHT_MFA=off): sign-in needs the password only. '
             'To require an authenticator-app code: make mfa-enable'
@@ -199,7 +210,9 @@ def theme_context(settings: Settings) -> Callable[[Request], dict[str, Any]]:
 
 def create_app(settings: Settings | None = None, *, with_ui: bool = True) -> FastAPI:
     """Build the FastAPI application (and, unless ``with_ui=False``, mount the NiceGUI workspace)."""
-    settings = settings or Settings.from_env()
+    # Only ``insight serve`` supplies the actual socket bind through private in-process context. A direct
+    # ASGI factory has an unknown bind and cannot claim loopback through an environment variable.
+    settings = settings or Settings.from_env(bind_host=current_bind())
     engine, sessions = database(settings.database_url, session_secret=settings.session_secret)
 
     @asynccontextmanager
@@ -245,6 +258,7 @@ def create_app(settings: Settings | None = None, *, with_ui: bool = True) -> Fas
     _register_page_routes(app, templates)
     _register_login(app, settings, templates)
     _register_sso_routes(app, templates)
+    _register_hardening_routes(app, templates, require_auth)
     for register in (
         _register_workspace_routes,
         _register_landscape_routes,

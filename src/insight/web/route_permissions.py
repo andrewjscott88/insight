@@ -216,6 +216,7 @@ _BY_PERMISSION: Final[dict[Permission, tuple[str, ...]]] = {
     ),
     Permission.SCHEDULES: ('PUT /api/schedules/{key}',),
     Permission.DEMO: ('POST /api/demo',),
+    Permission.SECURITY: ('GET /settings/self-check',),
 }
 
 

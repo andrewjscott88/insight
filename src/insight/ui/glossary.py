@@ -11,11 +11,12 @@ from nicegui import ui
 from .glossary_browser import BROWSER_GLOSSARY
 from .glossary_hunting import HUNTING_GLOSSARY
 from .glossary_infrastructure import INFRASTRUCTURE_GLOSSARY
+from .glossary_security import SECURITY_GLOSSARY
 from .glossary_terms import GLOSSARY as BASE_GLOSSARY
 from .typography import heading
 
 __all__ = ['GLOSSARY', 'open_glossary']
-GLOSSARY = BASE_GLOSSARY + INFRASTRUCTURE_GLOSSARY + HUNTING_GLOSSARY + BROWSER_GLOSSARY
+GLOSSARY = BASE_GLOSSARY + INFRASTRUCTURE_GLOSSARY + HUNTING_GLOSSARY + BROWSER_GLOSSARY + SECURITY_GLOSSARY
 
 
 def open_glossary() -> None:
