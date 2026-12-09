@@ -179,3 +179,115 @@ makes an outbound request, executes a rule or records hunt findings.
 
 See the [API reference](API.md#hunt-guide-previews-and-downloads), [curl examples](API_GUIDE.md#hunt-guide-previews-and-downloads),
 [actor threat guides](THREAT_GUIDES.md) and [ADR 0041](adr/0041-guided-threat-hunt-workspace.md).
+
+## Partial Guide Quality Score (R02)
+
+The offline [guide census](TESTING.md#hunt-guide-census-r01) reports a **partial documentation-coverage
+score** under policy `guide-quality-documentation-1`. It uses the bounded guide JSON that the application
+already produces. The six fixed weights total 100, but the current export can earn at most **55** points.
+This is a measurement policy, not a measured probability of success, query-verification tier, risk score
+or claim that a guide is ready for a particular environment. It adds no score badge or CI pass threshold.
+[ADR 0059](adr/0059-partial-guide-quality-score.md) records the decision and remaining acceptance.
+
+### Inputs and formulas
+
+Let `N` be the number of distinct printed sections containing query blocks, and `Q` the number of
+distinct `(language, exact query text)` pairs in them. Repeated lines and exact query blocks do not add
+credit. Sections with the same normalized line set and exact query-pair set count once, even if their
+titles differ. Prose whitespace is normalized; query whitespace is preserved. These are printed sections,
+not inferred hunt families. The export has no stable hunt identity with which to merge different
+translations spread across separate sections.
+
+A content slot needs text beyond its label. Blank or punctuation-only text receives no credit, as do
+the explicit leading markers `TODO`, `TBD`, `N/A`, `NA`, `none`, `unknown`, `not available` and
+`not documented` (case-insensitive, at a word boundary). This finite check does not establish that the
+remaining prose is useful or correct. A section whose query blocks all have blank or placeholder
+language/text remains in `N`, but earns no actionability or telemetry credit. Multiple languages within
+one section cannot increase those two scores.
+
+| Component | Weight | Formula and recorded inputs | What the result establishes |
+| --- | --- | --- | --- |
+| Actionability | 30 | `30 × H / (5 × N)`. `H` counts filled hypothesis, numbered step, other possible cause, match-review and limits slots across the distinct query sections. Each slot counts at most once per section. | The named instruction slots are present; their correctness and effectiveness are not tested. |
+| Verification | 20 | `20 × 0 / Q`, currently zero with `unverified_pending_r21`. | The export has no query-bound verification event. Zero credit does not mean that all examples are invalid. |
+| Relevance | 15 | `15 × 0 / Q`, currently zero with `missing_structured_query_relevance`. | The export has no structured query-to-subject evidence binding. Technique IDs or an actor name in prose cannot earn credit. |
+| Context | 15 | `15 × (B + S + L) / 3`. `B` is filled **Why this hunt matters** text; `S` is at least one labelled `Source: http(s)://…` reference with a parseable hostname; `L` is filled **Gaps and limits** text. Each is zero or one. | Rationale, a reference and limits are documented. The reference is not fetched or verified, and a full subject description is not implied. |
+| Telemetry | 10 | `10 × D / N`, where `D` counts query sections with at least one filled `Requires:` line. | A data requirement is stated, not that its fields are correct or the operator has those logs. |
+| Freshness | 10 | `10 × 0 / Q`, currently zero with `missing_query_verification_time`. | No trusted verification clock is available. Guide creation, report-ingestion and catalog dates receive no credit. |
+
+Any zero denominator contributes zero points, with an explicit `no_examples` status or missing-example
+reason. Missing credit is never reassigned to the other components. `numerator` records **credited
+units**, not a count of queries proven valid or invalid. Each component also records its denominator,
+weight, status, reasons and observed slot counts. Empty content cannot earn full coverage.
+
+The current query JSON contains only a title, language and text. Adjacent **Exact technique matches** or
+**Basis** prose is useful to a reader but cannot establish a machine-verifiable binding for this score.
+Likewise, words such as *silver* or *gold*, static-template membership, and recent, stale, future or
+unknown dates in prose cannot raise verification or freshness. R21 must supply appropriately bound
+evidence before a later policy can award that credit; this part does not invent its schema or an expiry
+window. Existing silver/gold census counts remain `null` and examples remain unrated.
+
+### Exact arithmetic and aggregation
+
+`score_exact` stores the exact numerator and denominator of each component and their total. Decimal
+display uses 10,000 integer `score_units` per point: floor each component to that unit, then add the
+component units to obtain the displayed total. Thus the displayed components add exactly to `score`.
+Use the exact fractions for precise comparisons. Do not compare different policy versions as if they
+were the same measure.
+
+`quality_summary` keeps empty and synthetic seeded data separate. Within each dataset and kind, every
+built guide has equal weight; it is a macro-average, not an average weighted by queries or techniques.
+The exact mean and exact component means use the unrounded policy fractions. The reported `mean`,
+`minimum` and `maximum` describe the reported per-guide totals; the mean is their exact arithmetic
+average floored once to 1/10,000 point. `mean_reported_exact` retains that average before flooring.
+Component means expose exact fractions only, avoiding a second independent rounded component display.
+The reported mean therefore stays within the reported minimum and maximum.
+
+Missing subjects have `metrics=null`, count separately and never enter a mean as zero. A group with no
+built guides has `null` means and extrema. A built guide that earns zero remains in its kind's mean.
+There is no combined headline average in which the much larger software catalog could hide actor gaps.
+
+Actor aggregates currently have only `unclassified_pending_r05`; non-actor attempts are explicitly
+excluded from archetypes. The bucket preserves missing data and counts. It does not complete the
+requirement for sourced, populated archetype aggregates, and no labels are inferred from actor names
+or report text. **R02 remains open** for that R05 dependency and structured query provenance. R03's
+regression threshold remains separate and unimplemented.
+
+### Worked census examples
+
+These values were computed with `guide-census-fixture-1`, the bundled ATT&CK 20.1 catalog and the fixed
+time `2026-12-04T12:00:00+00:00`. The command, fixture and catalog digest are recorded in the
+[census instructions](TESTING.md#hunt-guide-census-r01) and generated JSON. Tests assert these six
+examples against the same complete census; update the examples deliberately when the inputs change.
+
+| Dataset | Guide | Playbooks / queries | Actionability | Context | Telemetry | Partial score |
+| --- | --- | --- | --- | --- | --- | --- |
+| Empty | Salt Typhoon (`G1045`) | 0 / 0 | 0 | 15 | 0 | **15** |
+| Empty | FIN7 (`G0046`) | 2 / 8 | 30 | 15 | 10 | **55** |
+| Empty | Telecommunications | 0 / 0 | 0 | 15 | 0 | **15** |
+| Synthetic seeded | Salt Typhoon (`G1045`) | 3 / 12 | 30 | 15 | 10 | **55** |
+| Synthetic seeded | FIN7 (`G0046`) | 3 / 12 | 30 | 15 | 10 | **55** |
+| Synthetic seeded | Telecommunications | 0 / 0 | 0 | 15 | 0 | **15** |
+
+Verification, relevance and freshness are each zero with unavailable reasons in every row. On the empty
+database, FIN7 fills all ten actionability slots across its two printed playbooks: `30 × 10/10 = 30`.
+Both have requirements (`10 × 2/2 = 10`), and all three context slots are present (`15 × 3/3 = 15`).
+Its eight examples have no structured verification or relevance evidence, so the other 45 points remain
+unavailable. Salt Typhoon and telecom have no query sections: the zero-denominator rule leaves only
+their 15 documented context points. A contextual plan with no examples is not a runnable hunt.
+
+Keep the full-catalog R01 measurements beside the partial score:
+
+| Dataset | Guide | Playbook-covered / available techniques | Shown / available logs | Shown / available references | Complete source description shown |
+| --- | --- | --- | --- | --- | --- |
+| Empty | Salt Typhoon | 0 / 58 | 30 / 115 | 24 / 123 | No |
+| Empty | FIN7 | 2 / 67 | 30 / 114 | 25 / 141 | No |
+| Empty | Telecommunications | 0 / 319 | 30 / 239 | 29 / 750 | Yes |
+| Synthetic seeded | Salt Typhoon | 3 / 74 | 30 / 126 | 25 / 156 | No |
+| Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 26 / 168 | No |
+| Synthetic seeded | Telecommunications | 0 / 325 | 29 / 239 | 30 / 763 | Yes |
+
+For example, FIN7's 55 points do not mean that its two selected playbooks cover all 67 methods or that
+its full source description appears. Rationale-slot presence earns context credit; description coverage
+is measured separately. The seeded fixture links one synthetic report to every actor and software item
+to exercise the code paths. Its extra playbooks do not prove that Salt Typhoon used those methods, that
+the catalog is complete, or that any query has executed successfully.
