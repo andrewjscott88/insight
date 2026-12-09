@@ -50,6 +50,10 @@ jobs:
       - run: ruff check src tests scripts
       - run: ruff format --check src tests scripts
       - run: mypy
+      - name: Extraction quality with 95% intervals
+        run: |
+          python scripts/benchmark_extraction.py --report extraction.md
+          cat extraction.md >> "$GITHUB_STEP_SUMMARY"
       - name: Lock files match pyproject.toml
         run: python scripts/lock.py --check
       - name: Forbidden files and secrets

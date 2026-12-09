@@ -83,7 +83,11 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   provider on in Settings, then approve each uncached lookup of a reviewed TLP:CLEAR indicator. Contact details
   are dropped, and results never become indicators by themselves.
 - Paste reports with title, source, URL and handling label; preserve original text and its SHA-256 hash.
-- Deterministic extraction of CVEs, IPv4/IPv6 addresses and network ranges (CIDR), URLs, domains, e-mail addresses and MD5/SHA1/SHA256/SHA512 mentions, including defanged (`hxxp`, `[.]`) and international (punycode) forms. It is precision-first: about 98% precision and recall on the labelled corpus ([docs/EXTRACTION.md](docs/EXTRACTION.md)).
+- Deterministic extraction of CVEs, IPv4/IPv6 addresses and network ranges (CIDR), URLs, domains, e-mail
+  addresses and MD5/SHA1/SHA256/SHA512 mentions, including defanged (`hxxp`, `[.]`) and international
+  (punycode) forms. A 279-entry attributed corpus covers all ten kinds and prints per-kind results with
+  95% intervals. These are corpus results, not a promise about unseen reports
+  ([docs/EXTRACTION.md](docs/EXTRACTION.md), [corpus sources](tests/corpus/README.md)).
 - TLP defaults to AMBER, and a `TLP:` marking inside a report can only raise its label, never lower it.
 - Exact character offsets and contextual evidence, canonical entities and cross-report pivots.
 - Accept/reject/reset observations, triage reports and add analyst notes with audit events. Delete a report

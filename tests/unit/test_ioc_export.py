@@ -628,7 +628,7 @@ def test_sources_record_their_extractor_version(db: Session, two_reports: Report
     versions = {
         s['extractor_version'] for ioc in export_iocs(db, IocExportQuery())['iocs'] for s in ioc['sources']
     }
-    assert versions == {'regex-v5'}
+    assert versions == {'regex-v6'}
 
 
 @pytest.mark.parametrize(

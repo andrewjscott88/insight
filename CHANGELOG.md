@@ -4,6 +4,11 @@
 
 ### Added
 
+- The extraction corpus now has 279 attributed entries, with source, licence and labelling notes on each.
+  It preserves the original 39 and adds NCSC/CISA excerpts and marked format tests. The benchmark prints
+  per-kind precision, recall, counts and 95% Wilson intervals in CI. Related fixtures are not independent
+  reports; these results describe this corpus. The one-point regression gate remains unchanged, and an
+  exact-label test for each entry prevents new examples from hiding a regression.
 - Weekly digests now synthesize the full seven-day technical reporting into up to three evidence-linked
   themes, with practical checks and clear limits on week-to-week comparisons. Daily digests keep their
   specific 24-hour lead. Weekly report details expand beneath the synthesis; old editions remain unchanged.
@@ -43,6 +48,9 @@
 
 ### Upgrade notes
 
+- Newly ingested reports and revisions use extractor `regex-v6`. Existing observations keep their recorded
+  version and evidence; this change does not silently re-extract stored reports. No migration or new
+  dependency is required. Explicitly wrapped, labelled hash tables now produce one complete digest.
 - Migration `0035` adds the digest refresh interval. Existing schedules keep calendar mode (`0`); the new
   two-hour option (`120` minutes) requires an explicit admin choice. Back up before upgrading. Source
   schedules remain separately controlled and must match the collection slots. Downgrading `0035` disables
@@ -57,6 +65,10 @@
 
 ### Fixed
 
+- Hash extraction no longer takes MD5 fragments from a longer hex token interrupted by invisible or
+  non-ASCII word characters. An explicitly labelled wrapped SHA-256 in the SALT MERIDIAN corpus now
+  produces its complete hash, preserving the exact table evidence. Unlabelled lists of MD5 values stay
+  separate; malformed declared hashes are dropped rather than guessed.
 - Concurrent digest publishers now resolve both the logical-slot and actual-window unique constraints.
   Requests for the same slot share the original snapshot and its single audit event. A different slot
   cannot reuse that window, and an outer transaction failure still rolls back publication and its audit.

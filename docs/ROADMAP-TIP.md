@@ -1187,6 +1187,10 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-07. Extraction corpus, phase 1, and two known defects
 
+- **Delivered:** 279 attributed entries, both hash regressions fixed, per-kind 95% Wilson intervals in CI,
+  and exact per-entry labels alongside the unchanged one-point gate. Published excerpts and constructed
+  cases are counted separately. See [the corpus notes](../tests/corpus/README.md) and
+  [ADR 0056](adr/0056-extraction-corpus-and-hash-boundaries.md).
 - **Phase:** Now (0–30 days) · **Theme:** QA/IOC · **Effort:** M · **Impact:** High
 - **Depends on:** none
 - **Links:** TIP 1.7 (#9), ADR 0007, `docs/EXTRACTION.md`, `scripts/benchmark_extraction.py`, `tests/corpus/`
@@ -2125,7 +2129,7 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 - [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers
 - [ ] **RM-04** (M) Secure by default for any non-loopback deployment
 - [ ] **RM-05** (S) Record the standing constraints and the integration posture
-- [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects
+- [x] **RM-07** (M) Extraction corpus, phase 1, and two known defects
 - [ ] **RM-08** (M) Named, scoped, multiple API keys
 - [ ] **RM-09** (S) Public metrics and trust page
 - [ ] **RM-10** (M) Operator allowlists for known-good values
