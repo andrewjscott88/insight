@@ -8,6 +8,9 @@ response and dark-web collection they sell.
   build, why, which modules to touch, new tables and routes, sources, effort and acceptance criteria.
 - **Review Xn** refers to the 0.5.0 architecture review (B2 policy in services, C2 CVE scores, D2 indicator kinds,
   J3 redistribution rules).
+- **Rnn** refers to an item of the hunt-guide plan below (tracking issue [#154](https://github.com/andrewjscott88/insight/issues/154)).
+- **RM-nn** refers to an item of the improvement program (8 December 2026), detailed in Phase 5 of
+  [docs/ROADMAP-TIP.md](docs/ROADMAP-TIP.md#phase-5--blue-team-improvement-program-planned-8-december-2026).
 - **#n** links the GitHub issue where one exists.
 
 Background: [docs/CI_CD.md](docs/CI_CD.md) (pipeline), [docs/VALIDATION.md](docs/VALIDATION.md) (what is not yet
@@ -54,7 +57,7 @@ telemetry execution inside Insight.
 - [ ] [#145](https://github.com/andrewjscott88/insight/issues/145) **R17** (L) insight-hunt-guide-2 typed model and JSON Schema. Depends on: R15.
 - [ ] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Depends on: R17.
 - [ ] [#164](https://github.com/andrewjscott88/insight/issues/164) **R19** (M) Selection by data component and telemetry family. Depends on: R18.
-- [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18.
+- [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18. Also covers RM-20: every stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed subprocess.
 - [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
 - [ ] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
 
@@ -79,7 +82,7 @@ telemetry execution inside Insight.
 
 **P5 Analyst UX**
 
-- [ ] [#178](https://github.com/andrewjscott88/insight/issues/178) **R36** (M) Environment-aware builder. Depends on: R31.
+- [ ] [#178](https://github.com/andrewjscott88/insight/issues/178) **R36** (M) Environment-aware builder. Depends on: R31. Also covers RM-70: a readiness panel (ready, partial or missing with the reason, a score, a "what to enable" list, a "show only hunts I can run" filter).
 - [ ] [#179](https://github.com/andrewjscott88/insight/issues/179) **R37** (S) Coverage panel. Depends on: R08.
 - [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
 - [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
@@ -89,6 +92,8 @@ telemetry execution inside Insight.
 
 - [ ] [#152](https://github.com/andrewjscott88/insight/issues/152) **R41** (M) STIX and TAXII carry runnable hunts. Depends on: R17, R21.
 - [ ] [#151](https://github.com/andrewjscott88/insight/issues/151) **R42** (L) Shift-Harness export. Depends on: R17, R21, R33. Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59).
+
+Delivery order: land P0 and P1 (R01 to R16) first; this is RM-06 in the improvement program.
 
 Guardrails on every item: no model text ships in a guide; query text is never built from report text or
 indicators; precision first ([ADR 0007](docs/adr/0007-extraction-precision-first.md)); only silver and gold hunts print;
@@ -146,6 +151,145 @@ graph LR
   R21 --> R42
   R33 --> R42
 ```
+
+## Workspace enhancement: guided hunts (proposed)
+
+Proposed, not scheduled. From the improvement roadmap of 8 December 2026 (main at 3ec562a). This is the flagship
+theme and builds on the hunt-guide plan above (R01 to R42). It adds the *experience* around correct, complete,
+agent-readable guides: a six-stage guided hunt (hypothesis, telemetry prerequisites, pivots, decision tree,
+evidence, write-up), more query formats with field-mapping profiles, visuals, rehearsal with sample logs, a
+notebook and write-up, a hunt-to-detection loop, a shareable pack format and quality gates. Everything is
+deterministic: built from reviewed templates, pinned catalogs and cited evidence. Insight writes nothing with a
+model, never builds query text from report text, and never runs a hunt; the analyst runs queries in their own
+tools. Item IDs are `RM-nn` and are detailed in [docs/ROADMAP-TIP.md](docs/ROADMAP-TIP.md#phase-5--blue-team-improvement-program-planned-8-december-2026).
+
+Reconciled with the hunt-guide plan, not duplicated:
+
+- **RM-06** (land P0 and P1) is the delivery order of R01 to R16: land those first.
+- **RM-20** (Sigma translation beyond hunt guides, real tool validation) is folded into **R20**
+  ([#147](https://github.com/andrewjscott88/insight/issues/147)): the same conversion step also covers every
+  stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed
+  subprocess. Acceptance: conversions labelled "machine-converted, review before deploying"; an invalid rule cannot
+  enter a hunt package.
+- **RM-70** (telemetry readiness) is folded into **R36** ([#178](https://github.com/andrewjscott88/insight/issues/178))
+  on top of R30 and R31: ready, partial or missing per prerequisite with the reason, a readiness score, a "what to
+  enable" list and a "show only hunts I can run" filter. The inventory stays metadata only.
+- Builds on, adds a distinct deliverable: RM-64 on R17 and R38; RM-65 and RM-66 on R18; RM-67 on R38; RM-68 on R20
+  and R30; RM-69 on R37; RM-71 on R21 fixtures; RM-72 on R38; RM-73 on R33; RM-74 on R15 and R40; RM-75 on R17 and
+  R41; RM-77 on R03 and R21.
+
+**Next (1–3 months)**
+
+- [ ] **RM-64** (L) Guided-hunt flow: hypothesis to write-up. Depends on: R01–R16, R17 (#145), R38 (#180).
+- [ ] **RM-65** (M) Decision trees for benign versus malicious. Depends on: R18 (#146).
+- [ ] **RM-66** (S) Difficulty levels and estimated time. Depends on: R18 (#146).
+- [ ] **RM-67** (M) Progress tracker and checklists. Depends on: RM-64, R38 (#180).
+- [ ] **RM-68** (L) Query formats, one-click copy and export, and field-mapping profiles. Depends on: R20 (#147).
+- [ ] **RM-69** (M) ATT&CK technique context and visuals. Depends on: RM-21, R37 (#179).
+- [ ] **RM-74** (M) Links to actors, campaigns, CVEs and threat guides, plus a freshness signal. Depends on: R15 (#143), R40 (#182).
+- [ ] **RM-76** (M) Hunt-guide UX polish: layout, flow view, shortcuts, dark mode, print. Depends on: RM-64.
+- [ ] **RM-77** (M) Hunt-guide quality gates: linting, backend validation, review and approval. Depends on: RM-68, R20 (#147), R21 (#148), R03 (#158).
+
+**Later (3–6 months)**
+
+- [ ] **RM-71** (L) Sample logs and expected hits for rehearsal. Depends on: RM-41, RM-36.
+- [ ] **RM-72** (L) Hunt notebook, evidence capture and template-generated write-up. Depends on: RM-64, RM-29, R38 (#180). Assembled from stored fields and templates only; no model writes any text.
+- [ ] **RM-73** (M) From hunt to detection and sightings. Depends on: RM-16, RM-52, RM-41.
+- [ ] **RM-75** (L) Shareable hunt-guide format and community packs. Depends on: R17 (#145), R41 (#152), RM-68.
+- [ ] **RM-78** (M) The "wow" demo path. Depends on: RM-64, RM-68, R36 (#178), RM-71, RM-72, RM-76, RM-36.
+
+Flagship sequence (estimate): Next adds the guided flow, decision trees, difficulty, progress tracker, query formats and
+profiles, ATT&CK visuals, links and freshness, UX polish and quality gates; Later adds rehearsal, the notebook and
+write-up, hunt to detection, packs and the demo path.
+
+## Improvement program: the blue team's TIP (proposed, 8 December 2026)
+
+Proposed, not scheduled. A plan to take Insight from a strong single-team workbench to the TIP a whole blue team
+works from every day: triage, the indicator lifecycle, detection engineering, vulnerability prioritisation, incident
+support, adversary tracking, finished intelligence, sharing, integrations with any SIEM, SOAR, EDR or ticketing
+stack, a read-only interface for outside agents, and analyst training. It is vendor- and SIEM-agnostic: Sigma is the
+portable detection format and STIX 2.1, TAXII 2.1 and MISP are the exchange formats. Based on main at 3ec562a.
+The guided-hunt flagship is in the section above.
+
+- **`RM-nn`** is the item ID. The detail (what, why, current state, acceptance criteria, dependencies, success metrics,
+  risks and the dependency graph) is in [docs/ROADMAP-TIP.md](docs/ROADMAP-TIP.md#phase-5--blue-team-improvement-program-planned-8-december-2026),
+  Phase 5. `TIP n.n` and `Rnn` IDs keep their meaning.
+- Effort (estimate, one maintainer): **S** up to 2 days, **M** up to 1 week, **L** 1 to 4 weeks, **XL** more than a month.
+  Here L is narrower than in the hunt-guide list above, where L means more than one week.
+- Retired IDs RM-35, RM-37, RM-38, RM-39, RM-40, RM-47 and RM-60 are not used: each needed model features inside
+  Insight, multiple workers, or an agent write path, which the constraints below rule out. New IDs continue from RM-79.
+
+**Standing constraints (maintainer decisions of 26 November 2026, reaffirmed 8 December 2026).** Insight stays
+single-worker (TIP 3.5, #16). Insight has no AI: it writes nothing with a model and calls or embeds none (TIP 3.6,
+[docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md), ADR 0049). Outside agents, such as Shift, read Insight only through
+the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md)); MCP gains no write tools. No item below
+may contradict these.
+
+**Now (0–30 days)**
+
+- [ ] **RM-01** (S) Green nightly, patched image, close #91. Depends on: none.
+- [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift. Depends on: RM-01.
+- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Depends on: none.
+- [ ] **RM-04** (M) Secure by default for any non-loopback deployment. Depends on: none.
+- [ ] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none. Records the standing constraints below; the integration-posture ADR is a new decision that needs the maintainer's approval.
+- [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects. Depends on: none.
+- [ ] **RM-08** (M) Named, scoped, multiple API keys. Depends on: none. A key with the `mcp` scope never carries a write scope.
+- [ ] **RM-09** (S) Public metrics and trust page. Depends on: RM-01, RM-07.
+- [ ] **RM-10** (M) Operator allowlists for known-good values. Depends on: none.
+- [ ] **RM-11** (S) Second-maintainer readiness. Depends on: none.
+
+**Next (1–3 months)**
+
+- [ ] **RM-12** (L) Versioned, documented API (`/api/v1`). Depends on: RM-08.
+- [ ] **RM-13** (L) Connector and plugin SDK. Depends on: RM-12. Plugins make no model calls (ADR 0049, TIP 3.6).
+- [ ] **RM-14** (M) Indicator expiry and lifecycle states. Depends on: RM-10.
+- [ ] **RM-15** (M) False-positive workflow. Depends on: RM-10, RM-14, RM-16.
+- [ ] **RM-16** (M) Sightings feedback, version 2. Depends on: RM-08.
+- [ ] **RM-17** (L) More indicator kinds, precision-first. Depends on: RM-07.
+- [ ] **RM-18** (M) Triage enrichment API and bulk lookup. Depends on: RM-12, RM-14.
+- [ ] **RM-19** (L) SIEM integrations, wave 1. Depends on: RM-05 (integration posture ADR), RM-08, RM-13, RM-14.
+- [ ] **RM-21** (M) ATT&CK coverage map: threat versus defence. Depends on: R20 (#147), R30 (#173), R37 (#179).
+- [ ] **RM-22** (L) Vulnerability prioritisation, version 2. Depends on: RM-14.
+- [ ] **RM-23** (L) Incident-support workspace. Depends on: RM-18, RM-26. Boundary check needed against ADR 0036 and the Phase 4 boundary (no response tracking).
+- [ ] **RM-24** (M) Intelligence requirements program, version 2. Depends on: RM-26.
+- [ ] **RM-25** (M) Adversary, campaign and malware tracking, version 2. Depends on: R16 (#144).
+- [ ] **RM-26** (L) Recipient groups and per-user TLP ceilings. Depends on: none.
+- [ ] **RM-27** (M) Ticketing and chat integrations. Depends on: RM-13.
+- [ ] **RM-28** (L) Phishing and e-mail import. Depends on: RM-17. Parsing runs in a sandboxed subprocess like `_pdf_worker.py`; Insight stays single-worker.
+- [ ] **RM-29** (M) Finished-intelligence templates, dissemination and feedback. Depends on: RM-26.
+- [ ] **RM-30** (M) PostgreSQL-first production profile and single-node capacity proof. Depends on: RM-12.
+- [ ] **RM-31** (M) Observability. Depends on: none.
+- [ ] **RM-32** (M) Tamper-evident audit and audit export. Depends on: none.
+- [ ] **RM-33** (M) Independent penetration test and code review. Depends on: RM-03, RM-04, RM-08.
+- [ ] **RM-34** (M) Read-only MCP for outside agents, version 2. Depends on: RM-08. Read-only: no write tools, ever.
+- [ ] **RM-36** (M) Lab mode and synthetic datasets. Depends on: none.
+
+**Later (3–6 months)**
+
+- [ ] **RM-41** (L) Detection test harness with sample logs. Depends on: R20 (#147). Evaluation runs in a sandboxed subprocess; Insight stays single-worker.
+- [ ] **RM-42** (L) External attack surface, brand and typosquat monitoring. Depends on: RM-13, RM-14.
+- [ ] **RM-43** (L) Cloud, identity and SaaS threat intelligence. Depends on: RM-17, R24 (#167).
+- [ ] **RM-44** (L) Sharing, version 2: TAXII write, MISP sync and ISAC onboarding. Depends on: RM-26.
+- [ ] **RM-45** (L) SOAR, EDR and XDR integrations, wave 2. Depends on: RM-05 (integration posture ADR), RM-13, RM-14, RM-16, RM-18. Pushes need an explicit per-destination switch; default action is detect or alert, not block.
+- [ ] **RM-46** (L) Graph and analytics, version 2. Depends on: RM-30.
+- [ ] **RM-48** (M) Backup and disaster recovery, version 2. Depends on: RM-30.
+- [ ] **RM-49** (L) Purple-team scenarios and exercise scoring. Depends on: RM-36, RM-41.
+- [ ] **RM-50** (M) Analyst onboarding paths. Depends on: RM-36.
+- [ ] **RM-51** (L) Extraction corpus, phase 2, and a published benchmark. Depends on: RM-07, RM-17.
+- [ ] **RM-52** (L) Detection-as-code export. Depends on: R20 (#147), RM-41.
+- [ ] **RM-53** (M) Leadership reporting and program metrics. Depends on: RM-16, RM-21, RM-24, RM-29.
+- [ ] **RM-54** (M) Sandbox and malware-analysis report import. Depends on: RM-13.
+- [ ] **RM-55** (L) Air-gapped and disconnected build. Depends on: RM-13.
+- [ ] **RM-56** (M) Editions and open-core boundary. Depends on: none.
+
+**Future (6–12+ months)**
+
+- [ ] **RM-57** (L) SAML 2.0 and SCIM provisioning. Depends on: RM-26.
+- [ ] **RM-58** (XL) Multi-tenancy for MSSPs and federations. Depends on: RM-26, RM-30.
+- [ ] **RM-59** (XL) FedRAMP, CMMC and NIST 800-53 readiness. Depends on: RM-32, RM-33, RM-48, RM-55, RM-57.
+- [ ] **RM-61** (L) Federated sharing between Insight instances. Depends on: RM-44, RM-26.
+- [ ] **RM-62** (M) Support, long-term support and services. Depends on: RM-56.
+- [ ] **RM-63** (L) Connector and content marketplace. Depends on: RM-13, RM-52.
 
 ## Workspace enhancement: daily and weekly editions (unreleased)
 
@@ -340,6 +484,10 @@ automated adversary attribution, and any always-on cloud AI.
 (Insight runs as one worker; rate limits and sign-in throttles stay in that process), and TIP 3.6, opt-in LLM
 proposals (Insight writes nothing with a model; [docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md) stays as the
 boundary any future work would have to meet).
+
+**Reaffirmed (8 December 2026, maintainer's decision):** Insight stays single-worker and has no AI. Outside agents,
+such as Shift, may read Insight only through the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md));
+MCP gains no write tools. Nothing on this roadmap may contradict these constraints.
 
 ## Done
 
