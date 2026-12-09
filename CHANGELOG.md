@@ -67,6 +67,9 @@
 
 ### Fixed
 
+- Actor hunt guides again include **Behaviours to check** and **Logs and data to gather** in the preview,
+  JSON, Markdown and PDF. They retain the actor playbooks and one opening section, with the existing
+  technique, source and guide-size limits. No migration or configuration change is required (R06, #138).
 - Concurrent digest publishers now resolve both the logical-slot and actual-window unique constraints.
   Requests for the same slot share the original snapshot and its single audit event. A different slot
   cannot reuse that window, and an outer transaction failure still rolls back publication and its audit.

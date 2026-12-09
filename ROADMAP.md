@@ -40,7 +40,7 @@ telemetry execution inside Insight.
 
 **P1 Quick wins**
 
-- [ ] [#138](https://github.com/andrewjscott88/insight/issues/138) **R06** (S) One planning pipeline: restore behaviours and logs on actor guides. Depends on: none.
+- [x] [#138](https://github.com/andrewjscott88/insight/issues/138) **R06** (S) One planning pipeline: restore behaviours and logs on actor guides. Uses the shared bounded planning sections in previews and exports.
 - [ ] [#139](https://github.com/andrewjscott88/insight/issues/139) **R07** (S) Conditional overview and one epistemics block. Depends on: none.
 - [ ] [#140](https://github.com/andrewjscott88/insight/issues/140) **R08** (M) Evidence-first technique ranking for every kind. Depends on: R06.
 - [ ] [#141](https://github.com/andrewjscott88/insight/issues/141) **R09** (S) Why block from catalog data already loaded. Depends on: none.
