@@ -229,7 +229,12 @@ def test_wrong_commit_or_installed_cli_stops_before_database_creation(
     monkeypatch.setattr(diagnostic, '_capture', capture)
     assert diagnostic.main(_arguments(tmp_path)) == 1
     assert not any('database' in command for command in calls)
-    assert capsys.readouterr().out == '{"diagnostic": "local-baseline-comparison-unavailable"}\n'
+    output = json.loads(capsys.readouterr().out)
+    assert output == {
+        'diagnostic': 'local-baseline-comparison-unavailable',
+        'phase': 'verify-pinned-main' if incorrect == 'commit' else 'verify-installed-cli',
+        'error_code': 'base_commit' if incorrect == 'commit' else 'installed_version',
+    }
 
 
 def test_cli_failure_never_prints_source_or_error_output(
@@ -242,7 +247,89 @@ def test_cli_failure_never_prints_source_or_error_output(
     assert diagnostic.main(_arguments(tmp_path)) == 1
     captured = capsys.readouterr()
     assert captured.err == ''
-    assert captured.out == '{"diagnostic": "local-baseline-comparison-unavailable"}\n'
+    assert json.loads(captured.out) == {
+        'diagnostic': 'local-baseline-comparison-unavailable',
+        'phase': 'verify-pinned-main',
+        'error_code': 'command_failure',
+    }
+    assert 'private' not in captured.out
+
+
+@pytest.mark.parametrize(
+    ('field', 'value', 'code'),
+    [
+        ('version', 'private value', 'component_version'),
+        ('version', '9.9.9', 'init_version'),
+        ('fingerprint', 'private value', 'fingerprint'),
+        ('uri', '../private.py', 'location'),
+    ],
+)
+def test_failed_input_exposes_only_finite_phase_and_error_code(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    field: str,
+    value: str,
+    code: str,
+) -> None:
+    """Regression: the generic unavailable marker hid which safe metadata contract failed in CI."""
+    arguments = _arguments(tmp_path)
+    _saved(tmp_path / 'uploaded', 'upload.sarif', **{field: value})
+    assert diagnostic.main(arguments) == 1
+    captured = capsys.readouterr()
+    assert captured.err == ''
+    assert 'private' not in captured.out
+    assert json.loads(captured.out) == {
+        'diagnostic': 'local-baseline-comparison-unavailable',
+        'phase': 'read-current-report',
+        'error_code': code,
+    }
+
+
+@pytest.mark.parametrize('failed_stage', ['create', 'analyze'])
+def test_baseline_command_failure_identifies_stage_without_cli_output(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failed_stage: str,
+) -> None:
+    def capture(command: list[str], cwd: Path) -> str:
+        return diagnostic.BASE_COMMIT if command[0] == 'git' else '{"version":"2.27.6"}'
+
+    def run(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+        if command[2] == failed_stage:
+            raise subprocess.CalledProcessError(1, command, output='private source', stderr='private token')
+        return subprocess.CompletedProcess(command, 0, '', '')
+
+    monkeypatch.setattr(diagnostic, '_capture', capture)
+    monkeypatch.setattr(subprocess, 'run', run)
+    assert diagnostic.main(_arguments(tmp_path)) == 1
+    captured = capsys.readouterr()
+    assert captured.err == ''
+    assert 'private' not in captured.out
+    assert json.loads(captured.out) == {
+        'diagnostic': 'local-baseline-comparison-unavailable',
+        'phase': f'{failed_stage}-local-baseline',
+        'error_code': 'command_failure',
+    }
+
+
+def test_unexpected_error_text_is_never_a_diagnostic_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def capture(command: list[str], cwd: Path) -> str:
+        raise ValueError('private value\n::error::injected command')
+
+    monkeypatch.setattr(diagnostic, '_capture', capture)
+    assert diagnostic.main(_arguments(tmp_path)) == 1
+    captured = capsys.readouterr()
+    assert captured.err == ''
+    assert 'private' not in captured.out
+    assert '::error::' not in captured.out
+    assert json.loads(captured.out) == {
+        'diagnostic': 'local-baseline-comparison-unavailable',
+        'phase': 'verify-pinned-main',
+        'error_code': 'invalid_data',
+    }
 
 
 def test_oversized_report_is_refused_without_parsing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
