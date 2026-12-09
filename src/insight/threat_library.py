@@ -26,6 +26,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, Final
 
+from . import actor_archetypes
+from .actor_archetypes import ArchetypeLabel
 from .attack import technique
 from .industries import BY_KEY
 
@@ -105,6 +107,7 @@ class Group:
     references: tuple[Citation, ...]
     procedures: dict[str, str] = field(default_factory=dict)
     alias_sources: tuple[AliasSource, ...] = ()
+    archetypes: tuple[ArchetypeLabel, ...] = ()
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -268,6 +271,7 @@ def parse(raw: dict[str, Any], path: str) -> Library:
     if raw.get('format') not in (FORMAT, LEGACY_FORMAT):
         raise ValueError(f'Not an Insight threat library ({FORMAT})')
     legacy = raw['format'] == LEGACY_FORMAT
+    archetypes = actor_archetypes.catalog()
     misp_url = raw['sources'].get('misp-galaxy', {}).get('url', 'https://github.com/MISP/misp-galaxy')
     groups = {}
     for g in raw['groups']:
@@ -287,6 +291,7 @@ def parse(raw: dict[str, Any], path: str) -> Library:
             references=tuple(Citation(r['name'], r['url']) for r in g.get('references', [])),
             procedures=dict(g.get('procedures', {})),
             alias_sources=_alias_sources(g, misp_url, legacy),
+            archetypes=archetypes.for_group(g['id']),
         )
     techniques = {
         tid: TechniqueContext(
@@ -352,6 +357,7 @@ def library() -> Library:
 def reload() -> Library:
     """Forget the loaded library (after a sync) and load it again."""
     library.cache_clear()
+    actor_archetypes.catalog.cache_clear()
     return library()
 
 

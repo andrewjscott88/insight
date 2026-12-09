@@ -307,8 +307,9 @@ For a repeatable census of all nine hunt-guide kinds, run
 `python scripts/measure_hunt_guides.py --output guide-census.json` after installing the development
 dependencies. It uses only bundled catalogs and synthetic in-memory databases, records printed coverage
 and missing subjects, and reports a versioned partial documentation score. Missing structured query
-relevance, verification and freshness receive zero credit; the current maximum is 55/100. Sourced
-archetypes and full R02 acceptance remain pending. See the
+relevance, verification and freshness receive zero credit; the current maximum is 55/100. Reviewed
+[static archetype labels](docs/ACTOR_ARCHETYPES.md) cover all 178 bundled groups and support overlapping
+coverage and score summaries. Full R02 acceptance remains pending structured query provenance. See the
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
 [score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
 

@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_full_census_is_deterministic_across_processes_and_covers_every_subject(tmp_path: Path) -> None:
     """Regression: picker limits must not silently reduce the census to 50 actors or software items."""
     result = measure.census()
-    assert result['format'] == 'insight-guide-census-2'
+    assert result['format'] == 'insight-guide-census-3'
     output = tmp_path / 'census.json'
     process = subprocess.run(
         [sys.executable, str(ROOT / 'scripts/measure_hunt_guides.py'), '--output', str(output)],
@@ -99,7 +99,25 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
         assert sample['gqs']['score'] == points
     for dataset in ('empty', 'seeded'):
         summary = result['quality_summary']['by_dataset'][dataset]
-        assert summary['by_archetype'] == {'unclassified_pending_r05': summary['by_kind']['actor']}
+        coverage = result['archetype_summary']['by_dataset'][dataset]
+        actors = [row for row in rows if row['dataset'] == dataset and row['kind'] == 'actor']
+        assert len(actors) == 178
+        assert all(
+            row['archetype_status'] == 'curated_static' and 1 <= len(row['archetypes']) <= 3 for row in actors
+        )
+        assert summary['by_archetype']['unclassified_no_mapping']['scored'] == 0
+        assert coverage['by_archetype']['unclassified_no_mapping']['built'] == 0
+        assert coverage['by_archetype']['ics']['actor_ids'] == ['G0034', 'G0088']
+        assert summary['by_archetype']['ics']['scored'] == 2
+        for tag, aggregate in coverage['by_archetype'].items():
+            expected_ids = sorted(row['ref'] for row in actors if tag in row['archetypes'])
+            assert aggregate['actor_ids'] == expected_ids
+            assert aggregate['built'] == summary['by_archetype'][tag]['scored']
+    assert all(
+        row['archetypes'] == [] and row['archetype_status'] == 'not_applicable'
+        for row in rows
+        if row['kind'] != 'actor'
+    )
 
 
 def test_metrics_count_printed_values_against_uncapped_sources() -> None:

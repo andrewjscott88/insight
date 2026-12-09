@@ -285,11 +285,13 @@ Missing subjects have `metrics=null`, count separately and never enter a mean as
 built guides has `null` means and extrema. A built guide that earns zero remains in its kind's mean.
 There is no combined headline average in which the much larger software catalog could hide actor gaps.
 
-Actor aggregates currently have only `unclassified_pending_r05`; non-actor attempts are explicitly
-excluded from archetypes. The bucket preserves missing data and counts. It does not complete the
-requirement for sourced, populated archetype aggregates, and no labels are inferred from actor names
-or report text. **R02 remains open** for that R05 dependency and structured query provenance. R03's
-regression threshold remains separate and unimplemented.
+[R05's reviewed static labels](ACTOR_ARCHETYPES.md) now supply populated actor archetype aggregates.
+Every current bundled group has one to three tags matched by exact ATT&CK ID; no label is inferred
+from a name or report text. Actors with several tags appear once in each matching bucket, so bucket
+totals are not additive. Non-actor attempts are excluded, and future unmapped actors remain in
+`unclassified_no_mapping`. Empty and seeded datasets stay separate. **R02 remains open** for
+structured query provenance: an actor label cannot prove query relevance, verification or freshness.
+R03's regression threshold remains separate and unimplemented.
 
 ### Worked census examples
 

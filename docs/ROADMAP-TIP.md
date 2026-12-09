@@ -28,14 +28,18 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 - [ ] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)), partial:
   [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
-  fixed; absent relevance, verification and freshness limit current credit to 55/100. Sourced archetype
-  labels (R05) and structured query provenance remain outstanding; the unclassified bucket is not full
-  acceptance. R03's quality threshold remains separate.
+  fixed; absent relevance, verification and freshness limit current credit to 55/100. R05 now supplies
+  sourced archetype aggregates; structured query provenance remains outstanding and full R02 acceptance
+  stays open. R03's quality threshold remains separate.
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their
   gaps stay visible. The baseline has 32 case-family expectations, 26 with no matching query example;
   full family coverage and verification remain open.
+- [x] **R05** ([#160](https://github.com/andrewjscott88/insight/issues/160)):
+  [static, sourced archetype labels](ACTOR_ARCHETYPES.md) cover every one of the 178 bundled groups with
+  one to three tags. Census format 3 groups R01 coverage and partial R02 scores by these overlapping
+  labels, using exact IDs and explicit unknowns. No names, report text or query-verification claims are inferred.
 - [x] **R06** ([#138](https://github.com/andrewjscott88/insight/issues/138)): actor guides retain the shared
   **Behaviours to check** and **Logs and data to gather** sections, alongside their actor playbooks.
   The preview, JSON, Markdown and PDF use the same bounded plan and preserve the existing sharing limits.

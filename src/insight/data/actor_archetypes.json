@@ -1,0 +1,4112 @@
+{
+  "format": "insight-actor-archetypes-1",
+  "version": "actor-archetypes-1",
+  "reviewed_on": "2026-12-09",
+  "notice": "Insight editorial, non-exhaustive operational labels, supported by the referenced public descriptions and procedures. Not native MITRE classifications, fresh intelligence, verified queries or new actor attribution. Absence of a tag does not show absence of a capability.",
+  "sources": {
+    "attack": {
+      "name": "MITRE ATT&CK Enterprise",
+      "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+      "terms": "https://attack.mitre.org/resources/legal-and-branding/terms-of-use/",
+      "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+      "version": "20.1"
+    },
+    "bundled_catalog_sha256": "7eaa4d3295e53bb5e3b98c93eb535dfb41e4051a881ffe8e6f1f00c9599f6988"
+  },
+  "taxonomy": [
+    {
+      "tag": "ecrime",
+      "definition": "Source-reported cybercriminal operations, financial theft, fraud, paid criminal access, resale, resource theft or extortion. This is not inferred from a group name, nationality or ransomware alone."
+    },
+    {
+      "tag": "edge-network",
+      "definition": "Reported compromise or manipulation of network appliances, edge infrastructure, hypervisors or DNS infrastructure. Targeting a telecommunications company or using a VPN login alone is insufficient."
+    },
+    {
+      "tag": "endpoint-apt",
+      "definition": "Source-described espionage, targeted surveillance, APT activity or an explicit military/intelligence link, with documented host activity. Source qualifications are retained; this bucket does not establish new attribution, platform breadth or query applicability."
+    },
+    {
+      "tag": "endpoint-intrusion",
+      "definition": "Directly documented host execution, persistence, collection or implant use without assigning an APT, state or espionage motive. This is an evidence-backed operational tag, not a default for unknown groups."
+    },
+    {
+      "tag": "hacktivist",
+      "definition": "Publicly declared political or ideological disruption/leaking operations. This describes the reported operational objective; it does not establish independent activist identity or exclude a state nexus."
+    },
+    {
+      "tag": "ics",
+      "definition": "Reported manipulation of industrial control/safety systems or use of purpose-built ICS malware. An industrial victim sector or a possible future OT objective alone is insufficient."
+    },
+    {
+      "tag": "identity-cloud",
+      "definition": "Reported identity/account takeover, credential-led collection, or abuse of cloud control planes and workloads as an operational focus. Identity and cloud are alternatives; incidental password use alone is insufficient."
+    },
+    {
+      "tag": "mobile",
+      "definition": "Reported operations using mobile-device implants or malware. Targeting a mobile carrier, SIM swapping or a software family having an Android port alone is insufficient."
+    },
+    {
+      "tag": "ransomware",
+      "definition": "Reported ransomware operation or deployment. This does not establish a financial motive, successful encryption or verified detection."
+    }
+  ],
+  "groups": [
+    {
+      "id": "G0001",
+      "name": "Axiom",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1005 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0001 (Axiom)",
+              "url": "https://attack.mitre.org/groups/G0001/",
+              "section": "Description; Techniques Used: T1005"
+            }
+          ],
+          "techniques": [
+            "T1005"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0002",
+      "name": "Moafee",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to PoisonIvy (S0012), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0002 (Moafee)",
+              "url": "https://attack.mitre.org/groups/G0002/",
+              "section": "Software: S0012"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0012"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0003",
+      "name": "Cleaver",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to TinyZBot (S0004), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0003 (Cleaver)",
+              "url": "https://attack.mitre.org/groups/G0003/",
+              "section": "Software: S0004"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0004",
+      "name": "Ke3chang",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0004 (Ke3chang)",
+              "url": "https://attack.mitre.org/groups/G0004/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0005",
+      "name": "APT12",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1204.002 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0005 (APT12)",
+              "url": "https://attack.mitre.org/groups/G0005/",
+              "section": "Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0006",
+      "name": "APT1",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0006 (APT1)",
+              "url": "https://attack.mitre.org/groups/G0006/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0007",
+      "name": "APT28",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0007 (APT28)",
+              "url": "https://attack.mitre.org/groups/G0007/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0008",
+      "name": "Carbanak",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "ATT&CK describes criminal operations against financial institutions.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0008 (Carbanak)",
+              "url": "https://attack.mitre.org/groups/G0008/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0009",
+      "name": "Deep Panda",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0009 (Deep Panda)",
+              "url": "https://attack.mitre.org/groups/G0009/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0010",
+      "name": "Turla",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0010 (Turla)",
+              "url": "https://attack.mitre.org/groups/G0010/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0011",
+      "name": "PittyTiger",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to Lurid (S0010), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0011 (PittyTiger)",
+              "url": "https://attack.mitre.org/groups/G0011/",
+              "section": "Software: S0010"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0010"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0012",
+      "name": "Darkhotel",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0012 (Darkhotel)",
+              "url": "https://attack.mitre.org/groups/G0012/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0013",
+      "name": "APT30",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1204.002 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0013 (APT30)",
+              "url": "https://attack.mitre.org/groups/G0013/",
+              "section": "Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0016",
+      "name": "APT29",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0016 (APT29)",
+              "url": "https://attack.mitre.org/groups/G0016/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        },
+        {
+          "tag": "identity-cloud",
+          "evidence": "ATT&CK records cloud-account access, additional email delegation and application-token theft; this is more than incidental password use.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0016 (APT29)",
+              "url": "https://attack.mitre.org/groups/G0016/",
+              "section": "Description; Techniques Used: T1078.004, T1098.002, T1528"
+            }
+          ],
+          "techniques": [
+            "T1078.004",
+            "T1098.002",
+            "T1528"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0017",
+      "name": "DragonOK",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to PoisonIvy (S0012), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0017 (DragonOK)",
+              "url": "https://attack.mitre.org/groups/G0017/",
+              "section": "Software: S0012"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0012"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0018",
+      "name": "admin@338",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0018 (admin@338)",
+              "url": "https://attack.mitre.org/groups/G0018/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0019",
+      "name": "Naikon",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1547.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0019 (Naikon)",
+              "url": "https://attack.mitre.org/groups/G0019/",
+              "section": "Description; Techniques Used: T1547.001"
+            }
+          ],
+          "techniques": [
+            "T1547.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0020",
+      "name": "Equation",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1542.002 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0020 (Equation)",
+              "url": "https://attack.mitre.org/groups/G0020/",
+              "section": "Techniques Used: T1542.002"
+            }
+          ],
+          "techniques": [
+            "T1542.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0021",
+      "name": "Molerats",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0021 (Molerats)",
+              "url": "https://attack.mitre.org/groups/G0021/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0022",
+      "name": "APT3",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0022 (APT3)",
+              "url": "https://attack.mitre.org/groups/G0022/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0023",
+      "name": "APT16",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to ELMER (S0064), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0023 (APT16)",
+              "url": "https://attack.mitre.org/groups/G0023/",
+              "section": "Software: S0064"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0064"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0024",
+      "name": "Putter Panda",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1547.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0024 (Putter Panda)",
+              "url": "https://attack.mitre.org/groups/G0024/",
+              "section": "Description; Techniques Used: T1547.001"
+            }
+          ],
+          "techniques": [
+            "T1547.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0025",
+      "name": "APT17",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to BLACKCOFFEE (S0069), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0025 (APT17)",
+              "url": "https://attack.mitre.org/groups/G0025/",
+              "section": "Software: S0069"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0069"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0026",
+      "name": "APT18",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0026 (APT18)",
+              "url": "https://attack.mitre.org/groups/G0026/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0027",
+      "name": "Threat Group-3390",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0027 (Threat Group-3390)",
+              "url": "https://attack.mitre.org/groups/G0027/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0028",
+      "name": "Threat Group-1314",
+      "labels": [
+        {
+          "tag": "identity-cloud",
+          "evidence": "The description centers on stolen credentials used to access remote-access infrastructure. Identity is the supported focus; no cloud deployment is asserted.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0028 (Threat Group-1314)",
+              "url": "https://attack.mitre.org/groups/G0028/",
+              "section": "Description; Techniques Used: T1078.002"
+            }
+          ],
+          "techniques": [
+            "T1078.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0029",
+      "name": "Scarlet Mimic",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to FakeM (S0076), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0029 (Scarlet Mimic)",
+              "url": "https://attack.mitre.org/groups/G0029/",
+              "section": "Software: S0076"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0076"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0030",
+      "name": "Lotus Blossom",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1543.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0030 (Lotus Blossom)",
+              "url": "https://attack.mitre.org/groups/G0030/",
+              "section": "Techniques Used: T1543.003"
+            }
+          ],
+          "techniques": [
+            "T1543.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0032",
+      "name": "Lazarus Group",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0032 (Lazarus Group)",
+              "url": "https://attack.mitre.org/groups/G0032/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0033",
+      "name": "Poseidon Group",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes stolen-data blackmail intended to force victims into paid security contracts.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0033 (Poseidon Group)",
+              "url": "https://attack.mitre.org/groups/G0033/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0034",
+      "name": "Sandworm Team",
+      "labels": [
+        {
+          "tag": "ics",
+          "evidence": "The source links the group to attacks manipulating Ukrainian electrical control systems.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0034 (Sandworm Team)",
+              "url": "https://attack.mitre.org/groups/G0034/",
+              "section": "Description; Campaigns: Ukraine Electric Power Attacks"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0035",
+      "name": "Dragonfly",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0035 (Dragonfly)",
+              "url": "https://attack.mitre.org/groups/G0035/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0036",
+      "name": "GCMAN",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "Reported bank intrusions attempted transfers to electronic-currency services.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0036 (GCMAN)",
+              "url": "https://attack.mitre.org/groups/G0036/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0037",
+      "name": "FIN6",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes financially motivated theft and sale of payment-card data.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0037 (FIN6)",
+              "url": "https://attack.mitre.org/groups/G0037/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0038",
+      "name": "Stealth Falcon",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0038 (Stealth Falcon)",
+              "url": "https://attack.mitre.org/groups/G0038/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0039",
+      "name": "Suckfly",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0039 (Suckfly)",
+              "url": "https://attack.mitre.org/groups/G0039/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0040",
+      "name": "Patchwork",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0040 (Patchwork)",
+              "url": "https://attack.mitre.org/groups/G0040/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0041",
+      "name": "Strider",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to Remsec (S0125), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0041 (Strider)",
+              "url": "https://attack.mitre.org/groups/G0041/",
+              "section": "Software: S0125"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0125"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0043",
+      "name": "Group5",
+      "labels": [
+        {
+          "tag": "mobile",
+          "evidence": "The description explicitly reports use of the Android remote-access Trojan DroidJack.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0043 (Group5)",
+              "url": "https://attack.mitre.org/groups/G0043/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0044",
+      "name": "Winnti Group",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to Winnti for Windows (S0141), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0044 (Winnti Group)",
+              "url": "https://attack.mitre.org/groups/G0044/",
+              "section": "Software: S0141"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0141"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0045",
+      "name": "menuPass",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0045 (menuPass)",
+              "url": "https://attack.mitre.org/groups/G0045/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0046",
+      "name": "FIN7",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source explicitly describes financial motivation and point-of-sale malware operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0046 (FIN7)",
+              "url": "https://attack.mitre.org/groups/G0046/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The description reports participation in REvil and operation of Darkside ransomware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0046 (FIN7)",
+              "url": "https://attack.mitre.org/groups/G0046/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0047",
+      "name": "Gamaredon Group",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0047 (Gamaredon Group)",
+              "url": "https://attack.mitre.org/groups/G0047/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0048",
+      "name": "RTM",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "ATT&CK describes a criminal group using a remote-banking Trojan.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0048 (RTM)",
+              "url": "https://attack.mitre.org/groups/G0048/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0049",
+      "name": "OilRig",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0049 (OilRig)",
+              "url": "https://attack.mitre.org/groups/G0049/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0050",
+      "name": "APT32",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0050 (APT32)",
+              "url": "https://attack.mitre.org/groups/G0050/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0051",
+      "name": "FIN10",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes financially motivated theft followed by extortion.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0051 (FIN10)",
+              "url": "https://attack.mitre.org/groups/G0051/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0052",
+      "name": "CopyKittens",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0052 (CopyKittens)",
+              "url": "https://attack.mitre.org/groups/G0052/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0053",
+      "name": "FIN5",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source explicitly describes financial motivation and theft of payment-card and personal data.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0053 (FIN5)",
+              "url": "https://attack.mitre.org/groups/G0053/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0054",
+      "name": "Sowbug",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0054 (Sowbug)",
+              "url": "https://attack.mitre.org/groups/G0054/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0055",
+      "name": "NEODYMIUM",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to Wingbird (S0176), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0055 (NEODYMIUM)",
+              "url": "https://attack.mitre.org/groups/G0055/",
+              "section": "Software: S0176"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0176"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0056",
+      "name": "PROMETHIUM",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1547.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0056 (PROMETHIUM)",
+              "url": "https://attack.mitre.org/groups/G0056/",
+              "section": "Description; Techniques Used: T1547.001"
+            }
+          ],
+          "techniques": [
+            "T1547.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0059",
+      "name": "Magic Hound",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0059 (Magic Hound)",
+              "url": "https://attack.mitre.org/groups/G0059/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0060",
+      "name": "BRONZE BUTLER",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0060 (BRONZE BUTLER)",
+              "url": "https://attack.mitre.org/groups/G0060/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0061",
+      "name": "FIN8",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The group description explicitly reports financial motivation.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0061 (FIN8)",
+              "url": "https://attack.mitre.org/groups/G0061/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source reports a move from payment-card theft into ransomware distribution.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0061 (FIN8)",
+              "url": "https://attack.mitre.org/groups/G0061/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0062",
+      "name": "TA459",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0062 (TA459)",
+              "url": "https://attack.mitre.org/groups/G0062/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0063",
+      "name": "BlackOasis",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "Kaspersky reports the delivery of FinSpy through a Flash exploit on a Windows host; no motive is assigned by this tag.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0063 (BlackOasis)",
+              "url": "https://attack.mitre.org/groups/G0063/",
+              "section": "Description"
+            },
+            {
+              "name": "Kaspersky: BlackOasis targeted exploit investigation",
+              "url": "https://securelist.com/blackoasis-apt-and-new-targeted-attacks-leveraging-zero-day-exploit/82732/",
+              "section": "Windows/FinSpy infection chain"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0064",
+      "name": "APT33",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0064 (APT33)",
+              "url": "https://attack.mitre.org/groups/G0064/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0065",
+      "name": "Leviathan",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0065 (Leviathan)",
+              "url": "https://attack.mitre.org/groups/G0065/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0066",
+      "name": "Elderwood",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0066 (Elderwood)",
+              "url": "https://attack.mitre.org/groups/G0066/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0067",
+      "name": "APT37",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0067 (APT37)",
+              "url": "https://attack.mitre.org/groups/G0067/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0068",
+      "name": "PLATINUM",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1055 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0068 (PLATINUM)",
+              "url": "https://attack.mitre.org/groups/G0068/",
+              "section": "Techniques Used: T1055"
+            }
+          ],
+          "techniques": [
+            "T1055"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0069",
+      "name": "MuddyWater",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0069 (MuddyWater)",
+              "url": "https://attack.mitre.org/groups/G0069/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0070",
+      "name": "Dark Caracal",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0070 (Dark Caracal)",
+              "url": "https://attack.mitre.org/groups/G0070/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0071",
+      "name": "Orangeworm",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK links this group to Kwampirs (S0236), whose catalog entry includes host platforms.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0071 (Orangeworm)",
+              "url": "https://attack.mitre.org/groups/G0071/",
+              "section": "Description; Software: S0236"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0236"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G0073",
+      "name": "APT19",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0073 (APT19)",
+              "url": "https://attack.mitre.org/groups/G0073/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0075",
+      "name": "Rancor",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0075 (Rancor)",
+              "url": "https://attack.mitre.org/groups/G0075/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0076",
+      "name": "Thrip",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0076 (Thrip)",
+              "url": "https://attack.mitre.org/groups/G0076/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0077",
+      "name": "Leafminer",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1055.013 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0077 (Leafminer)",
+              "url": "https://attack.mitre.org/groups/G0077/",
+              "section": "Techniques Used: T1055.013"
+            }
+          ],
+          "techniques": [
+            "T1055.013"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0078",
+      "name": "Gorgon Group",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description reports criminal campaigns alongside targeted attacks; this tag does not characterize every campaign.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0078 (Gorgon Group)",
+              "url": "https://attack.mitre.org/groups/G0078/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0079",
+      "name": "DarkHydrus",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0079 (DarkHydrus)",
+              "url": "https://attack.mitre.org/groups/G0079/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0080",
+      "name": "Cobalt Group",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes stealing funds through ATM, payment-card and banking-transfer systems.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0080 (Cobalt Group)",
+              "url": "https://attack.mitre.org/groups/G0080/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0081",
+      "name": "Tropic Trooper",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0081 (Tropic Trooper)",
+              "url": "https://attack.mitre.org/groups/G0081/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0082",
+      "name": "APT38",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes financial cyber operations, including bank and cryptocurrency theft, despite state sponsorship.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0082 (APT38)",
+              "url": "https://attack.mitre.org/groups/G0082/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0083",
+      "name": "SilverTerrier",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The ATT&CK T1657 procedure records financial theft through business-email-compromise schemes.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0083 (SilverTerrier)",
+              "url": "https://attack.mitre.org/groups/G0083/",
+              "section": "Techniques Used: T1657"
+            }
+          ],
+          "techniques": [
+            "T1657"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0084",
+      "name": "Gallmaker",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0084 (Gallmaker)",
+              "url": "https://attack.mitre.org/groups/G0084/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0085",
+      "name": "FIN4",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes financially motivated collection of non-public financial information.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0085 (FIN4)",
+              "url": "https://attack.mitre.org/groups/G0085/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "identity-cloud",
+          "evidence": "The source describes targeted email-account credential capture rather than persistent endpoint malware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0085 (FIN4)",
+              "url": "https://attack.mitre.org/groups/G0085/",
+              "section": "Description; Techniques Used: T1114.002"
+            }
+          ],
+          "techniques": [
+            "T1114.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0087",
+      "name": "APT39",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0087 (APT39)",
+              "url": "https://attack.mitre.org/groups/G0087/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0088",
+      "name": "TEMP.Veles",
+      "labels": [
+        {
+          "tag": "ics",
+          "evidence": "The source reports use of TRITON to manipulate industrial safety systems.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0088 (TEMP.Veles)",
+              "url": "https://attack.mitre.org/groups/G0088/",
+              "section": "Description: TRITON"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0089",
+      "name": "The White Company",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0089 (The White Company)",
+              "url": "https://attack.mitre.org/groups/G0089/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0090",
+      "name": "WIRTE",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0090 (WIRTE)",
+              "url": "https://attack.mitre.org/groups/G0090/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0091",
+      "name": "Silence",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source explicitly describes financial motivation and intrusions into banking systems.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0091 (Silence)",
+              "url": "https://attack.mitre.org/groups/G0091/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0092",
+      "name": "TA505",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description identifies criminal malware-distribution operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0092 (TA505)",
+              "url": "https://attack.mitre.org/groups/G0092/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The description specifically links operations to Clop ransomware campaigns.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0092 (TA505)",
+              "url": "https://attack.mitre.org/groups/G0092/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0093",
+      "name": "GALLIUM",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0093 (GALLIUM)",
+              "url": "https://attack.mitre.org/groups/G0093/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0094",
+      "name": "Kimsuky",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0094 (Kimsuky)",
+              "url": "https://attack.mitre.org/groups/G0094/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0095",
+      "name": "Machete",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0095 (Machete)",
+              "url": "https://attack.mitre.org/groups/G0095/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0096",
+      "name": "APT41",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source reports financially motivated activity alongside state-sponsored espionage; the label is non-exclusive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0096 (APT41)",
+              "url": "https://attack.mitre.org/groups/G0096/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0096 (APT41)",
+              "url": "https://attack.mitre.org/groups/G0096/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0098",
+      "name": "BlackTech",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0098 (BlackTech)",
+              "url": "https://attack.mitre.org/groups/G0098/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0099",
+      "name": "APT-C-36",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description reports both financially motivated operations and espionage.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0099 (APT-C-36)",
+              "url": "https://attack.mitre.org/groups/G0099/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0099 (APT-C-36)",
+              "url": "https://attack.mitre.org/groups/G0099/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0100",
+      "name": "Inception",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0100 (Inception)",
+              "url": "https://attack.mitre.org/groups/G0100/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0102",
+      "name": "Wizard Spider",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source explicitly reports financial motivation.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0102 (Wizard Spider)",
+              "url": "https://attack.mitre.org/groups/G0102/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source reports ransomware campaigns in addition to banking-malware activity.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0102 (Wizard Spider)",
+              "url": "https://attack.mitre.org/groups/G0102/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0103",
+      "name": "Mofang",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0103 (Mofang)",
+              "url": "https://attack.mitre.org/groups/G0103/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0105",
+      "name": "DarkVishnya",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes financially motivated intrusions into banks.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0105 (DarkVishnya)",
+              "url": "https://attack.mitre.org/groups/G0105/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0106",
+      "name": "Rocke",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description reports theft of victim computing resources to mine cryptocurrency.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0106 (Rocke)",
+              "url": "https://attack.mitre.org/groups/G0106/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0107",
+      "name": "Whitefly",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0107 (Whitefly)",
+              "url": "https://attack.mitre.org/groups/G0107/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0108",
+      "name": "Blue Mockingbird",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes cryptocurrency-mining payloads deployed on victim Windows systems.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0108 (Blue Mockingbird)",
+              "url": "https://attack.mitre.org/groups/G0108/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0112",
+      "name": "Windshift",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1547.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0112 (Windshift)",
+              "url": "https://attack.mitre.org/groups/G0112/",
+              "section": "Description; Techniques Used: T1547.001"
+            }
+          ],
+          "techniques": [
+            "T1547.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0114",
+      "name": "Chimera",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0114 (Chimera)",
+              "url": "https://attack.mitre.org/groups/G0114/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0115",
+      "name": "GOLD SOUTHFIELD",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source explicitly reports financial motivation and extortion using stolen data.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0115 (GOLD SOUTHFIELD)",
+              "url": "https://attack.mitre.org/groups/G0115/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source identifies operation of REvil ransomware as a service.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0115 (GOLD SOUTHFIELD)",
+              "url": "https://attack.mitre.org/groups/G0115/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0117",
+      "name": "Fox Kitten",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0117 (Fox Kitten)",
+              "url": "https://attack.mitre.org/groups/G0117/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0119",
+      "name": "Indrik Spider",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description reports criminal banking-Trojan and ransomware operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0119 (Indrik Spider)",
+              "url": "https://attack.mitre.org/groups/G0119/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source names BitPaymer, WastedLocker and Hades ransomware operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0119 (Indrik Spider)",
+              "url": "https://attack.mitre.org/groups/G0119/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0120",
+      "name": "Evilnum",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The group description explicitly reports financial motivation.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0120 (Evilnum)",
+              "url": "https://attack.mitre.org/groups/G0120/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0121",
+      "name": "Sidewinder",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0121 (Sidewinder)",
+              "url": "https://attack.mitre.org/groups/G0121/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0122",
+      "name": "Silent Librarian",
+      "labels": [
+        {
+          "tag": "identity-cloud",
+          "evidence": "ATT&CK records account compromise, password spraying and email collection in credential-led research theft.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0122 (Silent Librarian)",
+              "url": "https://attack.mitre.org/groups/G0122/",
+              "section": "Description; Techniques Used: T1078, T1110.003, T1114"
+            }
+          ],
+          "techniques": [
+            "T1078",
+            "T1110.003",
+            "T1114"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0123",
+      "name": "Volatile Cedar",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1505.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0123 (Volatile Cedar)",
+              "url": "https://attack.mitre.org/groups/G0123/",
+              "section": "Techniques Used: T1505.003"
+            }
+          ],
+          "techniques": [
+            "T1505.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0124",
+      "name": "Windigo",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1005 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0124 (Windigo)",
+              "url": "https://attack.mitre.org/groups/G0124/",
+              "section": "Techniques Used: T1005"
+            }
+          ],
+          "techniques": [
+            "T1005"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0125",
+      "name": "HAFNIUM",
+      "labels": [
+        {
+          "tag": "edge-network",
+          "evidence": "The description explicitly reports exploitation of edge-device vulnerabilities as an access route.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0125 (HAFNIUM)",
+              "url": "https://attack.mitre.org/groups/G0125/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0125 (HAFNIUM)",
+              "url": "https://attack.mitre.org/groups/G0125/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0126",
+      "name": "Higaisa",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0126 (Higaisa)",
+              "url": "https://attack.mitre.org/groups/G0126/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0127",
+      "name": "TA551",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description identifies financially motivated malware distribution.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0127 (TA551)",
+              "url": "https://attack.mitre.org/groups/G0127/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0128",
+      "name": "ZIRCONIUM",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.003 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0128 (ZIRCONIUM)",
+              "url": "https://attack.mitre.org/groups/G0128/",
+              "section": "Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0129",
+      "name": "Mustang Panda",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0129 (Mustang Panda)",
+              "url": "https://attack.mitre.org/groups/G0129/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0130",
+      "name": "Ajax Security Team",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1056.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0130 (Ajax Security Team)",
+              "url": "https://attack.mitre.org/groups/G0130/",
+              "section": "Description; Techniques Used: T1056.001"
+            }
+          ],
+          "techniques": [
+            "T1056.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0131",
+      "name": "Tonto Team",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0131 (Tonto Team)",
+              "url": "https://attack.mitre.org/groups/G0131/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0133",
+      "name": "Nomadic Octopus",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0133 (Nomadic Octopus)",
+              "url": "https://attack.mitre.org/groups/G0133/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        },
+        {
+          "tag": "mobile",
+          "evidence": "The description explicitly reports campaigns using Android as well as Windows malware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0133 (Nomadic Octopus)",
+              "url": "https://attack.mitre.org/groups/G0133/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0134",
+      "name": "Transparent Tribe",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1204.002 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0134 (Transparent Tribe)",
+              "url": "https://attack.mitre.org/groups/G0134/",
+              "section": "Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0135",
+      "name": "BackdoorDiplomacy",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1505.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0135 (BackdoorDiplomacy)",
+              "url": "https://attack.mitre.org/groups/G0135/",
+              "section": "Description; Techniques Used: T1505.003"
+            }
+          ],
+          "techniques": [
+            "T1505.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0136",
+      "name": "IndigoZebra",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0136 (IndigoZebra)",
+              "url": "https://attack.mitre.org/groups/G0136/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0137",
+      "name": "Ferocious Kitten",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1204.002 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0137 (Ferocious Kitten)",
+              "url": "https://attack.mitre.org/groups/G0137/",
+              "section": "Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0138",
+      "name": "Andariel",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source reports financial operations against banks, ATMs and cryptocurrency exchanges alongside other state-linked activity.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0138 (Andariel)",
+              "url": "https://attack.mitre.org/groups/G0138/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1005 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0138 (Andariel)",
+              "url": "https://attack.mitre.org/groups/G0138/",
+              "section": "Description; Techniques Used: T1005"
+            }
+          ],
+          "techniques": [
+            "T1005"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0139",
+      "name": "TeamTNT",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description reports abuse of cloud/container resources for cryptocurrency mining.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0139 (TeamTNT)",
+              "url": "https://attack.mitre.org/groups/G0139/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "identity-cloud",
+          "evidence": "The description explicitly identifies cloud/container compromise and abuse of those resources.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0139 (TeamTNT)",
+              "url": "https://attack.mitre.org/groups/G0139/",
+              "section": "Description; Techniques Used: T1609, T1610"
+            }
+          ],
+          "techniques": [
+            "T1609",
+            "T1610"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0140",
+      "name": "LazyScripter",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0140 (LazyScripter)",
+              "url": "https://attack.mitre.org/groups/G0140/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0142",
+      "name": "Confucius",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0142 (Confucius)",
+              "url": "https://attack.mitre.org/groups/G0142/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G0143",
+      "name": "Aquatic Panda",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G0143 (Aquatic Panda)",
+              "url": "https://attack.mitre.org/groups/G0143/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1001",
+      "name": "HEXANE",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1001 (HEXANE)",
+              "url": "https://attack.mitre.org/groups/G1001/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1002",
+      "name": "BITTER",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1002 (BITTER)",
+              "url": "https://attack.mitre.org/groups/G1002/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1003",
+      "name": "Ember Bear",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1003 (Ember Bear)",
+              "url": "https://attack.mitre.org/groups/G1003/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1004",
+      "name": "LAPSUS$",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes criminal social engineering and extortion without requiring ransomware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1004 (LAPSUS$)",
+              "url": "https://attack.mitre.org/groups/G1004/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "identity-cloud",
+          "evidence": "Microsoft documents identity-provider compromise, session-token reuse and privileged cloud-tenant control.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1004 (LAPSUS$)",
+              "url": "https://attack.mitre.org/groups/G1004/",
+              "section": "Description; Techniques Used: T1078.004, T1098.003"
+            },
+            {
+              "name": "Microsoft: DEV-0537 credential and cloud operations",
+              "url": "https://www.microsoft.com/en-us/security/blog/2022/03/22/dev-0537-criminal-actor-targeting-organizations-for-data-exfiltration-and-destruction/",
+              "section": "Initial access; Exfiltration, destruction, and extortion"
+            }
+          ],
+          "techniques": [
+            "T1078.004",
+            "T1098.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1005",
+      "name": "POLONIUM",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to CreepySnail (S1024), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1005 (POLONIUM)",
+              "url": "https://attack.mitre.org/groups/G1005/",
+              "section": "Software: S1024"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S1024"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G1006",
+      "name": "Earth Lusca",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "Researchers assess that some operations may be financially motivated; this qualified assessment does not apply to all campaigns.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1006 (Earth Lusca)",
+              "url": "https://attack.mitre.org/groups/G1006/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1006 (Earth Lusca)",
+              "url": "https://attack.mitre.org/groups/G1006/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1007",
+      "name": "Aoqin Dragon",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1204.002 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1007 (Aoqin Dragon)",
+              "url": "https://attack.mitre.org/groups/G1007/",
+              "section": "Description; Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1008",
+      "name": "SideCopy",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1204.002 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1008 (SideCopy)",
+              "url": "https://attack.mitre.org/groups/G1008/",
+              "section": "Techniques Used: T1204.002"
+            }
+          ],
+          "techniques": [
+            "T1204.002"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1009",
+      "name": "Moses Staff",
+      "labels": [
+        {
+          "tag": "hacktivist",
+          "evidence": "The group publicly declared a political objective of causing damage through leaking and encryption without a ransom demand. The source retains a suspected state nexus.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1009 (Moses Staff)",
+              "url": "https://attack.mitre.org/groups/G1009/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1011",
+      "name": "EXOTIC LILY",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes a financially motivated group associated with initial-access delivery.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1011 (EXOTIC LILY)",
+              "url": "https://attack.mitre.org/groups/G1011/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1012",
+      "name": "CURIUM",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1012 (CURIUM)",
+              "url": "https://attack.mitre.org/groups/G1012/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1013",
+      "name": "Metador",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1013 (Metador)",
+              "url": "https://attack.mitre.org/groups/G1013/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1014",
+      "name": "LuminousMoth",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1005 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1014 (LuminousMoth)",
+              "url": "https://attack.mitre.org/groups/G1014/",
+              "section": "Description; Techniques Used: T1005"
+            }
+          ],
+          "techniques": [
+            "T1005"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1015",
+      "name": "Scattered Spider",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The group description identifies cybercriminal activity focused on credentials and MFA compromise.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1015 (Scattered Spider)",
+              "url": "https://attack.mitre.org/groups/G1015/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "identity-cloud",
+          "evidence": "The cited advisory documents help-desk credential resets, MFA-token manipulation and SSO account takeover.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1015 (Scattered Spider)",
+              "url": "https://attack.mitre.org/groups/G1015/",
+              "section": "Description; Techniques Used: T1078.004, T1556.006"
+            },
+            {
+              "name": "CISA and partners: AA23-320A (2025 update)",
+              "url": "https://www.cisa.gov/sites/default/files/2025-07/aa23-320a-scattered-spider_1.pdf",
+              "section": "Execution, Persistence, and Privilege Escalation"
+            }
+          ],
+          "techniques": [
+            "T1078.004",
+            "T1556.006"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1016",
+      "name": "FIN13",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes financial motivation and theft of financial and personal information.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1016 (FIN13)",
+              "url": "https://attack.mitre.org/groups/G1016/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1017",
+      "name": "Volt Typhoon",
+      "labels": [
+        {
+          "tag": "edge-network",
+          "evidence": "The joint advisory documents exploitation of network appliances and use of compromised SOHO routers. An intended OT objective alone is not treated as an ICS operation.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1017 (Volt Typhoon)",
+              "url": "https://attack.mitre.org/groups/G1017/",
+              "section": "Description"
+            },
+            {
+              "name": "CISA and partners: AA24-038A",
+              "url": "https://www.cisa.gov/sites/default/files/2024-03/aa24-038a_csa_prc_state_sponsored_actors_compromise_us_critical_infrastructure_3.pdf",
+              "section": "Observed TTPs: Resource Development and Initial Access"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1018",
+      "name": "TA2541",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The group description identifies a criminal group distributing commodity remote-access malware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1018 (TA2541)",
+              "url": "https://attack.mitre.org/groups/G1018/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1019",
+      "name": "MoustachedBouncer",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1019 (MoustachedBouncer)",
+              "url": "https://attack.mitre.org/groups/G1019/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1020",
+      "name": "Mustard Tempest",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes an initial-access broker providing access to other threat actors.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1020 (Mustard Tempest)",
+              "url": "https://attack.mitre.org/groups/G1020/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1021",
+      "name": "Cinnamon Tempest",
+      "labels": [
+        {
+          "tag": "ransomware",
+          "evidence": "The description reports deployment of multiple Babuk-derived ransomware variants; no financial motive is added.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1021 (Cinnamon Tempest)",
+              "url": "https://attack.mitre.org/groups/G1021/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1022",
+      "name": "ToddyCat",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1022 (ToddyCat)",
+              "url": "https://attack.mitre.org/groups/G1022/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1023",
+      "name": "APT5",
+      "labels": [
+        {
+          "tag": "edge-network",
+          "evidence": "The source explicitly reports network-device compromise, including zero-day exploitation.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1023 (APT5)",
+              "url": "https://attack.mitre.org/groups/G1023/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1023 (APT5)",
+              "url": "https://attack.mitre.org/groups/G1023/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1024",
+      "name": "Akira",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes extorting victims through both data theft and encryption.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1024 (Akira)",
+              "url": "https://attack.mitre.org/groups/G1024/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source describes ransomware and double-extortion operations against Windows and ESXi environments.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1024 (Akira)",
+              "url": "https://attack.mitre.org/groups/G1024/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1026",
+      "name": "Malteiro",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description identifies criminal banking-Trojan operations offered as a service.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1026 (Malteiro)",
+              "url": "https://attack.mitre.org/groups/G1026/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1028",
+      "name": "APT-C-23",
+      "labels": [
+        {
+          "tag": "mobile",
+          "evidence": "The description explicitly reports Android and iOS spyware operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1028 (APT-C-23)",
+              "url": "https://attack.mitre.org/groups/G1028/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1030",
+      "name": "Agrius",
+      "labels": [
+        {
+          "tag": "ransomware",
+          "evidence": "The source reports ransomware alongside destructive wiper activity; this label does not infer profit or treat every wiper as ransomware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1030 (Agrius)",
+              "url": "https://attack.mitre.org/groups/G1030/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1031",
+      "name": "Saint Bear",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1031 (Saint Bear)",
+              "url": "https://attack.mitre.org/groups/G1031/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1032",
+      "name": "INC Ransom",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The group description explicitly reports data extortion.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1032 (INC Ransom)",
+              "url": "https://attack.mitre.org/groups/G1032/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The group description explicitly identifies ransomware and data-extortion operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1032 (INC Ransom)",
+              "url": "https://attack.mitre.org/groups/G1032/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1033",
+      "name": "Star Blizzard",
+      "labels": [
+        {
+          "tag": "identity-cloud",
+          "evidence": "The source describes sustained credential phishing and remote email collection; this label does not imply a particular cloud provider.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1033 (Star Blizzard)",
+              "url": "https://attack.mitre.org/groups/G1033/",
+              "section": "Description; Techniques Used: T1114.002, T1539"
+            }
+          ],
+          "techniques": [
+            "T1114.002",
+            "T1539"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1034",
+      "name": "Daggerfly",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1034 (Daggerfly)",
+              "url": "https://attack.mitre.org/groups/G1034/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1035",
+      "name": "Winter Vivern",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK directly lists T1059.001 for this group. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1035 (Winter Vivern)",
+              "url": "https://attack.mitre.org/groups/G1035/",
+              "section": "Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1036",
+      "name": "Moonstone Sleet",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source explicitly reports financially motivated operations alongside espionage.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1036 (Moonstone Sleet)",
+              "url": "https://attack.mitre.org/groups/G1036/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1547.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1036 (Moonstone Sleet)",
+              "url": "https://attack.mitre.org/groups/G1036/",
+              "section": "Description; Techniques Used: T1547.001"
+            }
+          ],
+          "techniques": [
+            "T1547.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1037",
+      "name": "TA577",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes an initial-access broker distributing malware for follow-on intrusions.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1037 (TA577)",
+              "url": "https://attack.mitre.org/groups/G1037/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1038",
+      "name": "TA578",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to Latrodectus (S1160), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1038 (TA578)",
+              "url": "https://attack.mitre.org/groups/G1038/",
+              "section": "Software: S1160"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S1160"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G1039",
+      "name": "RedCurl",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1039 (RedCurl)",
+              "url": "https://attack.mitre.org/groups/G1039/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1040",
+      "name": "Play",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes double-extortion ransomware operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1040 (Play)",
+              "url": "https://attack.mitre.org/groups/G1040/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The description identifies a ransomware group using double extortion.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1040 (Play)",
+              "url": "https://attack.mitre.org/groups/G1040/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1041",
+      "name": "Sea Turtle",
+      "labels": [
+        {
+          "tag": "edge-network",
+          "evidence": "The source describes compromise of DNS infrastructure and service providers to redirect authentication traffic.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1041 (Sea Turtle)",
+              "url": "https://attack.mitre.org/groups/G1041/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1042",
+      "name": "RedEcho",
+      "labels": [
+        {
+          "tag": "endpoint-intrusion",
+          "evidence": "ATT&CK links this group to ShadowPad (S0596), whose catalog entry includes host platforms. This tag does not assign an espionage or state motive.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1042 (RedEcho)",
+              "url": "https://attack.mitre.org/groups/G1042/",
+              "section": "Software: S0596"
+            }
+          ],
+          "techniques": [],
+          "software": [
+            "S0596"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G1043",
+      "name": "BlackByte",
+      "labels": [
+        {
+          "tag": "ransomware",
+          "evidence": "The source identifies multiple versions of the group-associated ransomware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1043 (BlackByte)",
+              "url": "https://attack.mitre.org/groups/G1043/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1044",
+      "name": "APT42",
+      "labels": [
+        {
+          "tag": "mobile",
+          "evidence": "The description explicitly reports use of PINEFLOWER Android malware.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1044 (APT42)",
+              "url": "https://attack.mitre.org/groups/G1044/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1045",
+      "name": "Salt Typhoon",
+      "labels": [
+        {
+          "tag": "edge-network",
+          "evidence": "The description explicitly reports compromise of network infrastructure and publicly exposed edge devices.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1045 (Salt Typhoon)",
+              "url": "https://attack.mitre.org/groups/G1045/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1046",
+      "name": "Storm-1811",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The group description explicitly reports financial motivation.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1046 (Storm-1811)",
+              "url": "https://attack.mitre.org/groups/G1046/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source reports Black Basta ransomware deployment.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1046 (Storm-1811)",
+              "url": "https://attack.mitre.org/groups/G1046/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1047",
+      "name": "Velvet Ant",
+      "labels": [
+        {
+          "tag": "edge-network",
+          "evidence": "The source reports persistence in network appliances and exploitation of network-device vulnerabilities.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1047 (Velvet Ant)",
+              "url": "https://attack.mitre.org/groups/G1047/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1048",
+      "name": "UNC3886",
+      "labels": [
+        {
+          "tag": "edge-network",
+          "evidence": "The source describes exploitation of edge appliances and virtualization infrastructure.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1048 (UNC3886)",
+              "url": "https://attack.mitre.org/groups/G1048/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1049",
+      "name": "AppleJeus",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes operations intended to obtain and launder revenue, including cryptocurrency theft.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1049 (AppleJeus)",
+              "url": "https://attack.mitre.org/groups/G1049/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1050",
+      "name": "Water Galura",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes ransom negotiation and extortion using stolen data.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1050 (Water Galura)",
+              "url": "https://attack.mitre.org/groups/G1050/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source identifies operation of Qilin ransomware as a service.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1050 (Water Galura)",
+              "url": "https://attack.mitre.org/groups/G1050/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1051",
+      "name": "Medusa Group",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes double-extortion operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1051 (Medusa Group)",
+              "url": "https://attack.mitre.org/groups/G1051/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source identifies ransomware-as-a-service operations with double extortion.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1051 (Medusa Group)",
+              "url": "https://attack.mitre.org/groups/G1051/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1052",
+      "name": "Contagious Interview",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description reports financial operations alongside espionage.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1052 (Contagious Interview)",
+              "url": "https://attack.mitre.org/groups/G1052/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1052 (Contagious Interview)",
+              "url": "https://attack.mitre.org/groups/G1052/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1053",
+      "name": "Storm-0501",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source explicitly describes financially motivated criminal operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1053 (Storm-0501)",
+              "url": "https://attack.mitre.org/groups/G1053/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source reports deployment of several ransomware families.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1053 (Storm-0501)",
+              "url": "https://attack.mitre.org/groups/G1053/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1054",
+      "name": "MirrorFace",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.003 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1054 (MirrorFace)",
+              "url": "https://attack.mitre.org/groups/G1054/",
+              "section": "Description; Techniques Used: T1059.003"
+            }
+          ],
+          "techniques": [
+            "T1059.003"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1055",
+      "name": "VOID MANTICORE",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1055 (VOID MANTICORE)",
+              "url": "https://attack.mitre.org/groups/G1055/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1056",
+      "name": "TeamPCP",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The description explicitly reports financial motivation and credential-theft operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1056 (TeamPCP)",
+              "url": "https://attack.mitre.org/groups/G1056/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "identity-cloud",
+          "evidence": "The description explicitly identifies cloud-native operations and theft of cloud/CI credentials.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1056 (TeamPCP)",
+              "url": "https://attack.mitre.org/groups/G1056/",
+              "section": "Description; Techniques Used: T1528"
+            }
+          ],
+          "techniques": [
+            "T1528"
+          ],
+          "software": []
+        },
+        {
+          "tag": "ransomware",
+          "evidence": "The source reports ransomware/extortion operations alongside other criminal activity.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1056 (TeamPCP)",
+              "url": "https://attack.mitre.org/groups/G1056/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1057",
+      "name": "ShinyHunters",
+      "labels": [
+        {
+          "tag": "ecrime",
+          "evidence": "The source describes selling stolen credentials/personal data and extorting victims.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1057 (ShinyHunters)",
+              "url": "https://attack.mitre.org/groups/G1057/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        },
+        {
+          "tag": "identity-cloud",
+          "evidence": "ATT&CK records cloud-account abuse, application-token theft and cloud-storage access alongside credential theft.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1057 (ShinyHunters)",
+              "url": "https://attack.mitre.org/groups/G1057/",
+              "section": "Description; Techniques Used: T1078.004, T1528, T1530"
+            }
+          ],
+          "techniques": [
+            "T1078.004",
+            "T1528",
+            "T1530"
+          ],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1058",
+      "name": "The Gentlemen",
+      "labels": [
+        {
+          "tag": "ransomware",
+          "evidence": "The description identifies ransomware-as-a-service operations.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1058 (The Gentlemen)",
+              "url": "https://attack.mitre.org/groups/G1058/",
+              "section": "Description"
+            }
+          ],
+          "techniques": [],
+          "software": []
+        }
+      ]
+    },
+    {
+      "id": "G1059",
+      "name": "NIMBUS MANTICORE",
+      "labels": [
+        {
+          "tag": "endpoint-apt",
+          "evidence": "The group description supplies the reported espionage, surveillance, APT or military/intelligence context. ATT&CK directly lists T1059.001 for this group.",
+          "references": [
+            {
+              "name": "MITRE ATT&CK G1059 (NIMBUS MANTICORE)",
+              "url": "https://attack.mitre.org/groups/G1059/",
+              "section": "Description; Techniques Used: T1059.001"
+            }
+          ],
+          "techniques": [
+            "T1059.001"
+          ],
+          "software": []
+        }
+      ]
+    }
+  ]
+}

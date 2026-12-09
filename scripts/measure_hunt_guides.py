@@ -22,6 +22,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from insight import actor_archetypes
 from insight.hunt_guide import HuntGuide
 from insight.services.hunt_guides import _guide_parts
 from insight.threat_library import Library
@@ -38,9 +39,10 @@ from tests.quality.fixture_db import (
     subjects,
 )
 
+from scripts.guide_archetypes import summarize_coverage
 from scripts.guide_quality import score_guide, summarize
 
-FORMAT = 'insight-guide-census-2'
+FORMAT = 'insight-guide-census-3'
 MAX_SECONDS = 120
 HISTORICAL_COUNTS = {'actor': 178, 'theme': 13, 'industry': 15, 'software': 842}
 _TECHNIQUE = re.compile(r'\bT\d{4}(?:\.\d{3})?\b')
@@ -154,6 +156,19 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
                     if time.monotonic() - started >= MAX_SECONDS:
                         raise RuntimeError('The complete guide census exceeded its 120-second budget')
                     row: dict[str, Any] = {'dataset': dataset, 'kind': subject.kind, 'ref': subject.ref}
+                    group = catalog.groups.get(subject.ref) if subject.kind == 'actor' else None
+                    labels = group.archetypes if group else ()
+                    row.update(
+                        archetypes=[label.tag for label in labels],
+                        archetype_evidence=[asdict(label) for label in labels],
+                        archetype_status=(
+                            'not_applicable'
+                            if subject.kind != 'actor'
+                            else 'curated_static'
+                            if labels
+                            else 'unclassified_no_mapping'
+                        ),
+                    )
                     try:
                         guide, reports, techniques, _ = _guide_parts(
                             db, subject.kind, subject.ref, max_tlp='CLEAR', now=now
@@ -177,6 +192,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
                             metrics=metrics(guide, subject, techniques, catalog, report_urls),
                         )
                     rows.append(row)
+        mapping = actor_archetypes.catalog()
         catalog_info = {
             'edition': catalog.edition,
             'attack_version': catalog.attack_version,
@@ -185,6 +201,17 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'historical_catalog_counts': HISTORICAL_COUNTS,
             'historical_count_deltas': {
                 kind: counts[kind] - value for kind, value in HISTORICAL_COUNTS.items()
+            },
+            'archetypes': {
+                'version': mapping.version,
+                'sha256': mapping.sha256,
+                'reviewed_on': mapping.reviewed_on,
+                'notice': mapping.notice,
+                'taxonomy': dict(mapping.definitions),
+                'attack_version': mapping.attack_version,
+                'attack_source_url': mapping.attack_url,
+                'attack_source_sha256': mapping.attack_sha256,
+                'bundled_catalog_sha256': mapping.bundled_catalog_sha256,
             },
         }
     if time.monotonic() - started >= MAX_SECONDS:
@@ -204,7 +231,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'tier_verification': 'R21 pending; printed examples are not verified runnable hunts',
             'quality_score': 'Partial R02 documentation policy; not efficacy, verified quality or readiness',
             'quality_limits': 'Relevance, verification and freshness earn zero without structured evidence',
-            'archetypes': 'R05 pending; actor guides remain unclassified and R02 acceptance is incomplete',
+            'archetypes': 'Static ID labels; overlapping operational tags, not attribution or query evidence',
         },
         'summary': {
             dataset: {
@@ -220,6 +247,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             for dataset in ('empty', 'seeded')
         },
         'quality_summary': summarize(rows),
+        'archetype_summary': summarize_coverage(rows),
         'guides': rows,
     }
 
