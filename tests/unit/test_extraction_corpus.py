@@ -48,7 +48,33 @@ def test_corpus_provenance_and_coverage_are_complete() -> None:
             assert isinstance(source['page'], int)
             assert source['page'] > 0
         if licence['id'] == 'OGL-UK-3.0':
-            assert 'ncsc.gov.uk/' in str(licence['terms_source'])
+            assert licence['terms_source'] == (
+                'https://www.ncsc.gov.uk/section/keep-up-to-date/malware-analysis-reports'
+            )
+
+
+@pytest.mark.parametrize(
+    'terms_source',
+    [
+        'https://untrusted.example/ncsc.gov.uk/',
+        'https://untrusted.example/?source=ncsc.gov.uk/',
+        'https://www.ncsc.gov.uk.untrusted.example/ncsc.gov.uk/',
+    ],
+)
+def test_provenance_guard_rejects_untrusted_urls_containing_the_publisher_name(
+    monkeypatch: pytest.MonkeyPatch, terms_source: str
+) -> None:
+    """Regression: a substring check accepted an untrusted URL containing the publisher's domain."""
+    changed = []
+    for document in DOCUMENTS:
+        licence = cast(dict[str, object], document['licence'])
+        if licence['id'] == 'OGL-UK-3.0':
+            changed.append({**document, 'licence': {**licence, 'terms_source': terms_source}})
+        else:
+            changed.append(document)
+    monkeypatch.setitem(globals(), 'DOCUMENTS', changed)
+    with pytest.raises(AssertionError):
+        test_corpus_provenance_and_coverage_are_complete()
 
 
 def test_original_39_entries_improve_without_dilution_from_the_expansion() -> None:
