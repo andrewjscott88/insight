@@ -14,9 +14,11 @@ services:
       INSIGHT_SECURE_COOKIES: ${INSIGHT_SECURE_COOKIES:-0}
       # Most restrictive TLP label stored; RED is refused unless set to RED (docs/SECURITY.md).
       INSIGHT_MAX_TLP: ${INSIGHT_MAX_TLP:-AMBER+STRICT}
-      # Authenticator-app code at sign-in: off by default. Turn on with `make mfa-enable` (docs/RUNBOOK.md).
-      INSIGHT_MFA: ${INSIGHT_MFA:-off}
-      # Explicit temporary public access for development; defaults off. See docs/RUNBOOK.md.
+      # The built-in password needs an authenticator code by default. Pair one with `make mfa-enable`.
+      INSIGHT_MFA: ${INSIGHT_MFA:-on}
+      # A non-loopback bind requires hardening unless explicitly disabled. Empty keeps that default.
+      INSIGHT_REQUIRE_HARDENED: ${INSIGHT_REQUIRE_HARDENED:-}
+      # The release image refuses temporary open access, including on loopback. Use the public view.
       INSIGHT_DEV_NO_AUTH: ${INSIGHT_DEV_NO_AUTH:-off}
       # Read-only public view: visitors read TLP:CLEAR intelligence without signing in. Needs
       # INSIGHT_MAX_TLP=CLEAR; replaces INSIGHT_DEV_NO_AUTH (docs/RUNBOOK.md, "Public view").

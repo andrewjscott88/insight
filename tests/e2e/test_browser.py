@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from scripts.mfa_test_support import next_code
 
 from insight import __version__
 
@@ -28,6 +29,8 @@ pytestmark = pytest.mark.e2e
 
 BASE_URL = os.environ.get('INSIGHT_E2E_URL', '')
 PASSWORD = os.environ.get('INSIGHT_E2E_PASSWORD', '')
+MFA_SECRET = os.environ.get('INSIGHT_E2E_MFA_SECRET', '')
+_mfa_cookies: list[dict[str, Any]] = []
 if not BASE_URL or not PASSWORD:
     pytest.skip('set INSIGHT_E2E_URL and INSIGHT_E2E_PASSWORD to run browser tests', allow_module_level=True)
 playwright_api = pytest.importorskip('playwright.sync_api')
@@ -40,7 +43,11 @@ expect.set_options(timeout=TIMEOUT)
 def browser() -> Iterator[Any]:
     with playwright_api.sync_playwright() as playwright:
         # INSIGHT_E2E_CHROMIUM: an already-installed Chromium/Chrome instead of Playwright's download.
-        browser = playwright.chromium.launch(executable_path=os.environ.get('INSIGHT_E2E_CHROMIUM') or None)
+        spki = os.environ.get('INSIGHT_E2E_TLS_SPKI', '')
+        browser = playwright.chromium.launch(
+            executable_path=os.environ.get('INSIGHT_E2E_CHROMIUM') or None,
+            args=[f'--ignore-certificate-errors-spki-list={spki}'] if spki else [],
+        )
         yield browser
         browser.close()
 
@@ -53,10 +60,33 @@ def context(browser: Any) -> Iterator[Any]:
     context.close()
 
 
-def sign_in(page: Any, password: str = PASSWORD) -> None:
+def sign_in(page: Any, password: str = PASSWORD, *, fresh: bool = False) -> None:
+    global _mfa_cookies
+    if MFA_SECRET and password == PASSWORD and _mfa_cookies and not fresh:
+        # Ordinary UI tests reuse a real, live MFA session, like tabs of one analyst. Dedicated login and
+        # independent-device tests still take the complete form path. Revoked sessions never bypass it.
+        page.context.add_cookies(_mfa_cookies)
+        if page.context.request.get('/api/session').status == 200:
+            page.goto('/')
+            return
+        page.context.clear_cookies()
     page.goto('/login')
-    page.get_by_label('Workspace password').fill(password)
-    page.get_by_role('button', name='Open workspace').click()
+    for _ in range(3):
+        page.get_by_label('Workspace password').fill(password)
+        code = page.get_by_label('Authentication code')
+        if code.count():
+            code.fill(next_code(MFA_SECRET) if MFA_SECRET and password == PASSWORD else '000000')
+        with page.expect_response(
+            lambda response: response.url.endswith('/login') and response.request.method == 'POST'
+        ) as response:
+            page.get_by_role('button', name='Open workspace').click()
+        if response.value.status == 303:
+            page.wait_for_url(re.compile(r'/$'))
+            if MFA_SECRET and password == PASSWORD:
+                _mfa_cookies = [c for c in page.context.cookies() if c['name'] == 'insight_session']
+            return
+        if response.value.status != 401 or not MFA_SECRET or password != PASSWORD:
+            return
 
 
 def show(page: Any, section: str, tab: str | None = None) -> None:
@@ -83,7 +113,8 @@ def open_document(page: Any, title: str) -> None:
 def test_wrong_password_is_rejected(context: Any) -> None:
     page = context.new_page()
     sign_in(page, 'definitely-not-the-password')
-    expect(page.get_by_role('alert')).to_have_text('Incorrect password.')
+    error = 'Incorrect password or authentication code.' if MFA_SECRET else 'Incorrect password.'
+    expect(page.get_by_role('alert')).to_have_text(error)
     expect(page).to_have_url(re.compile(r'/login$'))
 
 
@@ -94,7 +125,7 @@ def test_version_is_available_after_sign_in(context: Any) -> None:
     assert context.request.get('/api/session').status == 401
 
     page = context.new_page()
-    sign_in(page)
+    sign_in(page, fresh=True)
     page.wait_for_url(BASE_URL.rstrip('/') + '/')
     session = context.request.get('/api/session')
     assert session.status == 200
@@ -258,7 +289,7 @@ def test_sign_out_everywhere_reaches_another_browser(browser: Any, context: Any)
     other_device.set_default_timeout(TIMEOUT)
     try:
         page = other_device.new_page()
-        sign_in(page)
+        sign_in(page, fresh=True)
         expect(page.get_by_role('heading', name='Intel brief', exact=True)).to_be_visible()
         page.goto('/logout')
         page.get_by_role('button', name='Sign out everywhere', exact=True).click()

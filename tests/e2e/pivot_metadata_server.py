@@ -61,6 +61,7 @@ def serve(port: int, folder: Path, provider: str) -> None:
             session_secret='synthetic-secret-' * 4,
             allowed_hosts=('127.0.0.1', 'localhost'),
             run_jobs=False,
+            mfa=False,
         )
     )
     with app.state.session_factory.begin() as db:

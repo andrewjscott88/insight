@@ -26,7 +26,7 @@ The Makefile wraps these (`make help`); the commands it runs are the ones in the
 | Smoke-test a running instance | `make smoke` (password from `.env`, no demo data) | `python scripts/smoke.py http://127.0.0.1:8080 --password "$INSIGHT_PASSWORD"` |
 | Version | `make version` | `docker compose exec insight insight --version` |
 | API key | `make api-key-create NAME=siem` · `make api-key-status` · `-rotate` · `-revoke` | `docker compose exec insight insight api-key …` |
-| Sign-in MFA (off by default) | `make mfa-enable` · `make mfa-disable` · `make mfa-status` · `make mfa-reset` | §4, "Sign-in second factor" |
+| Sign-in MFA (on by default) | `make mfa-enable` · `make mfa-disable` · `make mfa-status` · `make mfa-reset` | §4, "Sign-in second factor" |
 | Alert destinations | Settings › Watch terms: *Alerts* | `insight notify list`, `add`, `enable`, `disable` or `remove` ([alerts guide](ALERTS.md#manage-destinations-on-the-host)) |
 | Scheduled syncs (off by default) | Settings › Sources: *Start at* and *Sync by itself* | `docker compose exec insight insight schedule all --every 24h --at 00:00` · `insight schedule` lists them (§8) |
 | Default colour theme (System by default) | `make theme THEME=dark` · `make up THEME=light` | Set `INSIGHT_THEME` in `.env`, then `docker compose up -d` (§4, "Colour theme") |
@@ -68,10 +68,10 @@ Set in `.env` (Compose reads it) or the process environment. Real environment va
 | `INSIGHT_ALLOWED_HOSTS` | no | `localhost,127.0.0.1` | Host headers accepted. Anything else gets HTTP 400. |
 | `INSIGHT_SECURE_COOKIES` | no | `0` | Set `1` only behind HTTPS |
 | `INSIGHT_TRUSTED_PROXIES` | no | none | Reverse proxy address(es), IPs or CIDRs (`172.18.0.1`, `10.0.0.0/24`). See "Reverse proxy" below. `*` and malformed entries stop start-up. |
-| `INSIGHT_MFA` | no | `off` | `on` requires an authenticator-app code at sign-in (`make mfa-enable` pairs the app and sets it). Anything other than on/off stops start-up. |
-| `INSIGHT_DEV_NO_AUTH` | no | `off` | Temporary password-free operator access. Only `on` enables it; blank or `off` disables it. Invalid values or enabling it with MFA stop start-up. Anyone who can reach the site can enter and use its operator tools. See "Temporary password-free access" in §4. |
+| `INSIGHT_MFA` | no | `on` | `on` requires an authenticator-app code at sign-in (`make mfa-enable` pairs the app and sets it). Anything other than on/off stops start-up. |
+| `INSIGHT_DEV_NO_AUTH` | no | `off` | Temporary password-free operator access. Only `on` enables it; blank or `off` disables it. Invalid values or enabling it with MFA stop start-up. Only loopback source/development builds permit it; release images refuse it. See "Temporary password-free access" in §4. |
 | `INSIGHT_PUBLIC_VIEW` | no | `off` | Read-only public view: visitors who are not signed in read the TLP:CLEAR intelligence as viewers, with no writes, no downloads through the API and no settings. Only `on` enables it. Start-up refuses it unless `INSIGHT_MAX_TLP=CLEAR`, and together with `INSIGHT_DEV_NO_AUTH`. See "Public view" in §4. |
-| `INSIGHT_REQUIRE_HARDENED` | no | `off` | `on` refuses to start unless `INSIGHT_SECURE_COOKIES=1` and `INSIGHT_MFA=on` (and `INSIGHT_DEV_NO_AUTH` is off), naming each missing setting. For public deployments; see "Reverse proxy". Anything other than on/off stops start-up. CLI commands still run, so `make mfa-enable` can fix a refusal. |
+| `INSIGHT_REQUIRE_HARDENED` | no | automatic | `on` refuses to start unless `INSIGHT_SECURE_COOKIES=1` and `INSIGHT_MFA=on` (and `INSIGHT_DEV_NO_AUTH` is off), naming each missing setting. Required by default for non-loopback binds. Explicit off is logged every start and shown in Settings. Empty means automatic; a typo stops startup. CLI commands still run, so `make mfa-enable` can fix a refusal. |
 | `INSIGHT_MAX_TLP` | no | `AMBER+STRICT` | Most restrictive label stored. Reports at or raised to a higher label (i.e. TLP:RED) are refused on upload. `RED` allows everything. |
 | `INSIGHT_RUN_JOBS` | no | `on` | Run scheduled syncs in this process ([ADR 0018](adr/0018-opt-in-scheduled-syncs.md)). Nothing is scheduled until you choose a schedule (§8). Set `off` in every process but one if you run several. Anything other than on/off stops start-up. |
 | `INSIGHT_THEME` | no | `system` | Colour theme for browsers that have not picked one: `system` (follow each device's light/dark setting), `light` or `dark`. Each browser can override it with the Light/Dark/System buttons in the workspace header (`make theme THEME=dark` sets it). Anything else stops start-up. |
@@ -96,6 +96,35 @@ Never commit `.env`: a pre-commit hook and CI block it. Treat the file like the 
 
 Invalid values for `INSIGHT_TRUSTED_PROXIES`, `INSIGHT_MAX_TLP`, `INSIGHT_MFA`, `INSIGHT_DEV_NO_AUTH`, `INSIGHT_REQUIRE_HARDENED`, `INSIGHT_RUN_JOBS`, `INSIGHT_THEME` or the alert settings stop start-up with a message naming the
 variable, rather than running with a setting that silently does nothing.
+
+### Secure defaults and start-up check
+
+RM-04 changes startup defaults without changing the database schema. Before an upgrade:
+
+1. Back up the database and retain its current `INSIGHT_SESSION_SECRET`. It encrypts the authenticator
+   pairing; changing it requires deliberate recovery or re-pairing.
+2. Pair an authenticator with `insight mfa setup`. In Docker, use
+   `docker compose run --rm insight insight mfa setup`; this works even if the server refuses to start.
+   An omitted or empty `INSIGHT_MFA` now means `on`. Until pairing, the password sign-in is locked.
+3. For every non-loopback bind, configure HTTPS, `INSIGHT_SECURE_COOKIES=1`, allowed hosts and the
+   addresses of trusted reverse proxies. The image binds `0.0.0.0` inside the container, so host-side
+   loopback port publishing does not remove this requirement. Do not expose its plain HTTP port.
+4. Remove `INSIGHT_DEV_NO_AUTH=on` before starting a release image. For public reading use
+   `INSIGHT_PUBLIC_VIEW=on` with `INSIGHT_MAX_TLP=CLEAR`. Existing label and public-view checks still apply.
+5. Restart, sign in with the password and a fresh code, and open **Settings → Start-up self-check**.
+   Every item from `Settings.hardening_gaps()` has a fix-it link. Admin sessions alone can read this page;
+   API keys and public visitors cannot. After changing host settings, restart and check again.
+
+`INSIGHT_REQUIRE_HARDENED` has three choices: absent/empty chooses automatically from the actual bind;
+`on` requires the checks even on loopback; explicit `off` opts out and is logged on every start and shown
+in Settings. It never overrides the release-image or loopback-only development restrictions. An SSO-only
+instance uses its provider's second factor; an enabled password fallback still requires local MFA.
+
+`insight serve --host` supplies the actual bind through a private process context. Direct ASGI factory
+launches have an unknown bind and always require hardening by default; an environment value cannot
+claim that the listener is local. Unknown host names are also treated as non-loopback, without a DNS
+lookup. Use `insight serve` for local development. The self-check reports configured settings, not a
+live security assessment; an enabled but unpaired authenticator still locks password sign-in.
 
 ### Reverse proxy (public deployment)
 Put Insight behind a TLS-terminating reverse proxy (Caddy, nginx, Traefik); never expose port 8080 itself. The
@@ -123,14 +152,14 @@ Compose port stays bound to 127.0.0.1, so only the proxy on the same host can re
        proxy_set_header Connection "upgrade";
    }
    ```
-4. Turn on MFA (`make mfa-enable`), then add `INSIGHT_REQUIRE_HARDENED=on` to `.env`. From then on Insight
-   refuses to start if secure cookies or MFA are off, or password-free access is on, and names what to fix.
+4. Pair an authenticator (`docker compose run --rm insight insight mfa setup`). MFA is on by default.
+   The non-loopback listener already requires secure cookies and password MFA; startup names any gap.
 5. `docker compose up -d`. The log shows `Trusting X-Forwarded-For/-Proto from: …`. Sign in through the
    public URL to confirm.
 
-Without `INSIGHT_REQUIRE_HARDENED=on`, an instance that answers to a non-local host name or trusts a proxy logs
-one warning at start-up listing what is not hardened (secure cookies, MFA, password-free access). Loopback-only
-instances, such as `make dev`, stay quiet.
+With no explicit setting, every non-loopback bind requires hardening. `INSIGHT_REQUIRE_HARDENED=off` is
+an explicit opt-out, logged on every start and shown in Settings even when no gaps remain. A loopback bind
+uses the automatic local policy; its built-in password still needs MFA.
 
 Without step 1, sign-in through an HTTPS proxy fails with `403` (Insight sees `http`, the browser's `Origin`
 says `https`), and every client appears to come from the proxy's address. Forwarded headers from any other
@@ -172,45 +201,21 @@ replace the pairing on the host using the new `INSIGHT_SESSION_SECRET`. See
 
 ### Temporary password-free access
 
-`INSIGHT_DEV_NO_AUTH=on` deliberately lets anyone who can reach the site obtain the full browser operator
-session without a password. On a public domain, that means public access to stored reports, exports and
-editing tools. It is not a read-only public feed or a per-user account system. The setting is **off by
-default** and the workspace displays a notice while it is enabled.
+`INSIGHT_DEV_NO_AUTH=on` is available only to a source checkout or an intentionally built development
+image listening on a literal loopback address. `insight serve --host localhost` selects `127.0.0.1`
+without a name lookup; use `--host ::1` for IPv6 loopback. The release image refuses it on every bind,
+even if `INSIGHT_REQUIRE_HARDENED=off` or `INSIGHT_RELEASE_IMAGE=off` is set at runtime. Use the read-only
+public view to share TLP:CLEAR intelligence without a sign-in.
 
-To enable it temporarily:
+For a local disposable source fixture, keep the password and session secret, explicitly set
+`INSIGHT_MFA=off` and `INSIGHT_DEV_NO_AUTH=on`, then run `insight serve --host 127.0.0.1`.
+Do not forward that listener through a public proxy. Anyone reaching it gets the full operator workspace.
+The existing session, CSRF, origin, rate-limit and API-key controls still apply. To restore protection,
+remove `INSIGHT_DEV_NO_AUTH`, restore MFA and restart. All sessions from open mode then stop working.
 
-1. Keep the existing `INSIGHT_PASSWORD` and `INSIGHT_SESSION_SECRET`; both remain required and must still
-   meet their length requirements. Do not remove them from the environment.
-2. Set `INSIGHT_DEV_NO_AUTH=on` in the deployment's environment. `INSIGHT_MFA` must be `off`: combining MFA
-   and password-free access is rejected at start-up. Record any previous MFA setting for restoration.
-3. Recreate the container with the changed environment: `docker compose up -d --no-deps insight`. A plain
-   `docker compose restart` does not apply changed Compose environment values. For local Python, restart
-   `insight serve` with the new environment.
-4. From a fresh browser, open the site and confirm it enters the workspace without a password. A visit to
-   `/login` creates a normal expiring session and returns a `200` page that checks the session before
-   continuing to `/`. If scripts are blocked, use **Continue to workspace**. Check a link from another site
-   as well as direct entry; neither should loop back and forth between `/` and `/login`.
-
-The cookie, CSRF checks, same-origin checks, API-key rules and HTTPS/proxy settings remain in effect.
-An API request without a valid session or key still returns `401`, but anyone can obtain a session through
-`/login` while this mode is on. API-key TLP limits do not restrict the full operator session. Signing out,
-including **Sign out everywhere**, ends existing sessions but cannot keep visitors out while the mode is
-enabled: they can visit `/login` again. Password-form smoke scripts are for the normal protected mode;
-verify the open mode's entry page, session, CSRF and report access explicitly.
-
-To restore password protection:
-
-1. Set `INSIGHT_DEV_NO_AUTH=off` (or remove it) and restore the previous MFA setting, if any. Keep the
-   configured password and signing secret.
-2. Run `docker compose up -d --no-deps insight` again, or restart the local Python process with the changed
-   environment. The authentication-mode change invalidates sessions issued by the password-free mode.
-3. Confirm a fresh browser sees the password form, an old password-free session cannot read `/api/stats`,
-   and a request without any session or key returns `401`. Sign in with the retained password and, when
-   enabled, the authenticator code; then run the normal smoke check.
-
-Restoring sign-in stops future unauthenticated entry. It does not undo report changes or recall information
-that visitors viewed or exported during the open period. The [security record](SECURITY.md#temporary-public-operator-access)
-describes this tradeoff and the controls that remain.
+A development-only image can be built with `docker build --build-arg INSIGHT_RELEASE_IMAGE=off ...`.
+Its listener must still be loopback. The normal image build defaults to the release marker; the constant
+is written into its wheel before installation and cannot be changed with a container environment setting.
 
 ### Public view
 
@@ -337,7 +342,7 @@ affect the key. `429` responses with `Retry-After` mean a client exceeded its ra
 This second factor protects the workspace password (the built-in operator). People who sign in through your
 identity provider get their second factor there: require it in the provider's sign-in flow.
 
-MFA is **off by default**: sign-in asks for the password only. Turning it on adds a code from an authenticator
+MFA is **on by default**: sign-in needs the password and a code from a paired authenticator
 app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis, Bitwarden, ...). Two separate things are
 involved: **pairing** the app (stored in the database) and the **switch** `INSIGHT_MFA=on|off` (in `.env`).
 

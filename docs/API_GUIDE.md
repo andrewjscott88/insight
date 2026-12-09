@@ -1,5 +1,18 @@
 # API guide: every call, with curl
 
+## Read the start-up self-check
+
+After signing in as the operator or an admin, save the session cookie in a private cookie jar. This
+read-only HTML page requires that session; an API key cannot read configuration gaps.
+
+```bash
+curl --fail --cookie "$INSIGHT_COOKIE_JAR" "$INSIGHT_URL/settings/self-check"
+```
+
+The response lists every gap and a link to the matching runbook fix. It also shows an explicit hardening
+opt-out. Restart Insight after changing host settings, then reload the page. See
+[secure defaults](RUNBOOK.md#secure-defaults-and-start-up-check).
+
 ## Optional infrastructure lookups
 
 Enable RDAP or RIPEstat under **Settings › Sources › Infrastructure lookups**. Review a matching indicator

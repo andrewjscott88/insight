@@ -35,6 +35,7 @@ def make_app(database_url: str, *, provider: bool = True, **env: str) -> FastAPI
         password=PASSWORD,
         session_secret=SECRET,
         failed_login_delay=0,
+        mfa=False,
         oidc=oidc,
         allowed_hosts=('testserver', 'insight.example.org'),
     )

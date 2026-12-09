@@ -272,7 +272,9 @@ def count_queries() -> Callable[[Engine], AbstractContextManager[list[str]]]:
 @pytest.fixture
 def settings(database_url: str) -> Settings:
     # No per-failure sign-in delay in tests; tests that exercise the delay set it explicitly.
-    return Settings(database_url=database_url, password=PASSWORD, session_secret=SECRET, failed_login_delay=0)
+    return Settings(
+        database_url=database_url, password=PASSWORD, session_secret=SECRET, failed_login_delay=0, mfa=False
+    )
 
 
 @pytest.fixture
