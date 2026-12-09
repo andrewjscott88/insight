@@ -23,6 +23,7 @@ from ..appearance import (
     text_size_choice,
     theme_choice,
 )
+from ..csp_nicegui import install_csp_templates
 from ..models import SessionFactory
 from ..permissions import Permission
 from ..ratelimit import READ
@@ -136,6 +137,8 @@ def _settings(ws: Workspace) -> ui.expansion:
 def register_ui(app: FastAPI, session_factory: SessionFactory) -> None:
     """Register pages and mount NiceGUI after the backend routes and middleware."""
 
+    install_csp_templates()
+
     @ui.page('/', title=f'Insight · {TAGLINE}')
     async def workspace(request: Request) -> Response | None:
         caller = app.state.workspace_caller(request.session)
@@ -199,6 +202,7 @@ def register_ui(app: FastAPI, session_factory: SessionFactory) -> None:
         # instead of reloading it once NiceGUI's default 3 s have passed.
         reconnect_timeout=RECONNECT_SECONDS,
         show_welcome_message=False,
+        tailwind=False,  # Reviewed static utilities replace runtime style injection (ADR 0054).
     )
     # Quasar's 2 px loading bar is decoration (results are announced as messages), but it is an unnamed
     # progressbar outside the page's landmarks: hide it from assistive technology (axe, ADR 0017).

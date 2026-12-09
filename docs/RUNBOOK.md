@@ -67,6 +67,7 @@ Set in `.env` (Compose reads it) or the process environment. Real environment va
 | `INSIGHT_DATABASE_URL` | no | `sqlite:///<data dir>/insight.db` | e.g. `postgresql+psycopg://user:pass@host/insight` |
 | `INSIGHT_ALLOWED_HOSTS` | no | `localhost,127.0.0.1` | Host headers accepted. Anything else gets HTTP 400. |
 | `INSIGHT_SECURE_COOKIES` | no | `0` | Set `1` only behind HTTPS |
+| `INSIGHT_CSP` | no | `report` | Browser content security policy: `report` logs reported violations; `enforce` also blocks them. Other values refuse startup. See "Browser policy" below. |
 | `INSIGHT_TRUSTED_PROXIES` | no | none | Reverse proxy address(es), IPs or CIDRs (`172.18.0.1`, `10.0.0.0/24`). See "Reverse proxy" below. `*` and malformed entries stop start-up. |
 | `INSIGHT_MFA` | no | `off` | `on` requires an authenticator-app code at sign-in (`make mfa-enable` pairs the app and sets it). Anything other than on/off stops start-up. |
 | `INSIGHT_DEV_NO_AUTH` | no | `off` | Temporary password-free operator access. Only `on` enables it; blank or `off` disables it. Invalid values or enabling it with MFA stop start-up. Anyone who can reach the site can enter and use its operator tools. See "Temporary password-free access" in §4. |
@@ -135,6 +136,40 @@ instances, such as `make dev`, stay quiet.
 Without step 1, sign-in through an HTTPS proxy fails with `403` (Insight sees `http`, the browser's `Origin`
 says `https`), and every client appears to come from the proxy's address. Forwarded headers from any other
 address are ignored, so clients cannot forge their address or scheme.
+
+### Browser policy
+
+This release defaults to `INSIGHT_CSP=report`. The browser reports content security policy violations but
+does not block them. `INSIGHT_CSP=enforce` uses the same rules and blocks violations. Other values refuse
+startup. Restart after changing the setting. The existing host, Origin, sign-in and permission checks apply
+in both modes.
+
+HTML, API and static responses carry the policy, Permissions-Policy and same-origin opener/resource headers.
+Trusted page scripts and styles receive a fresh nonce, a random value for that response only. Page content
+never receives one. NiceGUI's component templates, styles and browser commands come from reviewed static
+assets; no runtime string compiler is enabled, even in report mode.
+
+The browser sends short diagnostics to `/csp-report`. They appear in the protected audit log as `security.csp`
+on `browser-policy`, with `verified: false`. A report is an untrusted claim, not proof of an attack. Insight
+keeps only the directive, disposition, resource category and status; it discards web addresses, source samples,
+policy text and nonces. Reports from public visitors use the `public:csp-report` actor and cannot grant
+workspace or API access. Separate byte and rate limits can discard reports during a storm.
+
+Before switching to enforce, exercise the browser workflow and review these diagnostics. The milestone gate
+runs the full browser/axe suite and ZAP against enforce mode. An empty audit log alone is not a compatibility
+test: reporting is best effort and browsers can omit or delay reports.
+
+For maintainers changing NiceGUI or UI code, use the hash-locked environment and local Node.js:
+
+```sh
+python scripts/build_csp_assets.py
+python scripts/build_csp_assets.py --check
+```
+
+Review the generated changes and rerun the enforced browser gate. These commands work offline and install
+nothing. Startup refuses framework files that differ from the reviewed manifest. Unknown templates, dynamic
+expressions or browser commands fail closed; add a finite reviewed implementation instead of widening the
+policy. [ADR 0054](adr/0054-content-security-policy.md) describes the integration and its limits.
 
 ## 3. First start
 

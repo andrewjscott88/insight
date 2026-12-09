@@ -32,6 +32,32 @@ instance (they were executed end to end before this guide was published); `bash`
 
 ## 1. Before you start
 
+### Browser policy reports
+
+Browsers submit content security policy reports to `POST /csp-report` without API credentials. To check the
+intake on a test instance, send one short diagnostic report:
+
+```bash
+curl -i -X POST "$INSIGHT_URL/csp-report" \
+  -H 'Content-Type: application/csp-report' \
+  --data '{"csp-report":{"effective-directive":"script-src-elem","blocked-uri":"inline","disposition":"report","status-code":200}}'
+```
+
+Expect `204` and one unverified `security.csp` audit entry. A modern browser batch uses:
+
+```bash
+curl -i -X POST "$INSIGHT_URL/csp-report" \
+  -H 'Content-Type: application/reports+json' \
+  --data '[{"type":"csp-violation","body":{"effectiveDirective":"script-src","blockedURL":"eval","disposition":"report"}}]'
+```
+
+Use at most eight records and 8 KiB per request. Every record counts toward the separate 10-per-address and
+100-per-instance burst budgets, which refill over a minute. Respect `Retry-After` on `429`. This endpoint
+does not sign you in, read intelligence or grant access to any other write. It discards reported web addresses
+and source text. The [reference](API.md#browser-policy-reports) lists formats and responses.
+
+### Your API credentials
+
 You need a running instance (`make up`, or `insight serve`) and, for scripts, the API key. There is one key at a
 time, created on the host; it is printed once and only its hash is stored:
 

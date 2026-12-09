@@ -21,6 +21,8 @@ log = logging.getLogger('insight.auth')
 PUBLIC_ROUTES: Final = frozenset(
     {
         ('GET', '/health'),
+        # ADR 0054: bounded diagnostic audit only; this grants no API or workspace write permission.
+        ('POST', '/csp-report'),
         ('GET', '/login'),
         ('POST', '/login'),
         ('GET', '/logout'),

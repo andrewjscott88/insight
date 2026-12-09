@@ -1,5 +1,21 @@
 # Security posture
 
+## Browser policy
+
+RM-03 ([ADR 0054](adr/0054-content-security-policy.md)) adds a nonce-based content security policy on HTML,
+API and static responses, plus Permissions-Policy and same-origin COOP/CORP headers. The release default is
+`INSIGHT_CSP=report`; `enforce` uses the same strict policy to block violations. There is no `unsafe-inline`
+or `unsafe-eval`. Trusted template source gets the nonce before rendering; arbitrary head/body content does
+not. Hash-checked NiceGUI integration uses finite precompiled components, commands and styles, refusing
+unknown runtime expressions even in report mode.
+
+The exact public `POST /csp-report` path accepts bounded diagnostic reports without granting other authority.
+It writes only fixed, unverified `security.csp` audit summaries, with no stored URL, nonce, policy, source
+sample or user agent. Body, batch, per-address and global limits bound this public write; it reads no
+intelligence and creates no session. Existing Origin checks apply, and all application writes keep their
+authentication, CSRF, role and TLP checks. See the [runbook](RUNBOOK.md#browser-policy) for rollout and the
+[API reference](API.md#browser-policy-reports) for the exact intake contract.
+
 ## Manual infrastructure connections
 
 Censys Platform receives one explicitly approved, reviewed public IPv4 or IPv6 address from a current

@@ -4,6 +4,11 @@
 
 ### Added
 
+- Browser responses now include a strict Content Security Policy, Permissions-Policy and same-origin opener
+  and resource policies. `INSIGHT_CSP=report` is the default for this release; `enforce` blocks violations.
+  Trusted page code uses a fresh nonce. Reviewed static NiceGUI templates, commands and styles replace
+  runtime string compilation. A bounded public report endpoint adds short, unverified `security.csp` audit
+  entries without saving page addresses or source code. [Browser policy](docs/RUNBOOK.md#browser-policy).
 - Weekly digests now synthesize the full seven-day technical reporting into up to three evidence-linked
   themes, with practical checks and clear limits on week-to-week comparisons. Daily digests keep their
   specific 24-hour lead. Weekly report details expand beneath the synthesis; old editions remain unchanged.
@@ -43,6 +48,11 @@
 
 ### Upgrade notes
 
+- No migration or new dependency is needed for the browser policy. Keep the locked NiceGUI version: startup
+  refuses framework files that differ from the reviewed CSP manifest. Maintainers who change UI components
+  or upgrade NiceGUI must rebuild and review the static assets with `python scripts/build_csp_assets.py`, then
+  run the browser and ZAP gates in enforce mode. An unknown template, dynamic expression or browser command
+  is refused even in report mode. `INSIGHT_CSP` accepts only `report` or `enforce`.
 - Migration `0035` adds the digest refresh interval. Existing schedules keep calendar mode (`0`); the new
   two-hour option (`120` minutes) requires an explicit admin choice. Back up before upgrading. Source
   schedules remain separately controlled and must match the collection slots. Downgrading `0035` disables

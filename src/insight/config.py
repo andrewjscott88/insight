@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Final, Self, cast
 
 from .appearance import DEFAULT_THEME, Theme, parse_theme
+from .csp import CspMode, parse_csp
 from .oidc_settings import OidcSettings
 from .schemas import TLP, TLP_LEVELS
 
@@ -160,8 +161,11 @@ class Settings:
     public_view: bool = False
     #: Sign-in through an OpenID Connect provider (``INSIGHT_OIDC_*``, ADR 0046); ``None``: password only.
     oidc: OidcSettings | None = None
+    #: Strict browser policy: report violations for one release; opt in to enforcement (ADR 0054).
+    csp: CspMode = 'report'
 
     def __post_init__(self) -> None:
+        parse_csp(self.csp)
         if self.dev_no_auth and self.mfa:
             raise RuntimeError('INSIGHT_DEV_NO_AUTH=on requires INSIGHT_MFA=off')
         if self.public_view and self.dev_no_auth:
@@ -238,6 +242,7 @@ class Settings:
             require_hardened=parse_require_hardened(env.get('INSIGHT_REQUIRE_HARDENED', '')),
             public_view=parse_public_view(env.get('INSIGHT_PUBLIC_VIEW', '')),
             oidc=OidcSettings.from_env(env),
+            csp=parse_csp(env.get('INSIGHT_CSP', '')),
         )
 
 

@@ -4,6 +4,8 @@
 name: Milestone gate
 
 on:
+  pull_request:
+    branches: [main]
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+']
   workflow_dispatch:
@@ -111,12 +113,14 @@ jobs:
           echo "E2E_PASSWORD=${password}" >> "$GITHUB_ENV"
           docker run -d --name insight --read-only --tmpfs /tmp --cap-drop ALL \
             --security-opt no-new-privileges:true -p 8080:8080 \
-            -e INSIGHT_MAX_TLP=RED \
+            -e INSIGHT_MAX_TLP=RED -e INSIGHT_CSP=enforce \
             -e INSIGHT_PASSWORD="${password}" -e INSIGHT_SESSION_SECRET="$(openssl rand -hex 32)" insight:rc
       - name: Install browser test tooling
         run: |
           pip install --require-hashes -r requirements-e2e.lock && pip install --no-deps -e .
           python -m playwright install --with-deps chromium
+      - name: Reviewed CSP browser assets are reproducible
+        run: python scripts/build_csp_assets.py --check
       - run: python scripts/smoke.py http://127.0.0.1:8080 --password "${E2E_PASSWORD}"
       - name: Playwright (Chromium)
         run: pytest tests/e2e -m e2e -v --junitxml=junit-e2e.xml
@@ -135,6 +139,8 @@ jobs:
             -z "-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true \
                 -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie \
                 -config replacer.full_list(0).replacement=${cookie}"
+      - name: No CSP, Permissions-Policy, COOP or CORP alerts at any risk level
+        run: python scripts/check_browser_headers.py zap/zap-report.json
       - if: failure()
         run: docker logs insight
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -197,7 +203,8 @@ jobs:
             --security-opt no-new-privileges:true \
             -v "${PWD}/sso-pki/ca.pem:/run/insight-sso/ca.pem:ro" \
             -e INSIGHT_PASSWORD="$(openssl rand -hex 16)" -e INSIGHT_SESSION_SECRET="$(openssl rand -hex 32)" \
-            -e INSIGHT_SECURE_COOKIES=1 -e INSIGHT_ALLOWED_HOSTS=insight.insight.test,127.0.0.1,localhost \
+            -e INSIGHT_SECURE_COOKIES=1 -e INSIGHT_CSP=enforce \
+            -e INSIGHT_ALLOWED_HOSTS=insight.insight.test,127.0.0.1,localhost \
             -e INSIGHT_TRUSTED_PROXIES=172.30.0.10 -e INSIGHT_PUBLIC_URL=https://insight.insight.test \
             -e INSIGHT_OIDC_ISSUER=https://idp.insight.test/realms/insight -e INSIGHT_OIDC_CLIENT_ID=insight \
             -e INSIGHT_OIDC_CLIENT_SECRET="${SSO_CLIENT_SECRET}" -e INSIGHT_OIDC_PRIVATE_NETWORK=on \
@@ -260,6 +267,8 @@ jobs:
           echo "Analyst session after the scan: HTTP $(session)" | tee -a "$GITHUB_STEP_SUMMARY"
           high="$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' zap/zap-active.json)"
           test "${high}" = 0
+      - name: No CSP, Permissions-Policy, COOP or CORP alerts at any risk level
+        run: python scripts/check_browser_headers.py zap/zap-active.json
       - if: failure()
         run: |
           for name in keycloak insight proxy; do

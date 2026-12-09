@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import secrets
 from typing import Any, Final
 from urllib.parse import urlsplit
 
@@ -10,7 +11,8 @@ from fastapi import FastAPI
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from ..ratelimit import IOC_EXPORT, MCP, READ, TAXII, WRITE, Policy
+from ..csp import CSP_REPORT_BYTES, CSP_REPORT_PATH, browser_policy
+from ..ratelimit import CSP_REPORT, CSP_REPORT_GLOBAL, IOC_EXPORT, MCP, READ, TAXII, WRITE, Policy
 
 MAX_BODY_BYTES: Final = 2_000_000
 
@@ -39,6 +41,13 @@ SECURITY_HEADERS: Final = (
     # by the Playwright gate). 'same-origin' still never leaks URLs to other sites.
     (b'referrer-policy', b'same-origin'),
     (b'cache-control', b'no-store'),
+    (
+        b'permissions-policy',
+        b'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), '
+        b'payment=(), usb=(), display-capture=(), browsing-topics=()',
+    ),
+    (b'cross-origin-opener-policy', b'same-origin'),
+    (b'cross-origin-resource-policy', b'same-origin'),
 )
 
 
@@ -114,11 +123,24 @@ class BoundaryMiddleware:
         if scope['type'] != 'http':
             await self.app(scope, receive, send)
             return
+        maximum = CSP_REPORT_BYTES if scope.get('path') == CSP_REPORT_PATH else MAX_BODY_BYTES
+        if (scope.get('method'), scope.get('path')) == ('POST', CSP_REPORT_PATH):
+            # Before parsing or buffering a report. A separate global bucket also bounds address rotation.
+            limiter = self.owner.state.csp_report_limiter
+            client = (scope.get('client') or ('unknown', 0))[0]
+            for caller, policy in (('all', CSP_REPORT_GLOBAL), (client, CSP_REPORT)):
+                decision = limiter.hit(caller, policy)
+                scope.setdefault('state', {})['rate_limit_headers'] = decision.headers()
+                if not decision.allowed:
+                    await Response('Too many reports', status_code=429, headers=decision.headers())(
+                        scope, receive, send
+                    )
+                    return
         try:
             size = int(headers.get('content-length', '0'))
         except ValueError:
-            size = MAX_BODY_BYTES + 1
-        if size > MAX_BODY_BYTES:
+            size = maximum + 1
+        if size < 0 or size > maximum:
             await Response('Request too large', status_code=413)(scope, receive, send)
             return
         if scope.get('method') in ('POST', 'PUT', 'PATCH'):
@@ -129,7 +151,7 @@ class BoundaryMiddleware:
                 if message['type'] == 'http.disconnect':
                     return
                 total += len(message.get('body', b''))
-                if total > MAX_BODY_BYTES:
+                if total > maximum:
                     await Response('Request too large', status_code=413)(scope, receive, send)
                     return
                 chunks.append(message)
@@ -165,6 +187,41 @@ class BoundaryMiddleware:
                 # HSTS only when the deployment says it is HTTPS-only; browsers ignore it over plain HTTP.
                 if secure and HSTS[0] not in present:
                     headers.append(HSTS)
+                message['headers'] = headers
+            await send(message)
+
+        await self.app(scope, receive, secure_send)
+
+
+class BrowserHeadersMiddleware:
+    """The outer response layer also covers host, origin, authentication and size refusals."""
+
+    def __init__(self, app: ASGIApp, owner: FastAPI) -> None:
+        self.app, self.owner = app, owner
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope['type'] != 'http':
+            await self.app(scope, receive, send)
+            return
+        nonce = secrets.token_urlsafe(32)
+        scope.setdefault('state', {})['csp_nonce'] = nonce
+        settings = self.owner.state.settings
+        policy_header = (
+            b'content-security-policy'
+            if settings.csp == 'enforce'
+            else b'content-security-policy-report-only'
+        )
+
+        async def secure_send(message: Message) -> None:
+            if message['type'] == 'http.response.start':
+                headers = list(message.get('headers', []))
+                present = {name.lower() for name, _ in headers}
+                headers.extend((name, value) for name, value in SECURITY_HEADERS if name not in present)
+                if settings.secure_cookies and HSTS[0] not in present:
+                    headers.append(HSTS)
+                # Always append our policy. Multiple CSP policies intersect rather than weaken one another.
+                headers.append((policy_header, browser_policy(nonce).encode('ascii')))
+                headers.append((b'reporting-endpoints', b'insight-csp="/csp-report"'))
                 message['headers'] = headers
             await send(message)
 

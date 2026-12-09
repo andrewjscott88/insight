@@ -41,6 +41,31 @@ page is the field-by-field reference.
 
 ## Authentication and request rules
 
+### Browser policy reports
+
+`POST /csp-report` is a public diagnostic endpoint. It creates no session and grants no API access. It accepts
+`application/csp-report` with a `{"csp-report": {...}}` body, or `application/reports+json` with a list of 1–8
+`{"type":"csp-violation","body":{...}}` records. The whole body is at most 8,192 bytes, even when chunked.
+Unknown fields and wrong types are refused. Every record must name an `effective-directive` or
+`violated-directive` (modern spelling: `effectiveDirective`). Browser URL, policy and sample fields are
+accepted only within bounds and discarded before audit storage.
+
+Successful submissions answer `204` with no body. Invalid reports answer `400`, oversized bodies `413`, wrong
+media types `415`, and exhausted budgets `429` with `Retry-After`. The separate budgets allow a burst of 10
+records per address and 100 instance-wide, refilling over 60 seconds. Every batch record counts. The normal
+same-origin check applies; this endpoint alone does not require a browser CSRF token or a bearer key.
+
+Each record adds `security.csp` on object `browser-policy`: `{directive, disposition, blocked_type, status,
+verified:false}`. Values are fixed categories, never source text or web addresses. A valid browser session
+provides its actor; anonymous reports use `public:csp-report`. Reports are untrusted claims. Read them through
+the existing protected audit interface; this adds no public read route. See [ADR 0054](adr/0054-content-security-policy.md).
+
+HTML, API and static responses include the policy and the same-origin opener/resource headers.
+`INSIGHT_CSP=report` uses `Content-Security-Policy-Report-Only` (default this release); `enforce` uses
+`Content-Security-Policy`. Both advertise `/csp-report` through `report-uri` and `Reporting-Endpoints`/`report-to`.
+
+### Sign-in and authenticated calls
+
 1. `GET /login` returns a form containing `csrf_token` (also stored in the session cookie `insight_session`,
    HttpOnly, SameSite=Strict).
 2. `POST /login` (form fields `csrf_token`, `password`, and `otp` when MFA is on) → `303` to `/` on

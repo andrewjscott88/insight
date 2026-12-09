@@ -234,7 +234,8 @@ hunt and incident support, not a full IR or case platform.
 
 - [ ] **RM-01** (S) Green nightly, patched image, close #91. Depends on: none.
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift. Depends on: RM-01.
-- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Depends on: none.
+- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Implementation:
+  [ADR 0054](docs/adr/0054-content-security-policy.md); enforced browser and ZAP acceptance evidence pending.
 - [ ] **RM-04** (M) Secure by default for any non-loopback deployment. Depends on: none.
 - [ ] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none. Records the standing constraints below; the integration-posture ADR is an approved decision (8 December 2026; the ADR file is still to be written): Insight may push to EDR and SIEM destinations.
 - [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects. Depends on: none.

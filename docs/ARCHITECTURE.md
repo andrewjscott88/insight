@@ -142,9 +142,21 @@ versioned yet; breaking changes are listed in the CHANGELOG. Usage: [API_GUIDE](
 
 ### Request pipeline
 
+Browser policy headers have an outer response wrapper immediately after trusted proxy handling and before
+host/session/boundary checks, so early refusals carry the policy too. `csp.py` owns the policy vocabulary;
+`csp_nicegui.py` applies nonces to reviewed template source and checks the framework manifest. Static assets
+built by `scripts/build_csp_assets.py` supply finite component render functions, browser commands and utility
+styles without runtime string compilation. See [ADR 0054](adr/0054-content-security-policy.md).
+
+The exact public diagnostic `POST /csp-report` is a separate bounded write to the existing audit table through
+`services/browser_reports.py`. It has no intelligence read, session creation or permission-granting effect.
+Every report is marked unverified, sensitive report fields are discarded, and independent per-address/global
+budgets limit audit writes. Other routes keep the existing permission matrix and protected-route sweeps.
+
 ```
 TLS reverse proxy (optional; the container listens on loopback)
  → ProxyHeaders       only from INSIGHT_TRUSTED_PROXIES: real client address and scheme (uvicorn's middleware)
+ → BrowserHeaders     fresh CSP nonce, report/enforce policy and browser headers on HTTP responses
  → TrustedHost        Host must be in INSIGHT_ALLOWED_HOSTS
  → Session            signed cookie; the session ID must be stored and unexpired (operator_sessions), and
                       name the operator or a person with a role who is not disabled (users)

@@ -3,7 +3,7 @@
 <head>
 {% include '_theme_head.html' %}
 <title>Signing in · Insight</title>
-<script src="/static/sso-continue.js" defer></script>
+<script nonce="{{ request.state.csp_nonce }}" src="/static/sso-continue.js" defer></script>
 </head>
 <body class="login-page">
 <main class="login-card">
