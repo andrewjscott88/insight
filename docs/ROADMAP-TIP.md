@@ -631,7 +631,9 @@ item in this phase may contradict them, and RM-05 records them in `ROADMAP.md`.
   hunt guides stay deterministic.
 - **Read-only MCP for outside agents.** Outside agents, such as Shift, may read Insight through the read-only MCP
   endpoint ([ADR 0039](adr/0039-read-only-mcp.md)). MCP gains no write tools, and returned report text is untrusted
-  data for the consuming agent.
+  data for the consuming agent. **Shift posting hunt results back** (R33, R42) was approved on 8 December 2026
+  through a scoped REST write path (the hunt results endpoint, a named key with a write scope). It never goes
+  through MCP: MCP stays read-only for outside agents.
 
 **Reconciliation with the hunt-guide plan.** The improvement roadmap has 71 items: RM-01 to RM-78 with seven retired
 IDs (RM-35, RM-37, RM-38, RM-39, RM-40, RM-47, RM-60; see below). Three are folded into existing hunt-guide items and
@@ -650,13 +652,15 @@ RM-71 (R21 fixtures), RM-72 (R38), RM-73 (R33), RM-74 (R15, R40), RM-75 (R17, R4
 **Retired IDs (not reused).** RM-35 AI evaluation harness, RM-37 AI-assisted extraction, RM-38 AI drafting, RM-39 AI
 triage assistant, RM-40 AI-assisted hunt and detection drafting (all model features inside Insight, contrary to TIP
 3.6 and ADR 0049); RM-47 separate workers, a durable queue and high availability (contrary to single-worker); RM-60
-agentic SOC loop with outside agents (a two-way agent write path; outside agents stay read-only consumers). New IDs
-continue from RM-79.
+agentic SOC loop with outside agents (a two-way agent loop). The approved Shift result write-back is narrower: a
+scoped REST write path only, never MCP. New IDs continue from RM-79.
 
-**Boundary check.** Phase 4 says response and incident tracking belong to a separate tool, and ADR 0036 replaced
-incident-style cases with intelligence products. RM-23 (incident-support workspace), RM-15 (false-positive workflow),
-RM-67 (progress tracker) and RM-72 (hunt notebook) record analyst work inside Insight. Each states that it is scoped
-to intelligence context and evidence, not case management or SOAR. Confirm that scope before building them.
+**Hunt and incident support scope.** Phase 4 says response and incident tracking belong to a separate tool, and ADR
+0036 replaced incident-style cases with intelligence products. RM-15 (false-positive workflow), RM-23
+(incident-support workspace), RM-67 (progress tracker) and RM-72 (hunt notebook) all stay. They need an ADR that
+amends or supersedes ADR 0036's "doesn't track response" scope. The scope of that ADR is **hunt and incident
+support**: analysts record hunt runs, evidence and the intelligence support they give to an incident. It is not a
+full IR or case platform. This ADR is needed and approved in principle; the ADR file is not written yet.
 
 ### Themes at a glance
 
@@ -1149,15 +1153,16 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
   2. **External agents are read-only consumers.** Record in the MCP guide (`docs/MCP.md`) and ADR 0039 that
      outside agents, such as Shift, may query Insight through the read-only MCP endpoint, and that Insight never
      calls or embeds a model.
-  3. **Integration posture ADR** (the next free ADR number, 0053 or later). This is a new decision, not a
-     reversal of the constraints above. Insight may push labelled, expiring indicators and detection content to
-     operator-named destinations (SIEM, EDR, SOAR, ticketing). It never runs searches against telemetry, and it
-     never pushes without an explicit per-destination switch.
+  3. **Integration posture ADR** (the next free ADR number, 0053 or later). **Approved decision (8 December 2026);
+     the ADR file is still to be written.** It is a new decision, not a reversal of the constraints above.
+     Insight may push labelled, expiring indicators and detection content to operator-named destinations,
+     including EDR and SIEM. It never runs searches against telemetry, and it never pushes without an explicit
+     per-destination switch.
 - **Why:** Clear standing constraints keep the decision history trustworthy. They also shape the design:
   deterministic, evidence-first content, and reliability work on one node.
 - **Acceptance criteria:** The standing-constraints note is on `ROADMAP.md` and cites the 26 Nov decisions and
   the maintainer's 8 December 2026 reaffirmation. The MCP guide states the read-only boundary for outside agents. The integration
-  posture ADR is accepted. No roadmap item adds model features or multiple workers.
+  posture ADR is written and accepted (the decision is already approved). No roadmap item adds model features or multiple workers.
 
 #### RM-11. Second-maintainer readiness
 
@@ -1993,8 +1998,23 @@ All targets are estimates to be confirmed when each phase starts. Each metric sh
 | 11 | **Pipeline flakiness hides real failures.** | Medium | Medium | Treat red nightlies as stop-the-line (RM-01); quarantine flaky tests with an owner and a date. |
 | 12 | **Query conversions are wrong for a backend.** A converted SPL, KQL or Wazuh query silently misses events. | Medium | High | Golden-output tests and backend validation (RM-68, RM-77); label conversions "review before deploying"; field-profile warnings for unmapped fields. |
 | 13 | **Hunt-guide content doesn't scale.** Few reviewers can keep hundreds of guides current. | Medium | Medium | Template catalog as data (R18), freshness signal (RM-74), community packs with review (RM-75, RM-77). |
+| 14 | **Shift's result write-back widens the write surface.** A result could be taken as a change in confidence or attribution. | Low | Medium | Resolved by the 8 December 2026 decision: a scoped REST write path only, never MCP; named keys (RM-08); results never raise attribution or indicator confidence (R34); a confirmed hit becomes a sighting only after analyst review (R33). |
+| 15 | **Hunt and incident support drifts into case management or response tracking.** | Medium | Medium | Resolved in principle by the 8 December 2026 decision: RM-15, RM-23, RM-67 and RM-72 stay, and an ADR (approved in principle, to be written) amends or supersedes ADR 0036 to allow hunt and incident support, not a full IR or case platform. |
+| 16 | **Outbound pushes to EDR or SIEM send wrong indicators.** | Low | High | Resolved in principle by the 8 December 2026 decision approving the RM-05 integration posture: labelled, expiring indicators only, explicit per-destination switch, dry run and rollback (RM-45). The ADR file is still to be written. |
 
 ### 5.24 Open questions for the maintainer
+
+Answered (8 December 2026):
+
+- **R33 and R42: approved.** Shift may post hunt results back through a scoped REST write path. It must never go
+  through MCP, and MCP stays read-only for outside agents.
+- **RM-05: its integration-posture ADR is approved.** Insight may push to EDR and SIEM destinations. The ADR file
+  is still to be written.
+- **RM-15, RM-23, RM-67 and RM-72 stay.** They need an ADR that amends or supersedes ADR 0036's "doesn't track
+  response" scope, scoped to hunt and incident support (not a full IR or case platform). That ADR is needed and
+  approved in principle; it is not written yet.
+
+Still open:
 
 1. Which three to five design partners or SOCs should rank the Next phase?
 2. What is the commercial target (open-core self-hosted, an MSSP channel, federal, or a mix)? This orders RM-55 to RM-59.

@@ -91,7 +91,7 @@ telemetry execution inside Insight.
 **P6 Exchange**
 
 - [ ] [#152](https://github.com/andrewjscott88/insight/issues/152) **R41** (M) STIX and TAXII carry runnable hunts. Depends on: R17, R21.
-- [ ] [#151](https://github.com/andrewjscott88/insight/issues/151) **R42** (L) Shift-Harness export. Depends on: R17, R21, R33. Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59).
+- [ ] [#151](https://github.com/andrewjscott88/insight/issues/151) **R42** (L) Shift-Harness export. Depends on: R17, R21, R33. Shift side: [Shift-Harness#59](https://github.com/andrewjscott88/Shift-Harness/issues/59). Approved (8 December 2026): Shift may post hunt results back through a scoped REST write path (R33, #150), never through MCP.
 
 Delivery order: land P0 and P1 (R01 to R16) first; this is RM-06 in the improvement program.
 
@@ -183,7 +183,7 @@ Reconciled with the hunt-guide plan, not duplicated:
 - [ ] **RM-64** (L) Guided-hunt flow: hypothesis to write-up. Depends on: R01–R16, R17 (#145), R38 (#180).
 - [ ] **RM-65** (M) Decision trees for benign versus malicious. Depends on: R18 (#146).
 - [ ] **RM-66** (S) Difficulty levels and estimated time. Depends on: R18 (#146).
-- [ ] **RM-67** (M) Progress tracker and checklists. Depends on: RM-64, R38 (#180).
+- [ ] **RM-67** (M) Progress tracker and checklists. Depends on: RM-64, R38 (#180). Stays; needs the hunt and incident support ADR (approved in principle, not written) that amends ADR 0036.
 - [ ] **RM-68** (L) Query formats, one-click copy and export, and field-mapping profiles. Depends on: R20 (#147).
 - [ ] **RM-69** (M) ATT&CK technique context and visuals. Depends on: RM-21, R37 (#179).
 - [ ] **RM-74** (M) Links to actors, campaigns, CVEs and threat guides, plus a freshness signal. Depends on: R15 (#143), R40 (#182).
@@ -193,7 +193,7 @@ Reconciled with the hunt-guide plan, not duplicated:
 **Later (3–6 months)**
 
 - [ ] **RM-71** (L) Sample logs and expected hits for rehearsal. Depends on: RM-41, RM-36.
-- [ ] **RM-72** (L) Hunt notebook, evidence capture and template-generated write-up. Depends on: RM-64, RM-29, R38 (#180). Assembled from stored fields and templates only; no model writes any text.
+- [ ] **RM-72** (L) Hunt notebook, evidence capture and template-generated write-up. Depends on: RM-64, RM-29, R38 (#180). Assembled from stored fields and templates only; no model writes any text. Stays; needs the hunt and incident support ADR (approved in principle, not written) that amends ADR 0036.
 - [ ] **RM-73** (M) From hunt to detection and sightings. Depends on: RM-16, RM-52, RM-41.
 - [ ] **RM-75** (L) Shareable hunt-guide format and community packs. Depends on: R17 (#145), R41 (#152), RM-68.
 - [ ] **RM-78** (M) The "wow" demo path. Depends on: RM-64, RM-68, R36 (#178), RM-71, RM-72, RM-76, RM-36.
@@ -223,7 +223,10 @@ The guided-hunt flagship is in the section above.
 single-worker (TIP 3.5, #16). Insight has no AI: it writes nothing with a model and calls or embeds none (TIP 3.6,
 [docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md), ADR 0049). Outside agents, such as Shift, read Insight only through
 the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md)); MCP gains no write tools. No item below
-may contradict these.
+may contradict these. Approved (8 December 2026): Shift may post hunt results back through a scoped REST write path
+(R33), never through MCP. Also approved: the RM-05 integration-posture ADR (Insight may push to EDR and SIEM
+destinations; the ADR file is still to be written), and in principle an ADR that amends or supersedes ADR 0036 to allow
+hunt and incident support, not a full IR or case platform.
 
 **Now (0–30 days)**
 
@@ -231,7 +234,7 @@ may contradict these.
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift. Depends on: RM-01.
 - [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers. Depends on: none.
 - [ ] **RM-04** (M) Secure by default for any non-loopback deployment. Depends on: none.
-- [ ] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none. Records the standing constraints below; the integration-posture ADR is a new decision that needs the maintainer's approval.
+- [ ] **RM-05** (S) Record the standing constraints and the integration posture. Depends on: none. Records the standing constraints below; the integration-posture ADR is an approved decision (8 December 2026; the ADR file is still to be written): Insight may push to EDR and SIEM destinations.
 - [ ] **RM-07** (M) Extraction corpus, phase 1, and two known defects. Depends on: none.
 - [ ] **RM-08** (M) Named, scoped, multiple API keys. Depends on: none. A key with the `mcp` scope never carries a write scope.
 - [ ] **RM-09** (S) Public metrics and trust page. Depends on: RM-01, RM-07.
@@ -243,14 +246,14 @@ may contradict these.
 - [ ] **RM-12** (L) Versioned, documented API (`/api/v1`). Depends on: RM-08.
 - [ ] **RM-13** (L) Connector and plugin SDK. Depends on: RM-12. Plugins make no model calls (ADR 0049, TIP 3.6).
 - [ ] **RM-14** (M) Indicator expiry and lifecycle states. Depends on: RM-10.
-- [ ] **RM-15** (M) False-positive workflow. Depends on: RM-10, RM-14, RM-16.
+- [ ] **RM-15** (M) False-positive workflow. Depends on: RM-10, RM-14, RM-16. Stays; needs the hunt and incident support ADR (approved in principle, not written) that amends ADR 0036.
 - [ ] **RM-16** (M) Sightings feedback, version 2. Depends on: RM-08.
 - [ ] **RM-17** (L) More indicator kinds, precision-first. Depends on: RM-07.
 - [ ] **RM-18** (M) Triage enrichment API and bulk lookup. Depends on: RM-12, RM-14.
 - [ ] **RM-19** (L) SIEM integrations, wave 1. Depends on: RM-05 (integration posture ADR), RM-08, RM-13, RM-14.
 - [ ] **RM-21** (M) ATT&CK coverage map: threat versus defence. Depends on: R20 (#147), R30 (#173), R37 (#179).
 - [ ] **RM-22** (L) Vulnerability prioritisation, version 2. Depends on: RM-14.
-- [ ] **RM-23** (L) Incident-support workspace. Depends on: RM-18, RM-26. Boundary check needed against ADR 0036 and the Phase 4 boundary (no response tracking).
+- [ ] **RM-23** (L) Incident-support workspace. Depends on: RM-18, RM-26. Stays; needs the hunt and incident support ADR (approved in principle, not written) that amends ADR 0036.
 - [ ] **RM-24** (M) Intelligence requirements program, version 2. Depends on: RM-26.
 - [ ] **RM-25** (M) Adversary, campaign and malware tracking, version 2. Depends on: R16 (#144).
 - [ ] **RM-26** (L) Recipient groups and per-user TLP ceilings. Depends on: none.
