@@ -604,7 +604,8 @@ The per-key sharing ceiling applies to each result. [MCP guide](MCP.md), [ADR 00
 ## Phase 5 — Blue-team improvement program (planned 8 December 2026)
 
 Proposed, not scheduled, and not part of the milestone checklist total below. Phases 0 to 4 make Insight a
-strong single-team workbench. Phase 5 is the plan to make it the TIP a whole blue team works from every day:
+strong single-team workbench. Insight is single-user for now (8 December 2026). Phase 5 is the plan to make it the
+TIP its analyst works from every day, and that a whole blue team can work from once Insight goes multi-user:
 triage, the indicator lifecycle, hunting, detection engineering, vulnerability prioritisation, incident support,
 adversary tracking, finished intelligence, sharing, integrations with any SIEM, SOAR, EDR or ticketing stack, a
 read-only interface for outside agents, and analyst training. It is vendor- and SIEM-agnostic: Sigma is the
@@ -621,6 +622,10 @@ hunt-guide plan L means more than one week.
 
 **Standing constraints.** These are maintainer decisions of 26 November 2026, reaffirmed on 8 December 2026. No
 item in this phase may contradict them, and RM-05 records them in `ROADMAP.md`.
+
+- **Single user for now** (8 December 2026). One analyst runs Insight, plus the read-only public view. Items that
+  only serve several people, RM-26, RM-57, RM-58 and RM-59, are deferred until Insight goes multi-user; they are
+  not retired. Items that depend on RM-26 deliver their single-user parts first.
 
 - **Single worker.** Insight runs as one worker with an in-process job runner (TIP 3.5, multi-worker deployments,
   #16, was taken off the roadmap). Rate limits stay in memory. Reliability work stays on one node: PostgreSQL,
@@ -1112,8 +1117,8 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-57. SAML 2.0 and SCIM provisioning
 
-- **Phase:** Future (6–12+ months) · **Theme:** PLT · **Effort:** L · **Impact:** Medium
-- **Depends on:** RM-26
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** PLT · **Effort:** L · **Impact:** Medium
+- **Depends on:** RM-26 (deferred)
 - **Links:** ADR 0046 (OIDC only), `oidc.py`
 - **What:** SAML 2.0 sign-in for identity providers without OIDC, and SCIM 2.0 for automated joiner, mover and
   leaver handling, with group mapping to roles and recipient groups. Test against Entra ID, Okta and Keycloak in
@@ -1124,7 +1129,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-58. Multi-tenancy for MSSPs and federations
 
-- **Phase:** Future (6–12+ months) · **Theme:** PLT/COM · **Effort:** XL · **Impact:** High
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** PLT/COM · **Effort:** XL · **Impact:** High
 - **Depends on:** RM-26, RM-30
 - **Links:** ADR 0003 (single query layer)
 - **What:** Tenant isolation on PostgreSQL using row-level security, with a tenant ID on every table and the
@@ -1413,7 +1418,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 #### RM-23. Incident-support workspace
 
 - **Phase:** Next (1–3 months) · **Theme:** IR · **Effort:** L · **Impact:** High
-- **Depends on:** RM-18, RM-26
+- **Depends on:** RM-18 (parts for several people wait for RM-26, deferred)
 - **Links:** ADR 0029 (cases), ADR 0036 (products replaced cases), `services/cases.py`
 - **What:** Add an incident-scoped intelligence workspace, not a case-management or SOAR tool. An incident record
   (an external ticket ID plus a title) collects:
@@ -1445,7 +1450,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 #### RM-24. Intelligence requirements program, version 2
 
 - **Phase:** Next (1–3 months) · **Theme:** ADV/RPT · **Effort:** M · **Impact:** Medium
-- **Depends on:** RM-26
+- **Depends on:** none for the single-user parts (parts for several people wait for RM-26, deferred)
 - **Links:** ADR 0032, `services/requirements.py`, `services/requirement_matches.py`
 - **What:** Add a stakeholder register (team, role, decisions supported), PIR owners and review dates, a
   collection plan that maps each PIR to the sources and enrichments that answer it, coverage gaps ("PIR-3 has no
@@ -1479,7 +1484,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 #### RM-29. Finished-intelligence templates, dissemination and feedback
 
 - **Phase:** Next (1–3 months) · **Theme:** RPT · **Effort:** M · **Impact:** Medium
-- **Depends on:** RM-26
+- **Depends on:** none for the single-user parts (parts for several people wait for RM-26, deferred)
 - **Links:** ADR 0036, `services/products.py`, `product_pdf.py`, `product_markdown.py`
 - **What:** Add product templates: flash alert, spot report, INTSUM (daily or weekly), threat assessment, actor
   profile, vulnerability advisory, post-incident intelligence report and executive brief. Each has required
@@ -1586,7 +1591,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-26. Recipient groups and per-user TLP ceilings
 
-- **Phase:** Next (1–3 months) · **Theme:** SHR/PLT · **Effort:** L · **Impact:** High
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** SHR/PLT · **Effort:** L · **Impact:** High
 - **Depends on:** none
 - **Links:** ADR 0046 ("Per-user TLP ceilings and recipient groups" deferred), ADR 0009, 0013, 0014, README *Handling sensitive intelligence*
 - **What:** Add recipient groups (teams and external partners), per-person and per-group TLP ceilings, and
@@ -1601,7 +1606,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 #### RM-44. Sharing, version 2: TAXII write, MISP sync and ISAC onboarding
 
 - **Phase:** Later (3–6 months) · **Theme:** SHR · **Effort:** L · **Impact:** High
-- **Depends on:** RM-26
+- **Depends on:** none for the single-user parts (parts for several people wait for RM-26, deferred)
 - **Links:** ADR 0026, ADR 0040, `taxii.py`, `taxii_client.py`, `misp_remote.py`, `docs/MISP.md`, `docs/TAXII.md`
 - **What:**
   - **TAXII 2.1 write:** optional inbox collections where trusted partners or tools can `POST` STIX objects into
@@ -1620,7 +1625,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 #### RM-61. Federated sharing between Insight instances
 
 - **Phase:** Future (6–12+ months) · **Theme:** SHR · **Effort:** L · **Impact:** Medium
-- **Depends on:** RM-44, RM-26
+- **Depends on:** RM-44 (per-partner groups wait for RM-26, deferred)
 - **Links:** ADR 0026
 - **What:** Instance-to-instance trust groups using TAXII 2.1 with mutual TLS or signed objects. Add per-partner
   TLP and reuse policy, sightings exchange (anonymised counts where agreed) and a partner directory. Peer
@@ -1824,7 +1829,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-59. FedRAMP, CMMC and NIST 800-53 readiness
 
-- **Phase:** Future (6–12+ months) · **Theme:** COM/PLT · **Effort:** XL · **Impact:** High (federal market)
+- **Phase:** Deferred until multi-user (was planned for later) · **Theme:** COM/PLT · **Effort:** XL · **Impact:** High (federal market)
 - **Depends on:** RM-32, RM-33, RM-48, RM-55, RM-57
 - **Links:** `docs/SECURITY.md`, ADR 0005
 - **What:**
@@ -1945,7 +1950,8 @@ Critical paths (estimate):
 
 - **Integrations:** RM-08 → RM-12 → RM-13 → RM-19 and RM-45.
 - **Hunt-guide flagship:** R01 to R16 → R17 and R18 → RM-64 → RM-72, and R20 → RM-68 → RM-77 → RM-75 → RM-78.
-- **Sharing between teams:** recipient groups (RM-26) gate incident support, sharing v2, SAML and SCIM, and tenancy, so start them early in Next.
+- **Sharing between teams:** recipient groups (RM-26) gate the multi-user parts of incident support and sharing v2, and
+  SAML, SCIM and tenancy. They are deferred while Insight is single-user (8 December 2026).
 
 ### 5.22 Success metrics per phase
 
@@ -2149,7 +2155,7 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 - [ ] **RM-23** (L) Incident-support workspace
 - [ ] **RM-24** (M) Intelligence requirements program, version 2
 - [ ] **RM-25** (M) Adversary, campaign and malware tracking, version 2
-- [ ] **RM-26** (L) Recipient groups and per-user TLP ceilings
+- [ ] **RM-26** (L) Recipient groups and per-user TLP ceilings (deferred until multi-user)
 - [ ] **RM-27** (M) Ticketing and chat integrations
 - [ ] **RM-28** (L) Phishing and e-mail import
 - [ ] **RM-29** (M) Finished-intelligence templates, dissemination and feedback
@@ -2185,9 +2191,9 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 
 **Future (6–12+ months)**
 
-- [ ] **RM-57** (L) SAML 2.0 and SCIM provisioning
-- [ ] **RM-58** (XL) Multi-tenancy for MSSPs and federations
-- [ ] **RM-59** (XL) FedRAMP, CMMC and NIST 800-53 readiness
+- [ ] **RM-57** (L) SAML 2.0 and SCIM provisioning (deferred until multi-user)
+- [ ] **RM-58** (XL) Multi-tenancy for MSSPs and federations (deferred until multi-user)
+- [ ] **RM-59** (XL) FedRAMP, CMMC and NIST 800-53 readiness (deferred until multi-user)
 - [ ] **RM-61** (L) Federated sharing between Insight instances
 - [ ] **RM-62** (M) Support, long-term support and services
 - [ ] **RM-63** (L) Connector and content marketplace

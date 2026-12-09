@@ -204,8 +204,9 @@ write-up, hunt to detection, packs and the demo path.
 
 ## Improvement program: the blue team's TIP (proposed, 8 December 2026)
 
-Proposed, not scheduled. A plan to take Insight from a strong single-team workbench to the TIP a whole blue team
-works from every day: triage, the indicator lifecycle, detection engineering, vulnerability prioritisation, incident
+Proposed, not scheduled. Insight is single-user for now (maintainer's decision, 8 December 2026): one analyst runs
+it, plus the read-only public view. The plan makes it the TIP that analyst works from every day, and keeps the way
+open for a whole blue team once Insight goes multi-user: triage, the indicator lifecycle, detection engineering, vulnerability prioritisation, incident
 support, adversary tracking, finished intelligence, sharing, integrations with any SIEM, SOAR, EDR or ticketing
 stack, a read-only interface for outside agents, and analyst training. It is vendor- and SIEM-agnostic: Sigma is the
 portable detection format and STIX 2.1, TAXII 2.1 and MISP are the exchange formats. Based on main at 3ec562a.
@@ -219,8 +220,9 @@ The guided-hunt flagship is in the section above.
 - Retired IDs RM-35, RM-37, RM-38, RM-39, RM-40, RM-47 and RM-60 are not used: each needed model features inside
   Insight, multiple workers, or an agent write path, which the constraints below rule out. New IDs continue from RM-79.
 
-**Standing constraints (maintainer decisions of 26 November 2026, reaffirmed 8 December 2026).** Insight stays
-single-worker (TIP 3.5, #16). Insight has no AI: it writes nothing with a model and calls or embeds none (TIP 3.6,
+**Standing constraints (maintainer decisions of 26 November 2026, reaffirmed 8 December 2026).** Insight is
+single-user for now: items that only serve several people (RM-26, RM-57, RM-58, RM-59) wait until it goes
+multi-user. Insight stays single-worker (TIP 3.5, #16). Insight has no AI: it writes nothing with a model and calls or embeds none (TIP 3.6,
 [docs/LLM_EXTENSION.md](docs/LLM_EXTENSION.md), ADR 0049). Outside agents, such as Shift, read Insight only through
 the read-only MCP endpoint ([ADR 0039](docs/adr/0039-read-only-mcp.md)); MCP gains no write tools. No item below
 may contradict these. Approved (8 December 2026): Shift may post hunt results back through a scoped REST write path
@@ -253,13 +255,12 @@ hunt and incident support, not a full IR or case platform.
 - [ ] **RM-19** (L) SIEM integrations, wave 1. Depends on: RM-05 (integration posture ADR), RM-08, RM-13, RM-14.
 - [ ] **RM-21** (M) ATT&CK coverage map: threat versus defence. Depends on: R20 (#147), R30 (#173), R37 (#179).
 - [ ] **RM-22** (L) Vulnerability prioritisation, version 2. Depends on: RM-14.
-- [ ] **RM-23** (L) Incident-support workspace. Depends on: RM-18, RM-26. Stays; needs the hunt and incident support ADR (approved in principle, not written) that amends ADR 0036.
-- [ ] **RM-24** (M) Intelligence requirements program, version 2. Depends on: RM-26.
+- [ ] **RM-23** (L) Incident-support workspace. Depends on: RM-18 (parts for several people wait for RM-26). Stays; needs the hunt and incident support ADR (approved in principle, not written) that amends ADR 0036.
+- [ ] **RM-24** (M) Intelligence requirements program, version 2. Depends on: none (parts for several people wait for RM-26).
 - [ ] **RM-25** (M) Adversary, campaign and malware tracking, version 2. Depends on: R16 (#144).
-- [ ] **RM-26** (L) Recipient groups and per-user TLP ceilings. Depends on: none.
 - [ ] **RM-27** (M) Ticketing and chat integrations. Depends on: RM-13.
 - [ ] **RM-28** (L) Phishing and e-mail import. Depends on: RM-17. Parsing runs in a sandboxed subprocess like `_pdf_worker.py`; Insight stays single-worker.
-- [ ] **RM-29** (M) Finished-intelligence templates, dissemination and feedback. Depends on: RM-26.
+- [ ] **RM-29** (M) Finished-intelligence templates, dissemination and feedback. Depends on: none (recipient groups wait for RM-26).
 - [ ] **RM-30** (M) PostgreSQL-first production profile and single-node capacity proof. Depends on: RM-12.
 - [ ] **RM-31** (M) Observability. Depends on: none.
 - [ ] **RM-32** (M) Tamper-evident audit and audit export. Depends on: none.
@@ -272,7 +273,7 @@ hunt and incident support, not a full IR or case platform.
 - [ ] **RM-41** (L) Detection test harness with sample logs. Depends on: R20 (#147). Evaluation runs in a sandboxed subprocess; Insight stays single-worker.
 - [ ] **RM-42** (L) External attack surface, brand and typosquat monitoring. Depends on: RM-13, RM-14.
 - [ ] **RM-43** (L) Cloud, identity and SaaS threat intelligence. Depends on: RM-17, R24 (#167).
-- [ ] **RM-44** (L) Sharing, version 2: TAXII write, MISP sync and ISAC onboarding. Depends on: RM-26.
+- [ ] **RM-44** (L) Sharing, version 2: TAXII write, MISP sync and ISAC onboarding. Depends on: none (per-partner groups wait for RM-26).
 - [ ] **RM-45** (L) SOAR, EDR and XDR integrations, wave 2. Depends on: RM-05 (integration posture ADR), RM-13, RM-14, RM-16, RM-18. Pushes need an explicit per-destination switch; default action is detect or alert, not block.
 - [ ] **RM-46** (L) Graph and analytics, version 2. Depends on: RM-30.
 - [ ] **RM-48** (M) Backup and disaster recovery, version 2. Depends on: RM-30.
@@ -287,12 +288,16 @@ hunt and incident support, not a full IR or case platform.
 
 **Future (6–12+ months)**
 
+- [ ] **RM-61** (L) Federated sharing between Insight instances. Depends on: RM-44 (per-partner groups wait for RM-26).
+- [ ] **RM-62** (M) Support, long-term support and services. Depends on: RM-56.
+- [ ] **RM-63** (L) Connector and content marketplace. Depends on: RM-13, RM-52.
+
+**Deferred until Insight is multi-user** (single user for now, 8 December 2026; deferred, not retired)
+
+- [ ] **RM-26** (L) Recipient groups and per-user TLP ceilings. Depends on: none.
 - [ ] **RM-57** (L) SAML 2.0 and SCIM provisioning. Depends on: RM-26.
 - [ ] **RM-58** (XL) Multi-tenancy for MSSPs and federations. Depends on: RM-26, RM-30.
 - [ ] **RM-59** (XL) FedRAMP, CMMC and NIST 800-53 readiness. Depends on: RM-32, RM-33, RM-48, RM-55, RM-57.
-- [ ] **RM-61** (L) Federated sharing between Insight instances. Depends on: RM-44, RM-26.
-- [ ] **RM-62** (M) Support, long-term support and services. Depends on: RM-56.
-- [ ] **RM-63** (L) Connector and content marketplace. Depends on: RM-13, RM-52.
 
 ## Workspace enhancement: daily and weekly editions (unreleased)
 
