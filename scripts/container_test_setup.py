@@ -134,7 +134,9 @@ def _fixture_credentials() -> tuple[str, str, str]:
     )
 
 
-def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
+def start(image: str, directory: Path, *, max_tlp: str, csp: str | None = None) -> dict[str, str]:
+    if csp not in (None, 'report', 'enforce'):
+        raise ValueError('The test browser policy must be report or enforce')
     password, session_secret, mfa_secret = _fixture_credentials()
     release_refuses_open_access(image)
     # Refuse reuse and create privately before OpenSSL writes any key material.
@@ -236,6 +238,7 @@ def start(image: str, directory: Path, *, max_tlp: str) -> dict[str, str]:
         'INSIGHT_TRUSTED_PROXIES=172.29.0.10',
         '-e',
         f'INSIGHT_MAX_TLP={max_tlp}',
+        *(('-e', f'INSIGHT_CSP={csp}') if csp is not None else ()),
         '-v',
         'insight-data:/data',
         image,
@@ -345,8 +348,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument('--image', required=True)
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--max-tlp', default='AMBER+STRICT')
+    parser.add_argument(
+        '--csp', choices=('report', 'enforce'), help='test browser policy; omitted keeps the image default'
+    )
     args = parser.parse_args(argv)
-    values = start(args.image, args.directory, max_tlp=args.max_tlp)
+    values = start(args.image, args.directory, max_tlp=args.max_tlp, csp=args.csp)
     if path := os.environ.get('GITHUB_ENV'):
         _write_runner_environment(Path(path), values)
     print('Secure test instance started; TLS and paired MFA use the image defaults.')

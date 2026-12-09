@@ -629,25 +629,36 @@ every target number are estimates, not measurements, unless marked *(measured)*.
 with coding agents): **S** up to 2 days, **M** up to 1 week, **L** 1 to 4 weeks, **XL** more than a month. In the
 hunt-guide plan L means more than one week.
 
-**Standing constraints.** These are maintainer decisions of 26 November 2026, reaffirmed on 8 December 2026. No
-item in this phase may contradict them, and RM-05 records them in `ROADMAP.md`.
+### Guiding principles
 
-- **Single user for now** (8 December 2026). One analyst runs Insight, plus the read-only public view. Items that
-  only serve several people, RM-26, RM-57, RM-58 and RM-59, are deferred until Insight goes multi-user; they are
-  not retired. Items that depend on RM-26 deliver their single-user parts first.
+These principles retain the existing security boundary and the maintainer's decisions of 26 November 2026,
+reaffirmed on 8 December 2026. RM-05 records them in [ROADMAP.md](../ROADMAP.md) and
+[ADR 0058](adr/0058-integration-posture.md). No item in this phase may contradict them.
 
-- **Single worker.** Insight runs as one worker with an in-process job runner (TIP 3.5, multi-worker deployments,
-  #16, was taken off the roadmap). Rate limits stay in memory. Reliability work stays on one node: PostgreSQL,
-  backup and recovery, observability and restart safety. Sandboxed subprocesses that parse or validate one input,
-  like `_pdf_worker.py`, are not workers.
-- **No AI inside Insight.** TIP 3.6 (opt-in LLM proposals) was taken off the roadmap. Insight writes nothing with a
-  model and calls or embeds none ([LLM_EXTENSION.md](LLM_EXTENSION.md), ADR 0049). Extraction, digests, briefs and
-  hunt guides stay deterministic.
-- **Read-only MCP for outside agents.** Outside agents, such as Shift, may read Insight through the read-only MCP
-  endpoint ([ADR 0039](adr/0039-read-only-mcp.md)). MCP gains no write tools, and returned report text is untrusted
-  data for the consuming agent. **Shift posting hunt results back** (R33, R42) was approved on 8 December 2026
-  through a scoped REST write path (the hunt results endpoint, a named key with a write scope). It never goes
-  through MCP: MCP stays read-only for outside agents.
+1. **Evidence first.** Stored evidence, explicit analyst decisions and deterministic code drive intelligence.
+   Sharing labels, publisher reuse terms, permissions and attributed audit apply throughout.
+2. **Intelligence feeds operational tools.** Insight does not search an organisation's telemetry or execute
+   detection rules. The separate hunt and incident-support ADR below remains pending; this plan does not
+   turn products into a full incident-response or case platform.
+3. **Single user for now** (8 December 2026). One analyst's workflow is the priority, alongside the read-only
+   public view. RM-26, RM-57, RM-58 and RM-59 are deferred, not retired; dependent items deliver their
+   single-user parts first. Existing OIDC, roles, MFA, sessions and permissions remain in force.
+4. **Read-only MCP for outside agents.** Agents such as Shift read through
+   [MCP](MCP.md) under [ADR 0039](adr/0039-read-only-mcp.md). Returned text is untrusted data; MCP gains no
+   write tools. The separate 8 December approval for R33/R42 allows future scoped REST hunt-result intake,
+   never an MCP write or a general agent-editing permission. That endpoint is not implemented by RM-05.
+5. **Destinations are explicit and opt-in.** The approved [integration posture](adr/0058-integration-posture.md)
+   permits future delivery of labelled, expiring indicators and detection content to operator-named SIEM/EDR
+   destinations, initially off. Delivery keeps the permission, TLP, publisher, egress and audit boundaries;
+   dry runs and revocation are required. The ADR implements no connector and authorizes no telemetry search.
+6. **No AI inside Insight.** TIP 3.6 (opt-in LLM proposals) was removed on 26 November 2026 and remains off
+   the roadmap after the 8 December reaffirmation. Insight calls, embeds and runs no model and writes nothing
+   with one ([LLM_EXTENSION.md](LLM_EXTENSION.md), ADR 0049). Extraction, digests, briefs and hunt guides stay
+   deterministic; plugins cannot add model calls.
+7. **Single worker.** TIP 3.5 and #16 remain off the roadmap under the same 26 November and 8 December
+   decisions. Rate limits stay in memory and the job runner stays in-process. Reliability work stays on one
+   node: PostgreSQL, backup and recovery, observability and restart safety. Sandboxed subprocesses that parse
+   or validate one input, such as `_pdf_worker.py`, are not deployment workers.
 
 **Reconciliation with the hunt-guide plan.** The improvement roadmap has 71 items: RM-01 to RM-78 with seven retired
 IDs (RM-35, RM-37, RM-38, RM-39, RM-40, RM-47, RM-60; see below). Three are folded into existing hunt-guide items and
@@ -999,7 +1010,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 - **Phase:** Now (0–30 days) · **Theme:** PLT · **Effort:** M · **Impact:** High
 - **Depends on:** none
-- **Links:** `docs/VALIDATION.md` (1.1.0 ZAP findings), `docs/SECURITY.md`, `web/boundary.py`
+- **Links:** [ADR 0054](adr/0054-content-security-policy.md), `docs/SECURITY.md`, `web/boundary.py`
 - **What:** Send a strict CSP, using nonces or hashes because NiceGUI injects inline scripts and styles. Start
   with `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'none'` and
   `form-action 'self'`, plus a `report-to` endpoint that writes audit events. Add `Permissions-Policy`,
@@ -1008,8 +1019,11 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 - **Why:** ZAP's signed-in active scan flagged the missing CSP as its only medium alert, with Permissions-Policy
   and cross-origin isolation as low alerts. Insight renders untrusted report text all day, so CSP is the last
   line of defence against an XSS slip.
-- **Current state:** `web/boundary.py` sets `nosniff`, `X-Frame-Options`, `Referrer-Policy: same-origin`,
-  `no-store` and HSTS when secure cookies are on. No CSP is present anywhere in `src/` *(measured)*.
+- **Current state:** Strict nonce-based CSP ships in report mode with `INSIGHT_CSP=enforce` available. The
+  remaining headers, bounded public diagnostic audit intake, reviewed static NiceGUI assets and enforced
+  browser/ZAP gates are implemented. Enforced Chromium checks and axe passed on desktop and phone in both
+  themes. Signed-in baseline and active ZAP scans passed with no CSP, Permissions-Policy, COOP or CORP alerts
+  at any severity.
 - **Acceptance criteria:** ZAP reports no CSP, Permissions-Policy or COOP alerts; Playwright with axe passes on
   every screen with CSP enforced; a test asserts the header on HTML, API and static responses; violations show
   in the audit log.
@@ -1157,12 +1171,16 @@ container fixtures. The current defaults supersede the historical 0.6.0 findings
 
 #### RM-05. Record the standing constraints and the integration posture
 
+Completed 9 December 2026: [ADR 0058](adr/0058-integration-posture.md) records the decision approved on
+8 December. This item completes documentation only; destination connectors and REST hunt-result intake
+retain their own roadmap items and acceptance gates.
+
 - **Phase:** Now (0–30 days) · **Theme:** GOV · **Effort:** S · **Impact:** High
 - **Depends on:** none
 - **Links:** `ROADMAP.md` ("Taken off the roadmap (26 November 2026)"), `docs/LLM_EXTENSION.md`, ADR 0049, ADR 0039, #16 (closed)
 - **What:**
   1. **Reaffirm the two standing constraints of 26 Nov 2026,** which the maintainer reaffirmed on 8 December 2026. Record them
-     in `ROADMAP.md` and in this roadmap's guiding principles (principles 6 and 7):
+     in `ROADMAP.md` and in this roadmap's [guiding principles](#guiding-principles) (principles 6 and 7):
      - **No AI in Insight.** TIP 3.6 (opt-in LLM proposals) stays off the roadmap. "Insight writes nothing with
        a model" (`docs/LLM_EXTENSION.md`). Hunt guides carry no runtime model content (ADR 0049).
      - **Single worker.** TIP 3.5 (multi-worker deployments) stays off the roadmap, and #16 stays closed.
@@ -1170,11 +1188,11 @@ container fixtures. The current defaults supersede the historical 0.6.0 findings
   2. **External agents are read-only consumers.** Record in the MCP guide (`docs/MCP.md`) and ADR 0039 that
      outside agents, such as Shift, may query Insight through the read-only MCP endpoint, and that Insight never
      calls or embeds a model.
-  3. **Integration posture ADR** (the next free ADR number, 0053 or later). **Approved decision (8 December 2026);
-     the ADR file is still to be written.** It is a new decision, not a reversal of the constraints above.
-     Insight may push labelled, expiring indicators and detection content to operator-named destinations,
-     including EDR and SIEM. It never runs searches against telemetry, and it never pushes without an explicit
-     per-destination switch.
+  3. **Integration posture:** [ADR 0058](adr/0058-integration-posture.md), accepted from the 8 December 2026
+     decision. Future connectors may push labelled, expiring indicators and detection content to
+     operator-named EDR and SIEM destinations under its handling, permission, egress, audit and recovery
+     requirements. It authorizes no telemetry search or push without an explicit per-destination switch,
+     and does not reverse the constraints above.
 - **Why:** Clear standing constraints keep the decision history trustworthy. They also shape the design:
   deterministic, evidence-first content, and reliability work on one node.
 - **Acceptance criteria:** The standing-constraints note is on `ROADMAP.md` and cites the 26 Nov decisions and
@@ -1980,7 +1998,7 @@ All targets are estimates to be confirmed when each phase starts. Each metric sh
 | Now | ZAP medium alerts (CSP) in the milestone gate | 0 |
 | Now | Exposed-instance defaults: MFA or SSO and hardened mode | On without operator action |
 | Now | Labelled extraction corpus entries; MD5 precision; SHA-256 recall | ≥ 250; ≥ 97%; ≥ 97% |
-| Now | Standing constraints recorded (no AI, single worker); integration posture ADR | Recorded on `ROADMAP.md`; 1 ADR accepted |
+| Now | Standing constraints recorded (no AI, single worker); integration posture ADR | Recorded on `ROADMAP.md`; [ADR 0058 accepted](adr/0058-integration-posture.md) |
 | Now | Hunt Guide Quality Score baseline published (R02) | Published and gated in CI (R03) |
 | Next | SIEM destinations validated against real products | ≥ 4 (for example Sentinel, Splunk, Elastic, OpenSearch or Wazuh) |
 | Next | Enrichment API p95 for 100 observables on the reference dataset | < 500 ms |
@@ -2008,7 +2026,7 @@ All targets are estimates to be confirmed when each phase starts. Each metric sh
 | # | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
 | 1 | **Scope explosion.** This roadmap covers every blue-team use, which is more than one maintainer can build. | High | High | Work the critical path only. Use the plugin SDK (RM-13) and the marketplace (RM-63) to let others build breadth, and pick 3–5 design partners to rank Next items. |
-| 2 | **Scope creep back into AI or multiple workers.** Contributors or agents add model features or scale-out work that the maintainer ruled out. | Medium | Medium | Standing constraints in the guiding principles (section 2) and on `ROADMAP.md` (RM-05); review checklist item "no model calls, one worker". |
+| 2 | **Scope creep back into AI or multiple workers.** Contributors or agents add model features or scale-out work that the maintainer ruled out. | Medium | Medium | Standing constraints in the [guiding principles](#guiding-principles), `ROADMAP.md` and [ADR 0058](adr/0058-integration-posture.md) (RM-05); review checklist item "no model calls, one worker". |
 | 3 | **Outside agents misuse ingested text.** Report text returned through read-only MCP may contain instructions aimed at the consuming agent. | Medium | Medium | Document in `docs/MCP.md` that consumers must treat returned text as untrusted data; TLP ceilings and audited reads (ADR 0039); no write tools in MCP (RM-34). |
 | 4 | **Integration maintenance burden.** Vendor APIs change, and SaaS products cannot be tested in CI. | High | Medium | Standards-first (TAXII and STIX), recorded-API contract tests, nightly live checks where accounts exist, and community-maintained plugins. |
 | 5 | **Pushing indicators to EDR causes a business outage.** | Low | High | Detect-only default, allowlists (RM-10), expiry (RM-14), dry run, rollback (RM-45). |
@@ -2022,7 +2040,7 @@ All targets are estimates to be confirmed when each phase starts. Each metric sh
 | 13 | **Hunt-guide content doesn't scale.** Few reviewers can keep hundreds of guides current. | Medium | Medium | Template catalog as data (R18), freshness signal (RM-74), community packs with review (RM-75, RM-77). |
 | 14 | **Shift's result write-back widens the write surface.** A result could be taken as a change in confidence or attribution. | Low | Medium | Resolved by the 8 December 2026 decision: a scoped REST write path only, never MCP; named keys (RM-08); results never raise attribution or indicator confidence (R34); a confirmed hit becomes a sighting only after analyst review (R33). |
 | 15 | **Hunt and incident support drifts into case management or response tracking.** | Medium | Medium | Resolved in principle by the 8 December 2026 decision: RM-15, RM-23, RM-67 and RM-72 stay, and an ADR (approved in principle, to be written) amends or supersedes ADR 0036 to allow hunt and incident support, not a full IR or case platform. |
-| 16 | **Outbound pushes to EDR or SIEM send wrong indicators.** | Low | High | Resolved in principle by the 8 December 2026 decision approving the RM-05 integration posture: labelled, expiring indicators only, explicit per-destination switch, dry run and rollback (RM-45). The ADR file is still to be written. |
+| 16 | **Outbound pushes to EDR or SIEM send wrong indicators.** | Low | High | The 8 December 2026 RM-05 decision is recorded in accepted [ADR 0058](adr/0058-integration-posture.md): labelled, expiring content, explicit per-destination enablement, dry run and revocation. Connector implementation and proof remain RM-19/RM-45 work. |
 
 ### 5.24 Open questions for the maintainer
 
@@ -2030,8 +2048,9 @@ Answered (8 December 2026):
 
 - **R33 and R42: approved.** Shift may post hunt results back through a scoped REST write path. It must never go
   through MCP, and MCP stays read-only for outside agents.
-- **RM-05: its integration-posture ADR is approved.** Insight may push to EDR and SIEM destinations. The ADR file
-  is still to be written.
+- **RM-05: its integration-posture ADR is approved and recorded.**
+  [ADR 0058](adr/0058-integration-posture.md) defines future opt-in EDR/SIEM delivery. This completes the
+  decision record, not the destination implementations.
 - **RM-15, RM-23, RM-67 and RM-72 stay.** They need an ADR that amends or supersedes ADR 0036's "doesn't track
   response" scope, scoped to hunt and incident support (not a full IR or case platform). That ADR is needed and
   approved in principle; it is not written yet.
@@ -2138,9 +2157,10 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 
 - [ ] **RM-01** (S) Green nightly, patched image, close #91
 - [ ] **RM-02** (S) Release 1.2.0 and remove documentation drift
-- [ ] **RM-03** (M) Content-Security-Policy and the remaining browser headers
+- [x] **RM-03** (M) Content-Security-Policy and the remaining browser headers — ADR 0054; enforced browser
+  and axe checks, plus both strict ZAP header gates, passed.
 - [x] **RM-04** (M) Secure by default for any non-loopback deployment (ADR 0055)
-- [ ] **RM-05** (S) Record the standing constraints and the integration posture
+- [x] **RM-05** (S) Record the standing constraints and the integration posture (ADR 0058; documentation only)
 - [x] **RM-07** (M) Extraction corpus, phase 1, and two known defects
 - [ ] **RM-08** (M) Named, scoped, multiple API keys
 - [ ] **RM-09** (S) Public metrics and trust page
@@ -2232,3 +2252,8 @@ Phase 5 was added on 8 December 2026 from an improvement roadmap written against
 items into the hunt-guide plan (R20, R36, and the R01 to R16 delivery order), keeps the other 68, and retires seven
 items that needed model features, multiple workers or agent writes. Deployment-specific details are kept out of
 this public file.
+
+On 9 December 2026, RM-05 recorded the already-approved integration posture in ADR 0058, reaffirmed the
+no-model and single-worker constraints, and clarified the existing authentication and read-only MCP
+boundaries. Destination implementations, scoped REST hunt-result intake and the separate hunt and
+incident-support ADR remain distinct unfinished work.

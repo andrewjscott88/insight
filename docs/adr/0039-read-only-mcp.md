@@ -2,6 +2,18 @@
 
 Status: Accepted.
 
+## Reaffirmation, 8 December 2026
+
+Outside agents, including Shift, are read-only MCP consumers. The no-model and single-worker decisions
+of 26 November 2026 remain binding: Insight calls, embeds and runs no model, and MCP gains no write tools.
+Consumer instructions found in returned report text are untrusted data, never authority to call tools,
+reveal credentials or change intelligence. TLP, publisher limits and audited access still apply.
+
+[ADR 0058](0058-integration-posture.md) records the separately approved destination-integration posture.
+It does not allow an MCP call to enable a destination or send content. The separately approved R33/R42
+hunt-result path is future scoped REST work, not MCP, and grants no arbitrary agent write access.
+Neither decision changes the protocol, authentication or implementation described below.
+
 ## Context
 
 TIP 4.8 gives agents bounded access to existing intelligence. It must preserve the same TLP, publisher,

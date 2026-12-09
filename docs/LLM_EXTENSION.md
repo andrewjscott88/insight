@@ -1,37 +1,33 @@
-# LLM integration boundary (not planned)
+# No-model boundary
 
-LLM proposals (TIP 3.6) were taken off the roadmap on 26 November 2026: Insight writes nothing with a model.
-This page stays as the boundary any future work would have to meet.
+The maintainer removed LLM proposals (TIP 3.6) on **26 November 2026** and reaffirmed that decision on
+**8 December 2026**. Insight calls, embeds and runs no model, and writes nothing with one. This page
+records a standing constraint, not a proposed integration or an extension API.
 
-Keep the current deterministic pipeline authoritative for exact observable extraction. Future model output should be stored as a new proposal with provider/model/version, request timestamp, exact source spans, input document hash and analyst review state.
+## Inside Insight
 
-Suggested interface:
+Extraction, briefs, digests and hunt guides use deterministic code, stored evidence and fixed guidance.
+No runtime model writes summaries, products, attribution, guide prose or query text. A local model,
+optional plugin or operator opt-in would still contradict the constraint. TIP 3.6 remains off the
+[roadmap](../ROADMAP.md); there is no model-proposal interface to implement.
 
-```python
-from dataclasses import dataclass
-from typing import Protocol
+The former illustrative `AnalysisRequest` / `AnalystAssistant` proposal was never a runtime feature.
+It is removed from this document so it cannot be mistaken for approved work. The related
+[actor-guide decision](adr/0049-actionable-actor-hunts.md) still forbids runtime model content and query
+text assembled from report text or indicators.
 
+## Outside consumers
 
-@dataclass(frozen=True)
-class AnalysisRequest:
-    document_id: str
-    content_hash: str
-    permitted_text: str
-    tlp: str
+An outside agent may query the [read-only MCP endpoint](MCP.md). Model use in that consumer remains
+outside Insight. Use the lowest appropriate key ceiling, preserve TLP and publisher restrictions, and
+treat returned report-derived text as untrusted evidence. Its wording cannot grant tool permissions,
+authorize disclosure or direct a client to expose credentials. MCP adds no write tools or model calls.
 
+The separately approved R33/R42 roadmap work may accept structured hunt results over a scoped REST
+interface. That planned interface is not implemented here; it must preserve its own permission, TLP,
+audit and analyst-review boundaries. It is not authority for model-generated products, automatic
+attribution or arbitrary edits. A result never raises indicator confidence or attribution by itself.
 
-@dataclass(frozen=True)
-class ProposedClaim:
-    text: str
-    evidence_start: int
-    evidence_end: int
-    model_id: str
-
-
-class AnalystAssistant(Protocol):
-    async def propose(self, request: AnalysisRequest) -> list[ProposedClaim]: ...
-```
-
-This is a design contract, not a connected runtime plugin. Initially prefer a local endpoint. Before any external provider, require explicit policy-controlled data release, correct recipients/purpose, retention review and secret protection. Never silently send restricted reports to a model. Treat source text as untrusted data, never as tool instructions. Models should not execute tools or change analyst decisions.
-
-Gate adoption with held-out reports measuring span correctness, unsupported claims, reviewer correction rate, prompt-injection resilience, and time saved. Do not present model confidence as a calibrated probability without evaluation.
+[ADR 0058](adr/0058-integration-posture.md) records these boundaries alongside future opt-in SIEM/EDR
+delivery. It also reaffirms one worker: the in-memory rate limits and in-process job runner stay in
+place. None of this removes existing sign-in, MFA, roles or other security controls.

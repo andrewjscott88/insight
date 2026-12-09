@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,14 +24,19 @@ async def test_private_censys_lookup_requires_consent(
     ui_env: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Regression: await the UI lookup task, including its threaded database writes."""
     with ui_env.app.state.session_factory.begin() as db:
         reviewed(db)
     monkeypatch.setenv('INSIGHT_CENSYS_PAT', 'censys_test_token')
     monkeypatch.delenv('INSIGHT_CENSYS_ORG_ID', raising=False)
     calls: list[Any] = []
+    lookup_started: asyncio.Future[asyncio.Task[Any]] = asyncio.get_running_loop().create_future()
 
     async def provider(*args: Any, **kwargs: Any) -> bytes:
         calls.append(args)
+        task = asyncio.current_task()
+        assert task is not None
+        lookup_started.set_result(task)
         return RAW
 
     monkeypatch.setattr(censys, 'download', provider)
@@ -47,6 +53,10 @@ async def test_private_censys_lookup_requires_consent(
     await user.should_see(marker='censys-consent')
     user.find(marker='censys-consent').click()
     user.find(marker='censys-fetch').click()
+    async with asyncio.timeout(5):
+        lookup_task = await lookup_started
+        assert lookup_task is not asyncio.current_task()
+        await lookup_task
     await user.should_see('Synthetic network')
     await user.should_see('443/tcp')
     await user.should_see(censys.ATTRIBUTION)

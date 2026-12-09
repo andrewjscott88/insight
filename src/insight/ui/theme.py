@@ -103,28 +103,37 @@ def palette_css(theme: str) -> str:
     return f'body.body--{theme}{{{"".join(lines)}}}'
 
 
-def theme_head_html(theme: Theme, text_size: TextSize = 'standard') -> str:
+def theme_head_html(theme: Theme, text_size: TextSize = 'standard', *, nonce: str = '') -> str:
     """First paint: page background, address-bar colour and text size, before the page's scripts run."""
     # Runs before <body> renders, so "Larger text" never flashes at the standard size.
-    size = f'<script>document.documentElement.dataset.text = "{text_size}";</script>'
+    stamp = f' nonce="{nonce}"' if nonce else ''
+    size = f'<script{stamp}>document.documentElement.dataset.text = "{text_size}";</script>'
     if theme == 'system':
         return size + ''.join(
             f'<meta name="theme-color" media="(prefers-color-scheme: {name})" content="{color}">'
-            f'<style>@media (prefers-color-scheme: {name}) {{ html {{ background:{color}; }} }}</style>'
+            f'<style{stamp}>@media (prefers-color-scheme: {name}) '
+            f'{{ html {{ background:{color}; }} }}</style>'
             for name, color in PAGE_BACKGROUND.items()
         )
     color = PAGE_BACKGROUND[theme]
-    return size + f'<meta name="theme-color" content="{color}"><style>html {{ background:{color}; }}</style>'
+    return size + (
+        f'<meta name="theme-color" content="{color}"><style{stamp}>html {{ background:{color}; }}</style>'
+    )
 
 
 def apply_theme(theme: Theme, text_size: TextSize = 'standard') -> None:
     """Add the theme's styles to the current page (the dark mode element itself is created by the page)."""
-    ui.add_head_html(theme_head_html(theme, text_size))
+    request = ui.context.client.request
+    if request is None:
+        raise RuntimeError('A browser request is needed to add the theme safely')
+    nonce = request.state.csp_nonce
+    ui.add_head_html(theme_head_html(theme, text_size, nonce=nonce))
     page_backgrounds = ''.join(
         f'html:has(> body.body--{name}) {{ background:{color}; }}' for name, color in PAGE_BACKGROUND.items()
     )
     palettes = ''.join(palette_css(name) for name in PALETTES)
-    ui.add_css(palettes + page_backgrounds + STYLE + TEXT_SIZE_STYLE + QUASAR_OVERRIDES)
+    css = palettes + page_backgrounds + STYLE + TEXT_SIZE_STYLE + QUASAR_OVERRIDES
+    ui.add_head_html(f'<style nonce="{nonce}">{css}</style>')
 
 
 def tlp_badge(value: str) -> None:

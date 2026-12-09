@@ -52,7 +52,9 @@ Three constraints shape the answer:
 ## Consequences
 - Analysts can see which techniques their intake describes, over any period, pivot from a technique to its
   reports, correct the mapping, and open the result in ATT&CK Navigator.
-- Most reports name no technique IDs, so most mapping is the analyst's. Suggesting techniques from prose would
-  need a reviewed model (the opt-in LLM contract in `docs/LLM_EXTENSION.md`) and is not part of this decision.
+- Most reports name no technique IDs, so most mapping is the analyst's. The earlier, unimplemented suggestion
+  of opt-in model-assisted mapping was withdrawn on 26 November 2026 and remains withdrawn after the
+  8 December reaffirmation ([ADR 0058](0058-integration-posture.md)). This record's deterministic mapping
+  behaviour is unchanged; [the no-model boundary](../LLM_EXTENSION.md) applies.
 - The catalog ages: a new ATT&CK release needs `scripts/update_attack.py` and an Insight release. Tags on a
   technique that leaves the catalog stay, marked `in_catalog: false`.
