@@ -262,9 +262,10 @@ jobs:
           mkdir -p zap && chmod 777 zap
           # Pinned by digest (code review L7); on the gate's network only. Tag: stable.
           docker run --rm --network sso -v "${PWD}/zap:/zap/wrk" \
+            -v "${PWD}/scripts/zap_pii_provenance.py:/zap/pii_provenance.py:ro" \
             ghcr.io/zaproxy/zaproxy:stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
             zap-full-scan.py -t https://insight.insight.test/ -I -m 2 -T 25 \
-            -r zap-active.html -J zap-active.json \
+            -r zap-active.html -J zap-active.json --hook=/zap/pii_provenance.py \
             -z "-config replacer.full_list(0).description=session -config replacer.full_list(0).enabled=true \
                 -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie \
                 -config replacer.full_list(0).replacement=${cookie}"
