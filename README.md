@@ -72,6 +72,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
   hold the existing workflows.
   [Workflow and limits](docs/THREAT_HUNT.md)
+  Six broad threat themes also have five source-linked ATT&CK planning starters each. These are
+  review prompts, not verified hunts or proof that a report belongs to a threat type.
+  [Starter methods and limits](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
 
 - **Read-only MCP for agents:** Search reports and indicators, read report summaries, check indicator verdicts
   and confidence, and retrieve open requirements, hunt packages, group profiles and the threat landscape.

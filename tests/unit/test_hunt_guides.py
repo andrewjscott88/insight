@@ -263,6 +263,7 @@ def test_size_cap_discloses_shortened_text_and_never_lowers_the_label() -> None:
     assert all(len(line) <= 1_200 for section in result.sections for line in section.lines)
     assert result.sections[-1].title == 'Guide size limit'
 
+
 @pytest.mark.parametrize(
     'key',
     ['zero-day', 'espionage', 'botnets', 'hacktivism', 'cryptomining', 'insider'],
