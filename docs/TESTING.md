@@ -257,3 +257,29 @@ missing family as implemented just to pass the test. There is no automatic snaps
 - Browser tests must create their own data (e.g. a uniquely titled document). The server under test is
   long-lived.
 - When you fix a bug, add a test that says `Regression:` and describes the old behaviour.
+
+### Catalog source reference coverage (R10)
+
+`metrics.catalog_references` adds per-guide `available` and `shown` counts of actor citation
+associations, excluding primary profiles. A citation counts as shown only when its complete bounded
+Catalog sources row is printed; its URL appearing elsewhere does not count. Sum actor rows separately
+for each census dataset: both empty and synthetic seeded data show **528 / 528**. This counts an
+association once per actor, so it is distinct from 508 unique URLs across the catalog.
+
+The source regressions exercise every bundled citation, missing publication metadata, current report
+and link visibility, associations beyond the report cap, explicit linking and all export surfaces.
+They also verify stale sessions/roles/revisions, changed instance ceilings, preservation of notes and
+labels, attributed audit and public/viewer read-only behavior. Combined budget regressions use 12,000
+context characters, 10,000 catalog-source characters, the full report-tagged technique catalog and 16
+unchanged query examples. They check complete source rows, protected limits, Markdown/PDF output and
+idempotent size notices at both 16 and 24 source sections, without raising any caps. Lookalike notice
+sections remain ordinary content. Run the focused group with:
+
+```sh
+pytest tests/unit/test_hunt_guide_sources.py tests/api/test_hunt_guide_sources_api.py \
+  tests/ui/test_hunt_guide_sources_ui.py tests/unit/test_hunt_guide_budget.py \
+  tests/quality/test_guide_census.py
+```
+
+The full repository checks still apply. Printing citations does not satisfy R21 verification or
+R02's missing query-provenance requirements. [Source contract](HUNT_GUIDE_SOURCES.md).

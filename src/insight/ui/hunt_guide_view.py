@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from nicegui import ui
 
 from .. import services
 from ..hunt_guide import GuideQuery, HuntGuide, bounded
 from ..permissions import Permission
+from .hunt_guide_sources import render_catalog_sources
 from .messages import tell
 from .theme import tlp_badge
 from .typography import heading
@@ -37,7 +40,7 @@ def _copy_query(ws: Workspace, guide: HuntGuide, query: GuideQuery) -> None:
     tell('This example is no longer available. Build the guide again.', 'warning')
 
 
-def render_hunt_guide(ws: Workspace, guide: HuntGuide) -> None:
+def render_hunt_guide(ws: Workspace, guide: HuntGuide, *, on_link: Callable[[], None] | None = None) -> None:
     guide = bounded(guide)
     heading(guide.title, 3)
     ui.label(guide.summary).classes('prose break-value')
@@ -46,6 +49,9 @@ def render_hunt_guide(ws: Workspace, guide: HuntGuide) -> None:
     for section in guide.sections:
         with ui.column().classes('w-full gap-2 min-w-0'):
             heading(section.title, 4, 'subsection-title')
+            if section.title == 'Catalog sources' and guide.catalog_sources:
+                render_catalog_sources(ws, guide, section, on_link)
+                continue
             for line in section.lines:
                 ui.label(line).classes('prose break-value whitespace-pre-wrap')
             for query in section.queries:

@@ -43,6 +43,18 @@ class GuideTechnique:
 
 
 @dataclass(frozen=True, slots=True)
+class GuideCatalogSource:
+    """Public catalog metadata; linked is scoped to the reader's current visible associations."""
+
+    source_id: str
+    title: str
+    url: str
+    publisher: str = ''
+    published_at: str = ''
+    linked: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class HuntGuide:
     kind: str
     ref: str
@@ -52,26 +64,37 @@ class HuntGuide:
     created_at: str
     sections: tuple[GuideSection, ...]
     techniques: tuple[GuideTechnique, ...] = ()
+    catalog_sources: tuple[GuideCatalogSource, ...] = ()
+
+
+_SIZE_LIMIT = GuideSection(
+    'Guide size limit',
+    ('Some text was shortened to keep this guide small. Open the source report or profile for more.',),
+)
 
 
 def bounded(guide: HuntGuide) -> HuntGuide:
     """Cap all feed-derived text and the full plan; keep the label even when evidence is shortened."""
-    remaining, shortened = 40_000, False
+    # Rendering may bound an already-bounded guide. Only our exact generated notice is outside the budget.
+    source_sections = tuple(section for section in guide.sections if section != _SIZE_LIMIT)
+    remaining, shortened = 40_000, len(source_sections) != len(guide.sections)
     priority = (
         {'Techniques and sources', 'Additional report techniques', 'Gaps and limits', 'Evidence selection'}
         if guide.techniques
         else set()
     )
+    if guide.catalog_sources:
+        priority.add('Catalog sources')
     reserved = sum(
         min(1_200, len(' '.join(line.split())))
-        for section in guide.sections[:24]
+        for section in source_sections[:24]
         if section.title in priority
         for line in section.lines[:150]
     )
     sections = []
     query_count = 0
     query_sections = 0
-    for section in guide.sections[:24]:
+    for section in source_sections[:24]:
         lines = []
         for line in section.lines[:150]:
             clean = ' '.join(line.split())
@@ -97,17 +120,9 @@ def bounded(guide: HuntGuide) -> HuntGuide:
         if omitted:
             lines.insert(0, 'An example query was omitted because it exceeds the supported size or format.')
         sections.append(GuideSection(section.title[:120], tuple(lines), tuple(queries)))
-    shortened |= len(guide.sections) > 24 or len(guide.title) > 300 or len(guide.summary) > 1_200
+    shortened |= len(source_sections) > 24 or len(guide.title) > 300 or len(guide.summary) > 1_200
     if shortened:
-        sections.append(
-            GuideSection(
-                'Guide size limit',
-                (
-                    'Some text was shortened to keep this guide small. '
-                    'Open the source report or profile for more.',
-                ),
-            )
-        )
+        sections.append(_SIZE_LIMIT)
     return replace(guide, title=guide.title[:300], summary=guide.summary[:1_200], sections=tuple(sections))
 
 
