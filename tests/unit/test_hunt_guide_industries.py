@@ -90,7 +90,10 @@ def test_sector_guides_separate_mentions_from_links_and_export_metadata_only(db:
     assert linked.id in str(sections['Reports linked to sector-targeting groups'])
     assert linked.id not in str(sections['Reports mentioning this sector'])
     content = text(guide)
-    assert 'https://example.org/target-source' in content
+    # Stronger catalog target mappings occupy the five shown slots; the omitted claim still sets GREEN.
+    groups = str(sections['Groups known to target this sector'])
+    assert 'https://example.org/target-source' not in groups
+    assert actor.id not in groups
     assert content.count('sector-hunt.net') >= 1
     assert content.count('linked-sector-hunt.net') >= 1
     for forbidden in ('PRIVATE', named.id, 'Hidden hospital', 'Old hospital', 'Future hospital'):

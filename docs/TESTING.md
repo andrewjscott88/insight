@@ -282,6 +282,24 @@ Review changed snapshots against the actual guide and source evidence. Update de
 missing-coverage records deliberately when capabilities improve; never delete a hard case or record a
 missing family as implemented just to pass the test. There is no automatic snapshot rewrite command.
 
+### Sector guide ranking (R11)
+
+```sh
+pytest tests/unit/test_hunt_industry_ranking.py tests/unit/test_hunt_guide_industries.py \
+  tests/unit/test_industry_briefs.py tests/api/test_hunt_industry_ranking_api.py \
+  tests/ui/test_hunt_industry_ranking_ui.py -q
+```
+
+The real catalog cases check Salt Typhoon's telecom placement, the complete method pool for three
+sectors and distinct finance/government primary method sets. Synthetic cases separate source priority,
+link recency, catalog date and exact-ID ties; more old links and renamed actors cannot change the policy.
+Private/omitted aliases, visible removals and ordering-only reports beyond both report caps keep their
+TLP. Hidden, superseded, old, future and name-only reports cannot affect order. Dates cover offsets,
+microseconds, invalid calendar values and noncanonical catalog forms. API tests use real middleware,
+both TLP ceilings and all three export formats; the UI waits for the ranked result before scoping it.
+Run the actual census and partial R03 gate after integration. Preserve its reviewed baseline and
+refresh changed worked coverage rows from measured output, keeping query coverage and scores separate.
+
 ## Writing tests
 
 - Fixtures: `client`, `authed`, `make_document(**overrides)`, `login(client)`, `session_factory`/`db`,
