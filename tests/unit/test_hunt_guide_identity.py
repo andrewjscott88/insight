@@ -90,27 +90,37 @@ def test_guide_identity_and_hash_are_stable_when_only_build_clock_changes() -> N
 def test_each_semantic_content_or_provenance_field_changes_the_digest(field: str) -> None:
     """Regression: source labels, editions and structured evidence must be covered by the digest."""
     guide = identified()
-    replacements: dict[str, object] = {
-        'kind': 'software',
-        'ref': 'G0017',
-        'title': 'Changed title',
-        'summary': 'Changed summary',
-        'tlp': 'AMBER',
-        'schema_version': 'insight-hunt-guide-next',
-        'build_commit': 'b' * 40,
-        'attack_release': '21.0',
-        'sections': (*guide.sections, GuideSection('New guidance', ('Review a new fact.',))),
-        'techniques': (replace(guide.techniques[0], report_ids=('report-b',)),),
-        'catalog_sources': (replace(guide.catalog_sources[0], linked=True),),
+    variants = {
+        'kind': replace(guide, kind='software'),
+        'ref': replace(guide, ref='G0017'),
+        'title': replace(guide, title='Changed title'),
+        'summary': replace(guide, summary='Changed summary'),
+        'tlp': replace(guide, tlp='AMBER'),
+        'schema_version': replace(guide, schema_version='insight-hunt-guide-next'),
+        'build_commit': replace(guide, build_commit='b' * 40),
+        'attack_release': replace(guide, attack_release='21.0'),
+        'sections': replace(
+            guide, sections=(*guide.sections, GuideSection('New guidance', ('Review a new fact.',)))
+        ),
+        'techniques': replace(guide, techniques=(replace(guide.techniques[0], report_ids=('report-b',)),)),
+        'catalog_sources': replace(guide, catalog_sources=(replace(guide.catalog_sources[0], linked=True),)),
     }
-    assert content_hash(replace(guide, **{field: replacements[field]})) != guide.content_hash
+    assert content_hash(variants[field]) != guide.content_hash
 
 
 @pytest.mark.parametrize('field', ['source_id', 'title', 'url', 'publisher', 'published_at'])
 def test_catalog_source_metadata_is_included_even_without_a_prose_change(field: str) -> None:
     guide = identified()
-    source = replace(guide.catalog_sources[0], **{field: 'Different catalog metadata'})
-    assert content_hash(replace(guide, catalog_sources=(source,))) != guide.content_hash
+    source = guide.catalog_sources[0]
+    value = 'Different catalog metadata'
+    variants = {
+        'source_id': replace(source, source_id=value),
+        'title': replace(source, title=value),
+        'url': replace(source, url=value),
+        'publisher': replace(source, publisher=value),
+        'published_at': replace(source, published_at=value),
+    }
+    assert content_hash(replace(guide, catalog_sources=(variants[field],))) != guide.content_hash
 
 
 def test_query_bytes_order_and_rank_reasons_are_part_of_the_content_hash() -> None:

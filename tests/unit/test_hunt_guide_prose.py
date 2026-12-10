@@ -28,14 +28,17 @@ def guide(*sections: GuideSection) -> HuntGuide:
     )
 
 
-def copies(markdown: str) -> tuple[list[str | None], list[str]]:
+def copies(markdown: str) -> tuple[list[str], list[str]]:
     # The locked CommonMark parser is independent of Insight's exporter. A reader copies these rendered
     # link targets and code contents, rather than the escaped Markdown source surrounding them.
     children = [child for token in MarkdownIt('commonmark').parse(markdown) for child in token.children or []]
-    return (
-        [child.attrGet('href') for child in children if child.type == 'link_open'],
-        [child.content for child in children if child.type == 'code_inline'],
-    )
+    links: list[str] = []
+    for child in children:
+        if child.type == 'link_open':
+            href = child.attrGet('href')
+            assert isinstance(href, str)
+            links.append(href)
+    return links, [child.content for child in children if child.type == 'code_inline']
 
 
 @pytest.mark.parametrize(
