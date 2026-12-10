@@ -961,11 +961,23 @@ appear in separate target-mapping reference lines. No query runs as part of thes
 
 The additive `techniques` array lists every ranked known technique, in priority order. Each entry has
 `id`, `name`, `tactics` (display names), `report_ids`, `evidence_kind`, `has_playbook`, `catalog_groups`,
-`catalog_group_total`, `reason` and `source_url`. Report IDs come only from the current visible selected
+`catalog_group_total`, `reason`, `source_url`, `sector_groups` and `sector_group_total`.
+Report IDs come only from the current visible selected
 set. `has_playbook` means a starter template exists, not that it was printed or verified. Empty evidence
 has an empty report array and empty evidence kind. The maximum population is the union of the pinned
 Enterprise, Mobile and ICS technique catalogs. The [ranking policy](THREAT_HUNT.md#technique-ranking)
 explains the exact order and missing-evidence limits.
+
+The two sector fields are integers for `kind=industry` and `null` for other kinds. `sector_groups`
+counts distinct cited catalog IDs whose direct method list contains the exact technique;
+`sector_group_total` counts all distinct mapped catalog groups among the sector candidates, including
+groups outside the five displayed. Aliases and duplicate method IDs cannot inflate these counts.
+Unmapped actors add no inferred methods. Selected report tags rank first, then descending sector
+membership, then the existing starter/global-frequency/tactic/ID rules. The counts describe direct
+catalog membership, not attacks or incident prevalence. A report-only method may have a zero count.
+Group display order separately uses current sector source priority, visible explicit-link recency
+within the 30-day/500-report scan, canonical catalog date and exact ID. Labels retain every contributor,
+including claims and ordering reports omitted by display caps. No additional report tags are admitted.
 
 For catalog actors with no direct technique mappings, `summary` and the first **Why this hunt matters**
 line state that gap. Exact methods of explicitly linked catalog software can supply planning leads.

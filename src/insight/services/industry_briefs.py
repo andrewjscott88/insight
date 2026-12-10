@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -40,6 +40,18 @@ class _Reports:
     report_labels: dict[str, str]
     mention_ids: frozenset[str]
     linked_ids: frozenset[str]
+    last_linked: dict[str, str]
+
+
+def _date_order(value: str) -> int:
+    """Compare source/report ISO dates in UTC; an absent or malformed date carries no recency."""
+    try:
+        parsed = datetime.fromisoformat(value)
+        when = parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
+    except (ValueError, OverflowError):
+        return 0
+    seconds = when.toordinal() * 86_400 + when.hour * 3_600 + when.minute * 60 + when.second
+    return seconds * 1_000_000 + when.microsecond
 
 
 def _sector_reports(
@@ -78,6 +90,8 @@ def _sector_reports(
     linked_ids: set[str] = set()
     link_labels: dict[str, list[str]] = {}
     by_group: Counter[str] = Counter()
+    last_linked: dict[str, str] = {}
+    report_dates = {row[0]: row[3] for row in rows}
     links = db.execute(
         select(
             ActorDocument.document_id,
@@ -93,6 +107,9 @@ def _sector_reports(
         linked_ids.add(doc_id)
         link_labels.setdefault(doc_id, []).append(label)
         by_group[group_ref] += 1
+        created_at = report_dates[doc_id]
+        if _date_order(created_at) > _date_order(last_linked.get(group_ref, '')):
+            last_linked[group_ref] = created_at
     reports: list[BriefItem] = []
     report_labels: dict[str, str] = {}
     mention_ids: set[str] = set()
@@ -127,6 +144,7 @@ def _sector_reports(
         report_labels,
         frozenset(mention_ids),
         frozenset(linked_ids),
+        last_linked,
     )
 
 

@@ -11,6 +11,13 @@
   fields, with sector labels separate from URLs. Query bytes and access checks are unchanged.
   [Reference policy](docs/HUNT_GUIDE_SOURCES.md#copyable-references).
 
+- **R11:** sector guides order groups by cited target-source priority, latest current visible linked
+  report, catalog date and exact ID. Direct methods from every distinct sector catalog group supply
+  the full technique pool. Report tags stay first, followed by sector membership counts and the
+  existing tie rules. JSON exposes nullable `sector_groups` and `sector_group_total`; omitted evidence
+  retains its sharing label. No query or verification tier changes.
+  [ADR 0069](docs/adr/0069-sector-guide-evidence-ranking.md).
+
 - **Partial R03:** CI and `make check` compare real guide output with a reviewed baseline. The gate
   checks complete subject populations, per-kind documentation-score declines over 0.5 points, unrated
   actor playbook share and loss of existing golden examples. Baseline decreases need an ADR tied to
