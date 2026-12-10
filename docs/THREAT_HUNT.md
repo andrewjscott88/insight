@@ -127,6 +127,42 @@ apply. Nothing is fetched while building the guide. This background supplies no 
 tags or query text and does not establish a recent attack or a verified hunt.
 [Design and source rules](adr/0064-sourced-hunt-guide-context.md).
 
+## Empty actor catalogs and software-derived planning (R13)
+
+When a selected catalog group has no direct technique mappings, the guide's summary says so first.
+It then uses exact known techniques from software that the catalog directly links to that group as
+**software-derived planning**. Each method retains its supporting software IDs in JSON and its ranking
+reason labels the source. The separate planning section names the software and links its ATT&CK record.
+Descriptions, names, indirect relationships and missing software records never supply extra methods.
+
+The bundled ATT&CK 20.1 catalog has four such groups:
+
+| Group | Directly linked software in this catalog | Distinct software-derived planning techniques |
+| --- | --- | --- |
+| DragonOK (`G0017`) | PoisonIvy (`S0012`), PlugX (`S0013`) | 54 |
+| NEODYMIUM (`G0055`) | Wingbird (`S0176`) | 9 |
+| TEMP.Veles (`G0088`) | Mimikatz (`S0002`), PsExec (`S0029`) | 22 |
+| APT-C-23 (`G1028`) | Micropsia (`S0339`) | 16 |
+
+These are planning possibilities from the loaded catalog, not new claims that a group used each
+software method. The shared pipeline supplies mapped behavior checks, logs and technique sources.
+The detailed list still shows the first twelve ranked methods, while JSON retains the full list.
+An actor with direct catalog mappings keeps its existing candidate set. A custom actor without an
+explicit catalog link receives no software fallback. Missing or empty linked software leaves an honest
+gap, with no invented methods. A later full catalog sync may change the available records and counts.
+
+Software-derived methods do **not** select actor query examples. Existing query selection uses only
+direct group mappings and tags on current, visible reports explicitly linked to the actor. Those report
+tags keep their ranking priority, source IDs and sharing labels; reports linked only to the software
+do not become actor evidence. If a method has both report and software support, JSON preserves each
+basis separately. Saving a draft starts its guidance with the gap and software-derived nature of the
+plan. Detailed source lines remain subject to the existing 10,000-character hypothesis limit and its
+shortening notice. The technique-item cap stays in place; saving creates no actor-technique relationship.
+
+The current TEMP.Veles fallback does not supply a TRITON or industrial-control hunt. That content and
+its verification remain part of [R25](https://github.com/andrewjscott88/insight/issues/168). No query has
+gained a verification tier from this fallback. [Design decision](adr/0071-software-derived-actor-planning.md).
+
 ## Actor playbooks
 
 Actor guides choose up to four concrete Windows hunts. Each has a hypothesis, its exact evidence basis,

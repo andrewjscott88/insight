@@ -67,7 +67,10 @@ telemetry execution inside Insight.
   without fetching it; [workflow, JSON and bounds](docs/HUNT_GUIDE_SOURCES.md).
 - [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
 - [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
-- [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
+- [x] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback.
+  Zero-technique actor catalogs state the gap first, then show source-linked software-derived planning
+  methods and logs. Software relationships supply no new actor query examples or report attribution.
+  [Fallback limits](docs/THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13); [ADR 0071](docs/adr/0071-software-derived-actor-planning.md).
 - [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene. Depends on: none.
 - [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) **R15** (S) Guide identity and frozen downloads. Depends on: none.
 - [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.

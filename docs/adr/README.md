@@ -70,3 +70,4 @@ superseded ones are marked, never deleted.
 | [0064](0064-sourced-hunt-guide-context.md) | Source-tagged catalog context with explicit dates, bounds and current sector corrections | Accepted |
 | [0065](0065-catalog-sources-and-explicit-links.md) | Catalog source metadata and guarded links to imported reports | Accepted |
 | [0070](0070-complete-postgres-test-batches.md) | Complete PostgreSQL test inventory with sequential file batches and reconciled evidence | Accepted |
+| [0071](0071-software-derived-actor-planning.md) | Explicit empty actor catalogs and software-derived planning without extra query evidence | Accepted |

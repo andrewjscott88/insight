@@ -4,6 +4,11 @@
 
 ### Added
 
+- **R13:** actor guides begin with an explicit notice when their catalog group has no direct technique
+  mappings. Directly linked catalog software supplies separately labelled planning methods, log
+  guidance and source links. Additive `techniques[].software_ids` preserves the software basis in JSON.
+  Software-derived methods do not add actor query examples or report associations; current linked
+  report tags retain their priority and sharing limits. No migration or dependency change is needed.
 - **R07:** hunt guides omit query-language setup when they contain no supported queries. All nine guide
   kinds share one four-line **Gaps and limits** block near the start, retaining technical query limits,
   handling rules and source-selection details. The preview and JSON/Markdown/PDF share this wording.

@@ -71,6 +71,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   references are shown; unknown publisher/date metadata is explicit. Analysts can link an exact source
   to an already imported current report while preserving notes and sharing limits.
   [Source workflow](docs/HUNT_GUIDE_SOURCES.md)
+  Actors with no direct catalog techniques start with an explicit gap notice and source-linked
+  software-derived planning methods. These methods add log guidance, without adding actor query examples.
+  [Empty-catalog fallback](docs/THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13)
   Every built guide offers both file formats. Public visitors can download TLP:CLEAR guides directly
   from the page; saving packages still requires sign-in. Downloads recheck current evidence and access.
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
