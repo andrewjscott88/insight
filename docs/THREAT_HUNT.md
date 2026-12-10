@@ -377,3 +377,27 @@ references. Both are measured separately from the unchanged rationale-slot prese
 The seeded fixture links one synthetic report to every actor and software item
 to exercise the code paths. Its extra playbooks do not prove that Salt Typhoon used those methods, that
 the catalog is complete, or that any query has executed successfully.
+
+## Starter techniques for the six sparse threat themes (R12)
+
+The fixed MITRE ATT&CK methods below give the analyst a **starting list to inspect**,
+not a claim that a matching report, actor or industry used them. The guide shows an ATT&CK
+source URL for each method, and does not generate or execute a query from those names.
+These broad starter mappings are **not used to select reports by theme**: existing reviewed
+theme keywords and the original narrow technique tags still determine which reports match.
+Read the sources, confirm the technique applies to the environment and review each lead.
+
+| Theme | Starter techniques and why they matter |
+| --- | --- |
+| Zero-day | [T1190](https://attack.mitre.org/techniques/T1190/) public application exploitation; [T1203](https://attack.mitre.org/techniques/T1203/) client execution; [T1210](https://attack.mitre.org/techniques/T1210/) remote-service exploitation; [T1068](https://attack.mitre.org/techniques/T1068/) privilege escalation through a flaw; [T1189](https://attack.mitre.org/techniques/T1189/) drive-by compromise. None proves the flaw was unknown or unpatched. |
+| Espionage | [T1078](https://attack.mitre.org/techniques/T1078/) valid accounts; [T1005](https://attack.mitre.org/techniques/T1005/) local data collection; [T1114](https://attack.mitre.org/techniques/T1114/) mail collection; [T1041](https://attack.mitre.org/techniques/T1041/) exfiltration through command-and-control; [T1021](https://attack.mitre.org/techniques/T1021/) remote movement. These actions alone do not establish state backing. |
+| Botnets | [T1583.005](https://attack.mitre.org/techniques/T1583/005/) acquiring botnet capacity; [T1584.005](https://attack.mitre.org/techniques/T1584/005/) compromising botnet capacity; [T1071](https://attack.mitre.org/techniques/T1071/) application-layer command traffic; [T1105](https://attack.mitre.org/techniques/T1105/) moving tools into a system; [T1498](https://attack.mitre.org/techniques/T1498/) network denial of service. |
+| Hacktivism | [T1498](https://attack.mitre.org/techniques/T1498/) network disruption; [T1499](https://attack.mitre.org/techniques/T1499/) endpoint disruption; [T1485](https://attack.mitre.org/techniques/T1485/) data destruction; [T1190](https://attack.mitre.org/techniques/T1190/) public application exploitation; [T1071](https://attack.mitre.org/techniques/T1071/) application-layer communication. Behaviour never proves the actor’s motive. |
+| Cryptomining | [T1496](https://attack.mitre.org/techniques/T1496/) compute-resource hijacking; [T1078](https://attack.mitre.org/techniques/T1078/) account abuse; [T1059](https://attack.mitre.org/techniques/T1059/) script execution; [T1053](https://attack.mitre.org/techniques/T1053/) scheduled execution; [T1105](https://attack.mitre.org/techniques/T1105/) tool transfer. Only T1496 directly describes the mining objective. |
+| Insider threats | [T1078](https://attack.mitre.org/techniques/T1078/) valid accounts; [T1005](https://attack.mitre.org/techniques/T1005/) local data access; [T1114](https://attack.mitre.org/techniques/T1114/) mail collection; [T1048](https://attack.mitre.org/techniques/T1048/) data transfer by another protocol; [T1537](https://attack.mitre.org/techniques/T1537/) transfer to a cloud account. These may be legitimate actions and cannot alone establish insider intent. |
+
+All references are public MITRE ATT&CK Enterprise technique pages (bundled release 20.1).
+The five selected methods per theme are broad, human-reviewed planning examples, not
+verified silver/gold hunts; these themes may still have **zero runnable queries** until R21
+and the later template-family work. R01 census denominators now include these starter
+methods, without changing the existing report-selection semantics.

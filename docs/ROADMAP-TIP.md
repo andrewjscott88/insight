@@ -61,6 +61,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
 
+The R12 theme-guide improvement adds five source-linked ATT&CK planning methods to each of the
+six sparse theme guides (zero-day, espionage, botnets, hacktivism, cryptomining and insider).
+These starters do not change narrow report-to-theme matching and are not verified runnable hunts.
+[Methods and evidence limits](THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
+
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
 plans from nine starting kinds. It also makes Intel Brief's meaning and next steps clearer, explains TLP

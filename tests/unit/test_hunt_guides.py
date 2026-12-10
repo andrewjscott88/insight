@@ -185,7 +185,8 @@ def test_restricted_exclusion_labels_a_changed_indicator_cap_notice(db: Session)
 def test_empty_theme_plan_is_honest_and_unknown_or_hidden_choices_are_missing(db: Session) -> None:
     guide = services.hunt_guide(db, 'theme', 'zero-day', now=NOW)
     assert guide.tlp == 'CLEAR'
-    assert 'No fixed technique mapping' in text(guide)
+    assert len(guide.techniques) >= 5
+    assert 'broad planning ideas, not proof' in text(guide)
     assert 'No eligible reviewed indicators' in text(guide)
     hidden = services.create_actor(db, ActorInput(name='Hidden', tlp='AMBER'))
     for kind, ref in [
@@ -261,3 +262,30 @@ def test_size_cap_discloses_shortened_text_and_never_lowers_the_label() -> None:
     assert sum(len(line) for section in result.sections for line in section.lines) < 41_000
     assert all(len(line) <= 1_200 for section in result.sections for line in section.lines)
     assert result.sections[-1].title == 'Guide size limit'
+
+
+@pytest.mark.parametrize(
+    'key',
+    ['zero-day', 'espionage', 'botnets', 'hacktivism', 'cryptomining', 'insider'],
+)
+def test_regression_missing_theme_starters_have_five_known_techniques(db: Session, key: str) -> None:
+    """Regression: six theme guides had no useful technique-based starting point."""
+    from insight.attack import all_techniques
+    from insight.themes import THEMES_BY_KEY
+
+    theme = THEMES_BY_KEY[key]
+    assert len(theme.hunt_techniques) >= 5
+    assert set(theme.hunt_techniques) <= all_techniques().keys()
+    guide = services.hunt_guide(db, 'theme', key, now=NOW)
+    assert {item.id for item in guide.techniques} == set(theme.hunt_techniques)
+    assert 'broad planning ideas, not proof' in text(guide)
+    assert all(not item.report_ids for item in guide.techniques)
+
+
+def test_regression_broad_theme_starters_do_not_classify_unrelated_reports(db: Session) -> None:
+    """Regression: broad hunt methods must never silently widen threat-theme report matching."""
+    unrelated = report(db, 'Unrelated technique report', 'T1190 no threat type is asserted.')
+    guide = services.hunt_guide(db, 'theme', 'zero-day', max_tlp='CLEAR', now=NOW)
+    assert len(guide.techniques) >= 5
+    assert unrelated.id not in text(guide)
+    assert all(unrelated.id not in item.report_ids for item in guide.techniques)

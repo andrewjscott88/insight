@@ -29,6 +29,11 @@ class Theme:
     impact: str
     check: str
 
+    @property
+    def hunt_techniques(self) -> tuple[str, ...]:
+        """Fixed planning starters without changing report matching or threat classification."""
+        return tuple(dict.fromkeys((*self.techniques, *HUNT_THEME_TECHNIQUES.get(self.key, ()))))
+
     def has_technique(self, technique_id: str) -> bool:
         return any(technique_id == t or technique_id.startswith(f'{t}.') for t in self.techniques)
 
@@ -183,3 +188,16 @@ THEMES: Final[tuple[Theme, ...]] = (
 )
 
 THEMES_BY_KEY: Final = {theme.key: theme for theme in THEMES}
+
+
+# Broad planning starters only. Never use these to classify a report by theme.
+# A tagged report alone does not establish an espionage, insider or other threat type.
+# Every ID is a stable MITRE ATT&CK technique; see docs/THREAT_HUNT.md for each rationale.
+HUNT_THEME_TECHNIQUES: Final[dict[str, tuple[str, ...]]] = {
+    'zero-day': ('T1190', 'T1203', 'T1210', 'T1068', 'T1189'),
+    'espionage': ('T1078', 'T1005', 'T1114', 'T1041', 'T1021'),
+    'botnets': ('T1583.005', 'T1584.005', 'T1071', 'T1105', 'T1498'),
+    'hacktivism': ('T1498', 'T1499', 'T1485', 'T1190', 'T1071'),
+    'cryptomining': ('T1496', 'T1078', 'T1059', 'T1053', 'T1105'),
+    'insider': ('T1078', 'T1005', 'T1114', 'T1048', 'T1537'),
+}
