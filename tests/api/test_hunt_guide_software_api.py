@@ -40,7 +40,8 @@ def test_fallback_exports_keep_software_provenance_and_reader_ceiling(
         content = response.text
     assert 'No direct techniques are mapped' in content
     assert 'Software-derived' in content
-    assert 'S0002' in content and 'Mimikatz' in content
+    assert 'S0002' in content
+    assert 'Mimikatz' in content
     assert visible in content
     assert hidden not in content
     assert 'HIDDEN-QUERY-EVIDENCE' not in content

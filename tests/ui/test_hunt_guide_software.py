@@ -39,4 +39,5 @@ async def test_empty_actor_preview_and_download_show_software_planning(
     content = download_text(downloads[0])
     assert 'No direct techniques are mapped' in content
     assert 'Software-derived planning' in content
-    assert 'S0012' in content and 'S0013' in content
+    assert 'S0012' in content
+    assert 'S0013' in content

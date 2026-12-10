@@ -56,7 +56,8 @@ def test_direct_actor_methods_and_custom_actors_do_not_use_software_fallback(db:
     """Regression: software relationships must not silently expand every actor's technique set."""
     catalog = library()
     group = catalog.groups['G0016']
-    assert group.software and group.techniques
+    assert group.software
+    assert group.techniques
     assert fallback_software(group, catalog) == ()
     guide = services.hunt_guide(db, 'actor', group.id, max_tlp='CLEAR', now=NOW)
     assert {item.id for item in guide.techniques} == set(group.techniques)
@@ -86,7 +87,8 @@ def test_explicit_catalog_profile_keeps_its_label_and_saved_planning_provenance(
     assert package.group_ref == actor.id
     assert package.hypothesis.startswith(EMPTY_CATALOG)
     assert 'Software-derived planning' in package.hypothesis
-    assert 'S0012' in package.hypothesis and 'S0013' in package.hypothesis
+    assert 'S0012' in package.hypothesis
+    assert 'S0013' in package.hypothesis
     items = services.get_hunt_package(db, package.id, max_tlp='GREEN').items
     methods = [item.target_id for item in items if item.kind == 'technique']
     assert len(methods) == 12
@@ -118,7 +120,8 @@ def test_only_direct_loaded_software_links_and_exact_known_methods_are_used() ->
     assert not actor_plan((), {}, attack_version='20.1', software=software).techniques
     nonempty = actor_plan(('T1059.001',), {}, attack_version='20.1', software=software, empty_catalog=True)
     assert nonempty.techniques == ('T1059.001',)
-    assert not nonempty.empty_catalog and not nonempty.software
+    assert not nonempty.empty_catalog
+    assert not nonempty.software
 
 
 def test_missing_or_empty_software_still_has_an_explicit_gap() -> None:
