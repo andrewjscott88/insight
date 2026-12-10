@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from .hunt_guide_render import SHORTENED_LINE, section_line
 from .ioc_export import defang_text
 from .pdf_writer import BOLD, Block, code, heading, paragraph, printable, render
 
@@ -99,7 +100,16 @@ def bounded(guide: HuntGuide) -> HuntGuide:
         for line in section.lines[:150]:
             clean = ' '.join(line.split())
             budget = remaining if section.title in priority else max(0, remaining - reserved)
-            capped = clean[: min(1_200, budget)]
+            limit = min(1_200, budget)
+            capped = clean
+            if len(clean) > limit:
+                # A clipped title must never acquire a generated source suffix or an authored role.
+                # The visible marker survives the service's bound followed by the exporter's bound.
+                capped = (
+                    clean[: limit - len(SHORTENED_LINE)].rstrip() + SHORTENED_LINE
+                    if limit > len(SHORTENED_LINE)
+                    else ''
+                )
             if section.title in priority:
                 reserved -= min(1_200, len(clean))
             shortened |= len(capped) != len(clean)
@@ -170,7 +180,7 @@ def to_markdown(guide: HuntGuide) -> str:
     ]
     for section in guide.sections:
         lines += ['', f'## {_markdown(defang_text(section.title))}', '']
-        lines += [f'- {_markdown(defang_text(line))}' for line in section.lines]
+        lines += [f'- {section_line(guide, section, line, markdown=True)}' for line in section.lines]
         for query in section.queries:
             fence = '`' * max(3, 1 + max((len(run) for run in re.findall(r'`+', query.text)), default=0))
             lines += [
@@ -193,6 +203,7 @@ def to_pdf(guide: HuntGuide) -> bytes:
         paragraph(defang_text(guide.summary)),
         paragraph(
             'Evidence indicators use [.] and hxxp so they are not opened by mistake. '
+            'Approved source URLs keep their original text. '
             + ('Example queries keep their original syntax. ' if query_languages(guide.sections) else '')
             + 'Built by Insight from saved intelligence and fixed guidance. No AI wrote this guide.',
             size=9,
@@ -203,7 +214,10 @@ def to_pdf(guide: HuntGuide) -> bytes:
     ]
     for section in guide.sections:
         blocks.append(heading(defang_text(section.title)))
-        blocks += [paragraph(defang_text(line), before=4, leading=14) for line in section.lines]
+        blocks += [
+            paragraph(section_line(guide, section, line, markdown=False), before=4, leading=14)
+            for line in section.lines
+        ]
         for query in section.queries:
             example = code(query.text)
             blocks.append(

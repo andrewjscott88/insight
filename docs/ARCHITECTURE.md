@@ -308,6 +308,13 @@ distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_q
 four platform examples per playbook without interpolating evidence. Structured `GuideQuery` blocks keep
 code separate from escaped/defanged prose. Whole-query bounds, raw Markdown fences and preformatted
 Courier PDF blocks preserve syntax; the shared writer's ordinary paragraph behavior stays in place.
+Pure `hunt_guide_render.py` preserves only generated reference fields on exact approved hosts and
+identifiers in exact authored technical lines. Other inline code still defangs network indicators,
+including indicators assembled across formatting boundaries. Clipped lines carry a complete in-budget
+notice across repeated bounds and cannot gain reference or identifier exceptions. Ambiguous report
+source fields also stay defanged. Document and industry source fields validate a whole URL remainder;
+sector labels and their URLs occupy separate lines. The renderer changes no JSON shape or query bytes
+([ADR 0068](adr/0068-guide-reference-and-code-hygiene.md)).
 The UI shows collapsed platform examples and rechecks current scope and exact query membership on copy.
 Saved packages omit query code with a notice, retaining prose and selected techniques within their existing
 limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, coverage and schema requirements.

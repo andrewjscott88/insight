@@ -71,4 +71,5 @@ superseded ones are marked, never deleted.
 | [0065](0065-catalog-sources-and-explicit-links.md) | Catalog source metadata and guarded links to imported reports | Accepted |
 | [0066](0066-partial-guide-regression-gate.md) | Partial documentation and example regression gate with exact baseline review notes | Accepted |
 | [0067](0067-empty-actor-catalog-software-fallback.md) | Explicit empty actor mappings and separately sourced software planning leads | Accepted |
+| [0068](0068-guide-reference-and-code-hygiene.md) | Exact reference hosts and literal identifiers without exempting evidence indicators | Accepted |
 | [0070](0070-complete-postgres-test-batches.md) | Complete PostgreSQL test inventory with sequential file batches and reconciled evidence | Accepted |

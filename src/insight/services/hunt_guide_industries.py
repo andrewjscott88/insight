@@ -28,6 +28,11 @@ def _text(value: str, limit: int = 600) -> str:
     return plain(value)[:limit]
 
 
+def _mapping_reference(url: str) -> str:
+    """Keep the whole URL in one field; shared bounds mark any clipping before export exemptions."""
+    return 'Target mapping reference: ' + ' '.join(url.split())
+
+
 def _industry_parts(
     db: Session,
     ref: str,
@@ -61,14 +66,15 @@ def _industry_parts(
     catalog_techniques: list[str] = []
     for key in ordered[:_GROUP_CAP]:
         subject, claims, _ = candidates[key]
-        citations = list(dict.fromkeys(f'{claim.source_name}: {claim.url}' for claim in claims if claim.url))
+        citations = list(dict.fromkeys((claim.source_name, claim.url) for claim in claims if claim.url))[:3]
         group_lines.append(
             f'{_text(subject.name, 100)} ({subject.ref}). Target mapping: '
             + (
-                '; '.join(_text(citation, 250) for citation in citations[:3])
+                '; '.join(_text(source_name, 250) for source_name, _ in citations)
                 or ', '.join(dict.fromkeys(claim.source_name for claim in claims))
             )
         )
+        group_lines.extend(_mapping_reference(url) for _, url in citations)
         if subject.catalog:
             catalog_techniques.extend(sorted(subject.catalog.techniques))
     group_lines.append(
