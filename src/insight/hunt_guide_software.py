@@ -66,8 +66,7 @@ def software_section(software: tuple[Software, ...], attack_version: str) -> Gui
     if not methods:
         lines.append('No known technique IDs are available from the linked software for this group.')
     lines.extend(
-        f'Source id: attack:{item.id}. Linked software: {item.name} ({item.id}). '
-        f'Source: {item.url}'
+        f'Source id: attack:{item.id}. Linked software: {item.name} ({item.id}). Source: {item.url}'
         for item in software
     )
     return GuideSection('Software-derived planning', tuple(lines))
