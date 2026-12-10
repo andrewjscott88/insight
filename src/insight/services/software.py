@@ -41,7 +41,12 @@ def search_software(
 
 
 def link_software_report(
-    db: Session, ref: str, payload: SoftwareLinkInput, *, max_tlp: str | None = None
+    db: Session,
+    ref: str,
+    payload: SoftwareLinkInput,
+    *,
+    max_tlp: str | None = None,
+    preserve_note: bool = False,
 ) -> SoftwareDocument:
     """Save a labelled analyst decision; repeated updates can raise, never lower, its label."""
     item = _catalog_software(ref)
@@ -69,9 +74,10 @@ def link_software_report(
     if row.tlp not in visible_levels(max_tlp):
         raise LookupError('Report link unavailable')
     label = most_restrictive(label, row.tlp)
-    if not created and row.note == payload.note.strip() and row.tlp == label:
+    note = row.note if preserve_note else payload.note.strip()
+    if not created and row.note == note and row.tlp == label:
         return row
-    row.note, row.tlp = payload.note.strip(), label
+    row.note, row.tlp = note, label
     row.updated_at = now()
     db.flush()
     audit(db, 'software.link', item.id, doc.id)

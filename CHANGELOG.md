@@ -18,6 +18,12 @@
   dates and direct software links. Software keeps its own fields and direct group links; missing
   sector/campaign history and activity dates remain explicit. Visible analyst sector corrections keep
   their effective TLP, including exclusions; private reasons and report bodies stay out of guides.
+- **R10:** actor/software guides add separate catalog source entries and structured JSON metadata.
+  Both census datasets show all 528 bundled actor citations; missing publisher/date values remain explicit.
+  A HUNTING-authorized workspace action links an exact reference to a current imported report, with
+  current permission/TLP checks, preserved notes/labels and attributed audit events. No migration or
+  source fetch is needed. [Source workflow](docs/HUNT_GUIDE_SOURCES.md).
+  Repeated previews and downloads keep one explicit size-limit notice when the text budget is exhausted.
 - Named API keys with person/service owners, explicit scopes, TLP ceilings, expiry, optional source-IP
   allowlists and independent revocation. Host CLI commands list keys, inspect safe metadata and show each
   key's activity. Admins can read the same inventory in Settings. The database stores only token hashes.

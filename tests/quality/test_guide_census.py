@@ -27,10 +27,33 @@ from tests.quality.fixture_db import (
 )
 
 from insight.hunt_guide import GuideQuery, GuideSection, HuntGuide
+from insight.hunt_guide_sources import catalog_sources, source_line
 from insight.models import AuditEvent, Document
 from insight.threat_library import Detection, TechniqueContext
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_catalog_citation_count_requires_its_complete_bounded_source_row() -> None:
+    with isolated_catalog() as catalog:
+        references, _ = catalog_sources(catalog, 'actor', 'G0016')
+        source = references[1]
+        guide = HuntGuide(
+            'actor',
+            'G0016',
+            'Test',
+            'Test',
+            'CLEAR',
+            FIXED_NOW.isoformat(),
+            (GuideSection('Unrelated URL mention', (source.url,)),),
+            catalog_sources=(source,),
+        )
+        subject = Subject('actor', 'G0016')
+        assert measure.metrics(guide, subject, (), catalog)['catalog_references']['shown'] == 0
+        guide = replace(guide, sections=(GuideSection('Catalog sources', (source_line(source)[:100],)),))
+        assert measure.metrics(guide, subject, (), catalog)['catalog_references']['shown'] == 0
+        guide = replace(guide, sections=(GuideSection('Catalog sources', (source_line(source),)),))
+        assert measure.metrics(guide, subject, (), catalog)['catalog_references']['shown'] == 1
 
 
 def test_full_census_is_deterministic_across_processes_and_covers_every_subject(tmp_path: Path) -> None:
@@ -57,6 +80,13 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
     rows = result['guides']
     for dataset in ('empty', 'seeded'):
         assert {(row['kind'], row['ref']) for row in rows if row['dataset'] == dataset} == expected
+        citations = [
+            row['metrics']['catalog_references']
+            for row in rows
+            if row['dataset'] == dataset and row['kind'] == 'actor' and row['status'] == 'built'
+        ]
+        assert sum(item['available'] for item in citations) == 528
+        assert sum(item['shown'] for item in citations) == 528
     assert len(rows) == len(expected) * 2
     missing = [row for row in rows if row['status'] == 'subject_missing']
     assert {row['kind'] for row in missing} == SAVED_KINDS

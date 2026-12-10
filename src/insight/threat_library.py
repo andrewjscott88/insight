@@ -21,6 +21,7 @@ import json
 import logging
 import os
 from dataclasses import dataclass, field
+from datetime import date
 from functools import cache
 from importlib.resources import files
 from pathlib import Path
@@ -42,6 +43,8 @@ SYNCED_NAME: Final = 'threat-library.json'
 class Citation:
     name: str
     url: str
+    publisher: str = ''
+    published_at: str = ''
 
 
 @dataclass(frozen=True, slots=True)
@@ -266,6 +269,15 @@ def _software(software_id: str, raw: dict[str, Any], legacy: bool) -> Software:
     )
 
 
+def _citation(raw: dict[str, Any]) -> Citation:
+    publisher, published_at = raw.get('publisher', ''), raw.get('published_at', '')
+    if not isinstance(publisher, str) or not isinstance(published_at, str):
+        raise ValueError('Invalid catalog publication metadata')
+    if published_at and date.fromisoformat(published_at).isoformat() != published_at:
+        raise ValueError('Catalog publication date must be an ISO date')
+    return Citation(raw['name'], raw['url'], publisher, published_at)
+
+
 def parse(raw: dict[str, Any], path: str) -> Library:
     """A :class:`Library` from the JSON of either edition (``ValueError`` for anything else)."""
     if raw.get('format') not in (FORMAT, LEGACY_FORMAT):
@@ -288,7 +300,7 @@ def parse(raw: dict[str, Any], path: str) -> Library:
             claims=_claims(g.get('industries', []), g.get('url', ''), misp_url),
             regions=regions,
             campaigns=tuple(Campaign(**c) for c in g.get('campaigns', [])),
-            references=tuple(Citation(r['name'], r['url']) for r in g.get('references', [])),
+            references=tuple(_citation(r) for r in g.get('references', [])),
             procedures=dict(g.get('procedures', {})),
             alias_sources=_alias_sources(g, misp_url, legacy),
             archetypes=archetypes.for_group(g['id']),

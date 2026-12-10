@@ -107,7 +107,8 @@ incomplete** for structured query provenance; R03's quality threshold is separat
 
 These values were computed with `guide-census-fixture-1`, `actor-archetypes-1`, the bundled ATT&CK
 20.1 catalog and fixed time `2026-12-04T12:00:00+00:00`. They describe the current synthetic census,
-not live tenant coverage or threat-actor prevalence.
+not live tenant coverage or threat-actor prevalence. The grouped values were rechecked with the R09
+context and R10 catalog-source display; those additions preserve the technique counts and scores below.
 
 | Tag | Actors | Empty: actors with playbooks | Empty: covered / available actor-technique pairs | Empty: mean partial score |
 | --- | ---: | ---: | ---: | ---: |
@@ -124,7 +125,7 @@ not live tenant coverage or threat-actor prevalence.
 The seeded fixture deliberately attaches the same synthetic report's methods to every actor. It makes
 all 178 seeded actor guides earn 55 documentation points, including the small ICS and mobile buckets.
 That is a property of the synthetic fixture and the presence-based policy, not proof that their queries
-cover ICS, mobile or every labeled operation. The unchanged per-guide FIN7, Salt Typhoon and telecom
+cover ICS, mobile or every labeled operation. The FIN7, Salt Typhoon and telecom
 examples in [THREAT_HUNT.md](THREAT_HUNT.md#worked-census-examples) retain their uncapped coverage
 denominators. Telecommunications is an industry subject and does not inherit actor tags.
 

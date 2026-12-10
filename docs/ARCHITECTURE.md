@@ -315,6 +315,12 @@ limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, cove
 caller ceiling. Hidden and absent subjects look the same; the aggregate label covers contributing evidence
 and cap metadata. Explicit links stay distinct from theme matches and never imply attribution.
 
+`hunt_guide_sources.py` projects bounded public catalog source metadata; its service sibling computes
+current, visible link state and includes contributing report/link labels even beyond the guide's report
+cap. `ui/hunt_guide_sources.py` offers an explicit HUNTING action for existing exact-URL imported reports.
+It rechecks current permission, catalog identity, report revision and TLP, preserves notes and uses the
+existing audited association services. [ADR 0065](adr/0065-catalog-sources-and-explicit-links.md).
+
 Signed-in previews and downloads audit `hunt.guide` with the actor but save no guide, package or finding.
 The public workspace can preview and download TLP:CLEAR hunt guides without writes or audit events
 ([ADR 0048](adr/0048-public-hunt-guide-downloads.md)). Download callbacks rebuild with current access and

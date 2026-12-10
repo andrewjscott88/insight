@@ -32,10 +32,11 @@ telemetry execution inside Insight.
 
 **P0 Measure**
 
-- [x] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
-  [Run the offline census](docs/TESTING.md#hunt-guide-census-r01) for complete bundled catalogs and saved
-  samples on empty and seeded databases. Fixed-time JSON measures actual printed content; verified
-  tiers stay explicitly pending R21. The full census has a 120-second execution budget.
+- [ ] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
+  Partial: the [delivered census foundation](docs/TESTING.md#hunt-guide-census-r01) covers complete bundled
+  catalogs and saved samples on empty and seeded databases. Fixed-time JSON measures actual printed
+  content. Verified runnable-tier outputs remain pending R21, so #156 stays open. The full census has
+  a 120-second execution budget.
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
   Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
   all six weights and reports per-guide/per-kind results. Missing relevance, verification and freshness
@@ -60,7 +61,10 @@ telemetry execution inside Insight.
   [Source-tagged context](docs/THREAT_HUNT.md#sourced-actor-and-software-context) shows all bundled actor
   and software descriptions, sourced sectors, attributed campaigns and direct relationships. Missing
   activity dates stay unknown; current analyst corrections retain their handling labels. [ADR 0064](docs/adr/0064-sourced-hunt-guide-context.md).
-- [ ] [#149](https://github.com/andrewjscott88/insight/issues/149) **R10** (S) Catalog references as unlinked public sources. Depends on: R09.
+- [x] [#149](https://github.com/andrewjscott88/insight/issues/149) **R10** (S) Catalog references as unlinked public sources. Depends on: R09.
+  All 528 bundled actor citations print separately from imported reports. Publisher/date fields retain
+  explicit unknowns when absent. The HUNTING action links an exact source to a current visible report
+  without fetching it; [workflow, JSON and bounds](docs/HUNT_GUIDE_SOURCES.md).
 - [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
 - [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
 - [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
