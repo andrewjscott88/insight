@@ -198,6 +198,11 @@
 
 ### Fixed
 
+- SQLite CI now uses complete sequential file batches with reconciled test identities and combined
+  branch coverage. Every existing test, including slow tests, remains selected; acceptance requires
+  complete fresh evidence and at least 90% coverage within the existing 45-minute job budget. This
+  addresses repeated monolithic-run timeouts during hunt-guide validation without changing product
+  behavior or adding dependencies. [Execution contract](docs/adr/0074-complete-sqlite-test-batches.md).
 - **R14:** hunt-guide Markdown and PDF keep explicitly marked MITRE, CISA and supported vendor
   reference URLs intact. Fixed schema identifiers appear as copyable Markdown code, with their original
   underscores and dots. Evidence still uses the existing defanging rules, even on a reference host.

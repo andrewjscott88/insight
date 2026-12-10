@@ -2,6 +2,9 @@
 
 Status: Accepted, 10 December 2026. Repairs the full-suite execution bottleneck observed during R10 validation.
 
+SQLite's later execution change is recorded in [ADR 0074](0074-complete-sqlite-test-batches.md).
+That decision supersedes the single-process SQLite comparison below; this ADR's PostgreSQL policy remains.
+
 ## Context
 
 The PostgreSQL job's 35-minute budget includes setup, 20 separate publication-race invocations, the
