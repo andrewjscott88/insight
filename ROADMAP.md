@@ -67,7 +67,7 @@ telemetry execution inside Insight.
   without fetching it; [workflow, JSON and bounds](docs/HUNT_GUIDE_SOURCES.md).
 - [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
 - [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
-- [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
+- [x] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Exact forward software links supply labelled leads; report priority and source limits remain. [ADR 0067](docs/adr/0067-empty-actor-catalog-software-fallback.md). TEMP.Veles's TRITON/ICS content remains R25 work.
 - [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene. Depends on: none.
 - [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) **R15** (S) Guide identity and frozen downloads. Depends on: none.
 - [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.

@@ -4,6 +4,11 @@
 
 ### Added
 
+- **R13:** actor guides state when a catalog group has no direct techniques, then use the exact methods
+  of its linked software as clearly labelled planning leads. Visible linked reports keep priority, and
+  the preview, exports and saved package retain the source basis. TEMP.Veles gains an existing Windows
+  starter through Mimikatz; its missing TRITON/ICS coverage remains R25 work. No query or verification
+  tier changes. [ADR 0067](docs/adr/0067-empty-actor-catalog-software-fallback.md).
 - **R07:** hunt guides omit query-language setup when they contain no supported queries. All nine guide
   kinds share one four-line **Gaps and limits** block near the start, retaining technical query limits,
   handling rules and source-selection details. The preview and JSON/Markdown/PDF share this wording.

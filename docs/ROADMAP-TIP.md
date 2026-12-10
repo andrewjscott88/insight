@@ -60,6 +60,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
+- [x] **R13** ([#163](https://github.com/andrewjscott88/insight/issues/163)): catalog groups with no direct
+  techniques state that gap first. Exact linked-software methods supply separate, labelled planning
+  leads, with visible linked-report matches first. Preview, JSON, Markdown, PDF and draft packages keep
+  the source distinction. TEMP.Veles's TRITON/ICS coverage remains R25 work; current queries stay unrated
+  pending R21 ([ADR 0067](adr/0067-empty-actor-catalog-software-fallback.md)).
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
