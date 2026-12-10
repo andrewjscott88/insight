@@ -24,9 +24,11 @@ def test_both_public_subject_services_finalize_the_same_bounded_identity(db: Ses
     direct = services.hunt_guide_subject(db, 'document', doc.id, max_tlp='CLEAR', now=NOW)
     shared = services.hunt_guide(db, 'document', doc.id, max_tlp='CLEAR', now=NOW)
     assert direct == shared
-    assert direct.id and len(direct.content_hash) == 64
+    assert direct.id
+    assert len(direct.content_hash) == 64
     assert direct.schema_version == 'insight-hunt-guide-1'
-    assert direct.valid_until and direct.attack_release
+    assert direct.valid_until
+    assert direct.attack_release
 
 
 def _kev(db: Session, cve: str) -> None:
