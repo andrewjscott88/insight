@@ -16,14 +16,17 @@ COPY requirements-build.lock ./
 RUN pip install --require-hashes -r requirements-build.lock
 COPY pyproject.toml README.md LICENSE NOTICE ./
 COPY src ./src
+COPY scripts/stamp_build.py ./scripts/stamp_build.py
 # The installed wheel owns this marker; a runtime environment variable cannot turn release access off.
 # Only an intentionally built development image may opt out, and it still only accepts loopback binds.
 ARG INSIGHT_RELEASE_IMAGE=on
+ARG REVISION=unknown
 RUN case "${INSIGHT_RELEASE_IMAGE}" in \
       on) printf 'RELEASE_IMAGE = True\n' > src/insight/build_mode.py ;; \
       off) printf 'RELEASE_IMAGE = False\n' > src/insight/build_mode.py ;; \
       *) echo 'INSIGHT_RELEASE_IMAGE must be on or off' >&2; exit 1 ;; \
     esac \
+    && python scripts/stamp_build.py --commit "${REVISION}" \
     && pip wheel --no-deps --no-build-isolation --wheel-dir /dist .
 
 FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime

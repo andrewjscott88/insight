@@ -61,6 +61,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
 
+- [x] **R15** ([#143](https://github.com/andrewjscott88/insight/issues/143)): stable guide IDs and semantic
+  content hashes include the schema, build and catalog edition. Downloads rebuild with current access
+  and evidence, retain unchanged preview metadata, and refresh changed or expired previews for review.
+  API `expected_hash` guards the same content revision. [ADR 0073](adr/0073-guide-identity-and-checked-downloads.md).
+
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
 plans from nine starting kinds. It also makes Intel Brief's meaning and next steps clearer, explains TLP

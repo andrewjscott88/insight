@@ -18,6 +18,17 @@ from .test_threat_guides import accept_all, report
 NOW = datetime(2026, 11, 23, tzinfo=UTC)
 
 
+def test_both_public_subject_services_finalize_the_same_bounded_identity(db: Session) -> None:
+    """Regression: the separately exported subject service must not omit guide identity metadata."""
+    doc = report(db, 'Visible identity subject', 'T1059.001.', tlp='CLEAR')
+    direct = services.hunt_guide_subject(db, 'document', doc.id, max_tlp='CLEAR', now=NOW)
+    shared = services.hunt_guide(db, 'document', doc.id, max_tlp='CLEAR', now=NOW)
+    assert direct == shared
+    assert direct.id and len(direct.content_hash) == 64
+    assert direct.schema_version == 'insight-hunt-guide-1'
+    assert direct.valid_until and direct.attack_release
+
+
 def _kev(db: Session, cve: str) -> None:
     db.add(
         KEVRecord(

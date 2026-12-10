@@ -45,6 +45,9 @@ def render_hunt_guide(ws: Workspace, guide: HuntGuide, *, on_link: Callable[[], 
     heading(guide.title, 3)
     ui.label(guide.summary).classes('prose break-value')
     tlp_badge(guide.tlp)
+    if guide.content_hash:
+        ui.label(f'Guide version: {guide.content_hash[:12]}').classes('muted prose')
+        ui.label(f'Review again by: {guide.valid_until}').classes('muted prose')
     query_number = 0
     for section in guide.sections:
         with ui.column().classes('w-full gap-2 min-w-0'):

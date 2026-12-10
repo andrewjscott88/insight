@@ -10,6 +10,7 @@ from nicegui import ui
 
 from .. import services
 from ..hunt_guide import HuntGuide, to_markdown, to_pdf
+from ..hunt_guide_identity import checked_preview
 from ..permissions import Permission
 from .cases import build_cases
 from .focus_choices import FOCUS_KINDS
@@ -24,16 +25,21 @@ KINDS = FOCUS_KINDS
 
 
 def _guide_file(
-    ws: Workspace, kind: str, ref: str, format: str, limit: str | None, *, public: bool
-) -> tuple[HuntGuide, bytes]:
-    """Rebuild the guide from current evidence and render its file. Runs in a worker thread, so a large
-    PDF never holds up the event loop that serves every open page."""
-    with ws.read() if public else ws.write(Permission.READ) as db:
-        current = services.hunt_guide(db, kind, ref, max_tlp=limit)
+    ws: Workspace, previous: HuntGuide, format: str, limit: str | None
+) -> tuple[HuntGuide, bytes | None, tuple[str, ...]]:
+    """Render fresh matching content off the event loop, then reject evidence changes during rendering."""
+    with ws.read() as db:
+        current = services.hunt_guide(db, previous.kind, previous.ref, max_tlp=limit)
+        current, changed = checked_preview(previous, current)
+        if changed:
+            return current, None, changed
         content = to_pdf(current) if format == 'pdf' else to_markdown(current).encode('utf-8')
-        if not public:
-            services.audit(db, 'hunt.guide', current.ref, f'{current.kind}; {format}; TLP:{current.tlp}')
-    return current, content
+    with ws.read() as db:
+        latest = services.hunt_guide(db, previous.kind, previous.ref, max_tlp=limit)
+    latest, changed = checked_preview(previous, latest)
+    if changed:
+        return latest, None, changed
+    return current, content, ()
 
 
 def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
@@ -128,29 +134,57 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
         return ws.public or ws.allowed(Permission.READ)
 
     async def download(format: str) -> None:
+        nonlocal guide, saved_id
         # Count the click before waiting, so a flood of clicks is refused instead of queued.
         if not may_download() or not ws.within_public_budget():
             return
+        requested = guide
         async with rendering:
             # Check again after waiting: the session, role or chosen focus may have changed meanwhile.
-            if not may_download() or guide is None:
+            if not may_download() or guide is None or guide is not requested:
                 return
             public = ws.public
             limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+            actor = None if public else ws.actor(Permission.READ)
             try:
-                current, content = await asyncio.to_thread(
-                    _guide_file, ws, guide.kind, guide.ref, format, limit, public=public
-                )
+                current, content, changed = await asyncio.to_thread(_guide_file, ws, guide, format, limit)
             except (LookupError, ValueError):
+                if guide is not requested:
+                    return
                 invalidate()
                 tell('This focus is no longer available. Choose another one.', 'error')
                 return
-        name = re.sub(r'[^a-zA-Z0-9_-]', '-', f'hunt-guide-{current.kind}-{current.ref}')
-        ui.download.content(
-            content,
-            f'{name}.{format}',
-            'application/pdf' if format == 'pdf' else 'text/markdown',
-        )
+            if not may_download() or guide is not requested:
+                return
+            fresh_limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+            if (public, limit, actor) != (
+                ws.public,
+                fresh_limit,
+                None if ws.public else ws.actor(Permission.READ),
+            ):
+                invalidate()
+                tell('Your access changed. Build the guide again before downloading.', 'warning')
+                return
+            if not public:
+                action = 'preview' if changed else format
+                with ws.write(Permission.READ) as db:
+                    services.audit(
+                        db, 'hunt.guide', current.ref, f'{current.kind}; {action}; TLP:{current.tlp}'
+                    )
+            if changed or content is None:
+                guide, saved_id = current, None
+                save_package.set_text('Save as hunt package')
+                preview.refresh()
+                tell(
+                    'The guide changed. ' + ' '.join(changed) + ' Review it, then download again.', 'warning'
+                )
+                return
+            name = re.sub(r'[^a-zA-Z0-9_-]', '-', f'hunt-guide-{current.kind}-{current.ref}')
+            ui.download.content(
+                content,
+                f'{name}.{format}',
+                'application/pdf' if format == 'pdf' else 'text/markdown',
+            )
 
     heading('2. Build your guide', 2, 'subsection-title')
     ui.label(

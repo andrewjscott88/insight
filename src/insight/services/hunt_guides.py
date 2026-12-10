@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..hunt_guide import GuideSection, HuntGuide, bounded, query_languages
 from ..hunt_guide_context import SectorDecision, actor_context, software_context
+from ..hunt_guide_identity import identify
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
@@ -332,4 +333,5 @@ def hunt_guide(
     db: Session, kind: str, ref: str, *, max_tlp: str | None = None, now: datetime | None = None
 ) -> HuntGuide:
     """Build a bounded plan, without saving a hunt, product, finding or attribution."""
-    return _guide_parts(db, kind, ref, max_tlp=max_tlp, now=now)[0]
+    guide = _guide_parts(db, kind, ref, max_tlp=max_tlp, now=now)[0]
+    return identify(guide, attack_release=library().attack_version)

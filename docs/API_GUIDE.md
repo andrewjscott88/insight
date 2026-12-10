@@ -678,6 +678,23 @@ curl -fsS -X DELETE "$INSIGHT_URL/api/hunt-packages/$PKG_ID" -H "Authorization: 
 
 ### Hunt guide previews and downloads
 
+Every guide includes `id`, `schema_version`, `content_hash`, `build_commit`, `attack_release` and
+`valid_until`. To require the version you reviewed, first obtain JSON, then send its hash on the file read:
+
+```bash
+curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware?format=json" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o hunt-preview.json
+guide_hash=$(python -c 'import json; print(json.load(open("hunt-preview.json"))["content_hash"])')
+curl -fsS --get "$INSIGHT_URL/api/hunt-guides/theme/ransomware" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  --data-urlencode 'format=md' --data-urlencode "expected_hash=$guide_hash" -o hunt-guide.md
+```
+
+Review `hunt-preview.json` before the file request. A `409` means the current visible content changed;
+fetch and review JSON again. Hidden or missing subjects remain `404`. Successful JSON and file responses
+are `no-store` and carry `X-Insight-Guide-Hash`. The hash identifies semantic content, not identical bytes
+across formats or a right to access an older version. [Review window and workspace behavior](THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
+
 Actor/software responses also include `catalog_sources`, separate from imported report evidence.
 Items contain `{source_id, title, url, publisher, published_at, linked}`; unknown publisher/date fields
 are empty strings. Link state reflects only current reports and associations within your TLP limit.

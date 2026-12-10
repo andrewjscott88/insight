@@ -65,6 +65,12 @@ class HuntGuide:
     sections: tuple[GuideSection, ...]
     techniques: tuple[GuideTechnique, ...] = ()
     catalog_sources: tuple[GuideCatalogSource, ...] = ()
+    id: str = ''
+    schema_version: str = 'insight-hunt-guide-1'
+    content_hash: str = ''
+    build_commit: str = 'unknown'
+    attack_release: str = ''
+    valid_until: str = ''
 
 
 _SIZE_LIMIT = GuideSection(
@@ -168,6 +174,14 @@ def to_markdown(guide: HuntGuide) -> str:
         '',
         _markdown(defang_text(guide.summary)),
     ]
+    if guide.content_hash:
+        lines += [
+            '',
+            f'Guide ID: `{guide.id}` | Schema: `{guide.schema_version}`',
+            f'Content SHA-256: `{guide.content_hash}`',
+            f'Build commit: `{guide.build_commit}` | ATT&CK release: {_markdown(guide.attack_release)}',
+            f'Review again by: {_markdown(guide.valid_until)}. Downloads always recheck current access.',
+        ]
     for section in guide.sections:
         lines += ['', f'## {_markdown(defang_text(section.title))}', '']
         lines += [f'- {_markdown(defang_text(line))}' for line in section.lines]
@@ -201,6 +215,17 @@ def to_pdf(guide: HuntGuide) -> bytes:
             grey=True,
         ),
     ]
+    if guide.content_hash:
+        blocks += [
+            paragraph(f'Guide ID: {guide.id} | Schema: {guide.schema_version}', size=9, leading=12),
+            paragraph(f'Content SHA-256: {guide.content_hash}', size=9, leading=12),
+            paragraph(
+                f'Build commit: {guide.build_commit} | ATT&CK release: {guide.attack_release}',
+                size=9,
+                leading=12,
+            ),
+            paragraph(f'Review again by: {guide.valid_until}', size=9, leading=12),
+        ]
     for section in guide.sections:
         blocks.append(heading(defang_text(section.title)))
         blocks += [paragraph(defang_text(line), before=4, leading=14) for line in section.lines]

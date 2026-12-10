@@ -917,7 +917,7 @@ only writes its audit event; it saves no guide, package, product or finding.
 | Route | Result |
 | --- | --- |
 | `GET /api/hunt-guides?kind=theme&q=ransom` | Choice lists, filtered before the 50-choice cap per kind. `kind` is optional; omit it for all nine lists. `q` defaults to empty and is at most 120 characters. |
-| `GET /api/hunt-guides/{kind}/{ref}?format=json` | Build the guide from then-current visible evidence. `format` is `json` (default), `md` or `pdf`. Markdown/PDF are attachments with `Cache-Control: no-store`. |
+| `GET /api/hunt-guides/{kind}/{ref}?format=json` | Build the guide from then-current visible evidence. `format` is `json` (default), `md` or `pdf`. All formats use `Cache-Control: no-store`; Markdown/PDF are attachments. Optional `expected_hash` requires the same current content revision. |
 
 Kinds are `industry`, `theme`, `actor`, `cve`, `document`, `exploit`, `software`, `indicator` and `campaign`.
 Choice JSON maps each requested kind to an array of `[ref, display_name]` pairs. Use the returned `ref` in
@@ -925,6 +925,12 @@ the guide path: an industry or theme key; catalog or analyst actor ID; CVE ident
 entity ID for an indicator; or campaign ID. For `exploit`, the ref is a CVE with saved exploit/exploitation context.
 `kind` is at most 20 characters and path `ref` at most 128. Unknown kinds, hidden subjects and missing
 subjects return the same `404 Hunt guide choice not found`. Invalid bounds or format return `422`.
+
+`expected_hash`, when supplied, is exactly 64 lowercase hexadecimal characters. Visibility is checked
+first; a changed visible guide then returns `409` with
+`detail: {message: "The guide changed. Review its current JSON before downloading.", current_hash: string}`.
+This response also uses `no-store`. An invalid hash returns `422`. Successful responses include
+`X-Insight-Guide-Hash` with the semantic content hash. This is not a strong HTTP ETag or an access token.
 
 `catalog_sources` contains public profile/reference metadata for actors and software. Each item is
 `{source_id, title, url, publisher, published_at, linked}`; absent publisher/date values are empty strings.
@@ -941,8 +947,15 @@ and source aliases. For example, `industry/healthcare` builds from source-backed
 reports added in the last 30 days. Sector mentions and explicit group links retain distinct match reasons;
 they create no attribution. Guide generation makes no source lookup.
 
-The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources}`.
-Fields outside the three arrays are strings; `created_at` is the generation time in UTC. A section is
+The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources,
+id, schema_version, content_hash, build_commit, attack_release, valid_until}`.
+Fields outside the three arrays are strings; `created_at` is the generation time in UTC. `id` is the stable
+subject UUID; `content_hash` identifies the bounded content revision. `schema_version` is
+`insight-hunt-guide-1`. Official builds embed `build_commit`; unstamped installations use `unknown`.
+`attack_release` names the loaded ATT&CK edition. `valid_until` is the one-hour review deadline, not an
+authorization or evidence-validity guarantee. Current access and evidence are always rebuilt.
+The digest excludes only identity/self-hash and clock fields; all content and edition fields contribute.
+A section is
 `{title, lines: [string], queries: [{title, language, text}]}`. `queries` is an empty array for sections
 without code. Actor playbooks use `kql` (Microsoft Kusto), `spl`, `elastic-eql` and `security-onion`
 (Hunt OQL/Lucene), with unchanged static query text. Up to four playbooks carry four queries each;

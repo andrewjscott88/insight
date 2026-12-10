@@ -131,6 +131,12 @@ async def test_lowered_instance_limit_applies_to_download_and_next_preview(
         await user.should_see('Private ransomware case')
     ui_env.app.state.settings = replace(ui_env.app.state.settings, max_tlp='CLEAR')
     downloads = record_downloads(user, monkeypatch)
+    await user.should_see(marker='hunt-guide-markdown')
+    user.find(marker='hunt-guide-markdown').click()
+    await user.should_see('The guide changed.', retries=50)
+    assert not downloads
+    with user.scope(marker='hunt-guide-preview'):
+        await user.should_not_see('Private ransomware case')
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await user.should_see(marker=marker)
         user.find(marker=marker).click()
@@ -173,6 +179,12 @@ async def test_revoked_private_session_only_downloads_fresh_public_evidence(
     with ui_env.app.state.session_factory.begin() as db:
         services.end_all_operator_sessions(db)
         before = db.scalar(select(func.count()).select_from(AuditEvent))
+    await user.should_see(marker='hunt-guide-markdown')
+    user.find(marker='hunt-guide-markdown').click()
+    await user.should_see('The guide changed.', retries=50)
+    assert not downloads
+    with user.scope(marker='hunt-guide-preview'):
+        await user.should_not_see('Private ransomware case')
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await user.should_see(marker=marker)
         user.find(marker=marker).click()

@@ -69,7 +69,10 @@ telemetry execution inside Insight.
 - [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
 - [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
 - [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene. Depends on: none.
-- [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) **R15** (S) Guide identity and frozen downloads. Depends on: none.
+- [x] [#143](https://github.com/andrewjscott88/insight/issues/143) **R15** (S) Guide identity and frozen downloads.
+  Stable content hashes, source-build/catalog metadata and review deadlines are shared by preview and
+  exports. Current-access rebuilds must match the preview, otherwise review is required again.
+  [Identity and API preconditions](docs/THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
 - [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.
 
 **P2 Foundations**
