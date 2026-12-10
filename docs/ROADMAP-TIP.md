@@ -60,6 +60,10 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
+- [x] **R14** ([#142](https://github.com/andrewjscott88/insight/issues/142)):
+  [copyable reference links and fields](THREAT_HUNT.md#copyable-references-and-fields-r14) retain their
+  exact values in guide downloads. Builders mark exact reference URLs and schema identifiers;
+  a fixed HTTPS host list limits the exception. Evidence remains defanged and untrusted markup stays text.
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand

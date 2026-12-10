@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from .attack import technique
 from .hunt_guide import GuideSection, query_languages
 from .hunt_guide_limits import query_overview
-from .hunt_queries import TEMPLATES, HuntTemplate
+from .hunt_queries import FIELD_IDENTIFIERS, TEMPLATES, HuntTemplate
 from .hunt_query_elastic import ECS_DLL, ECS_PROCESS, ECS_REGISTRY, EQL_SYNTAX, LUCENE_SYNTAX, ONION_HUNT
 
 MAX_PLAYBOOKS = 4
@@ -77,10 +77,31 @@ def _section(
     lines.extend(f'Review a match: {item}' for item in template.triage)
     lines.append(f'Limits: {template.limits}')
     lines.extend(f'Source: {source}' for source in template.sources)
-    return GuideSection(f'Playbook {number}: {template.title}', tuple(lines), queries=template.queries)
+    return GuideSection(
+        f'Playbook {number}: {template.title}',
+        tuple(lines),
+        queries=template.queries,
+        reference_urls=(catalog_url, *template.sources),
+        code_identifiers=FIELD_IDENTIFIERS,
+    )
 
 
 def _security_onion_workflow() -> GuideSection:
+    references = tuple(
+        f'{SECURITY_ONION_DOCS}{page}.html'
+        for page in (
+            'alerts',
+            'dashboards',
+            'cases',
+            'pcap',
+            'cyberchef',
+            'elastic-agent',
+            'elastic-fleet',
+            'osquery-manager',
+            'zeek',
+            'suricata',
+        )
+    )
     return GuideSection(
         'Follow a lead in Security Onion 2.4',
         (
@@ -110,22 +131,10 @@ def _security_onion_workflow() -> GuideSection:
             'source, gaps and other possible causes with the case. Cases can hold logs, comments, '
             'attachments and observables. Send confirmed sightings or requests for information back '
             'to Insight; no tool here runs or configures Security Onion for you.',
-            *(
-                f'Source: {SECURITY_ONION_DOCS}{page}.html'
-                for page in (
-                    'alerts',
-                    'dashboards',
-                    'cases',
-                    'pcap',
-                    'cyberchef',
-                    'elastic-agent',
-                    'elastic-fleet',
-                    'osquery-manager',
-                    'zeek',
-                    'suricata',
-                )
-            ),
+            *(f'Source: {url}' for url in references),
         ),
+        reference_urls=references,
+        code_identifiers=('source.ip', 'destination.ip', 'event.dataset', 'network.community_id'),
     )
 
 
@@ -185,6 +194,14 @@ def actor_plan(
             'No reviewed playbook matches these exact technique IDs. Use the source reports and technique '
             'pages to plan a check.'
         )
+    query_references = (
+        *((EQL_SYNTAX,) if 'elastic-eql' in languages else ()),
+        *((LUCENE_SYNTAX,) if 'security-onion' in languages else ()),
+        ECS_PROCESS,
+        ECS_REGISTRY,
+        ECS_DLL,
+        *((ONION_HUNT,) if 'security-onion' in languages else ()),
+    )
     sections = (
         GuideSection('Start the hunt', tuple(overview)),
         *playbooks,
@@ -193,17 +210,8 @@ def actor_plan(
             (
                 GuideSection(
                     'Query language and field references',
-                    tuple(
-                        f'Source: {url}'
-                        for url in (
-                            *((EQL_SYNTAX,) if 'elastic-eql' in languages else ()),
-                            *((LUCENE_SYNTAX,) if 'security-onion' in languages else ()),
-                            ECS_PROCESS,
-                            ECS_REGISTRY,
-                            ECS_DLL,
-                            *((ONION_HUNT,) if 'security-onion' in languages else ()),
-                        )
-                    ),
+                    tuple(f'Source: {url}' for url in query_references),
+                    reference_urls=query_references,
                 ),
             )
             if languages & {'elastic-eql', 'security-onion'}

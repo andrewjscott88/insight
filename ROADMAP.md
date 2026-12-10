@@ -68,7 +68,9 @@ telemetry execution inside Insight.
 - [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
 - [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
 - [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
-- [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene. Depends on: none.
+- [x] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene.
+  Explicit reference URLs and fixed field names stay copyable; evidence remains defanged.
+  [Handling rules](docs/THREAT_HUNT.md#copyable-references-and-fields-r14).
 - [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) **R15** (S) Guide identity and frozen downloads. Depends on: none.
 - [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.
 

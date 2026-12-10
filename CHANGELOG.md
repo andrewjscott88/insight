@@ -188,6 +188,10 @@
 
 ### Fixed
 
+- **R14:** hunt-guide Markdown and PDF keep explicitly marked MITRE, CISA and supported vendor
+  reference URLs intact. Fixed schema identifiers appear as copyable Markdown code, with their original
+  underscores and dots. Evidence still uses the existing defanging rules, even on a reference host.
+  Additive section metadata names the exact references and identifiers; no migration is needed.
 - Enforced browser tests now wait for font sizes and policy events without repeated string evaluation.
   The exact size, script/style blocking, timeout and accessibility checks remain in place.
   The injection check adds nonce-free test markup to the real response before HTML parsing, preserving its

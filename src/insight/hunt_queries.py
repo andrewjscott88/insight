@@ -32,6 +32,24 @@ IMAGE_LOAD = 'https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-de
 CIM = 'https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint'
 TSTATS = 'https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/tstats'
 SYSMON = 'https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon'
+# Reviewed schema names used in the fixed prose below. These are display literals, never query input.
+FIELD_IDENTIFIERS = (
+    'DeviceProcessEvents',
+    'DeviceRegistryEvents',
+    'DeviceImageLoadEvents',
+    'RegistryValueSet',
+    'Endpoint.Processes',
+    'Endpoint.Registry',
+    'process.name',
+    'process.command_line',
+    'process.parent.name',
+    'process.args',
+    'registry.key',
+    'registry.value',
+    'registry.data.strings',
+    'dll.path',
+    'YOUR_SYSMON_INDEX',
+)
 PROCESS_DATA = (
     'Windows process creation with full command lines, parent process, account, host and time.',
     'Defender: DeviceProcessEvents. Splunk: mapped CIM Endpoint.Processes; process is the command line.',
