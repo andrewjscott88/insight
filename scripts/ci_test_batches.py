@@ -252,9 +252,7 @@ def run(output: Path, *, plan_only: bool = False, backend: str = 'postgresql') -
             )
             for label, receipt_digest in accepted_receipts.items():
                 verify_saved_session(output / label, receipt_digest, coverage=label != 'collection')
-            require(
-                digest(output / 'manifest.json') == manifest_digest, 'The authoritative manifest changed'
-            )
+            require(digest(output / 'manifest.json') == manifest_digest, 'The authoritative manifest changed')
             require(source_state(root, backend=backend) == initial, 'Source or runtime drift during coverage')
         result = {
             'status': 'complete_pass',

@@ -16,7 +16,7 @@ from defusedxml import ElementTree as SafeET
 from scripts.ci_test_coverage import combine_coverage, validate_coverage
 from scripts.ci_test_evidence import digest
 
-CONFIG = '''\
+CONFIG = """\
 [tool.coverage.run]
 source = ["src/insight"]
 branch = true
@@ -24,14 +24,14 @@ branch = true
 show_missing = true
 skip_covered = false
 exclude_also = ["if TYPE_CHECKING:", "if __name__ == .__main__.:"]
-'''
-SOURCE = '''\
+"""
+SOURCE = """\
 def choose(value):
     result = 0
     if value:
         result = 1
     return result
-'''
+"""
 
 
 def project(tmp_path: Path) -> tuple[Path, Path]:

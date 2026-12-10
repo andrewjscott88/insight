@@ -8,13 +8,13 @@ from pathlib import Path
 import pytest
 from tests.unit.test_ci_test_batches import PG_URL, project, run_cli
 
-SOURCE = '''def direction(value):
+SOURCE = """def direction(value):
     if value < 0:
         return -1
     return 1
-'''
+"""
 
-NEGATIVE = '''import pytest
+NEGATIVE = """import pytest
 from insight import direction
 
 @pytest.fixture(scope='module')
@@ -27,9 +27,9 @@ def file_lifecycle():
 def test_negative(value, file_lifecycle):
     file_lifecycle.append(value)
     assert direction(-value - 1) == -1
-'''
+"""
 
-POSITIVE = '''import os
+POSITIVE = """import os
 import subprocess
 import sys
 import pytest
@@ -45,7 +45,7 @@ def test_positive():
 
 def test_runtime_skip():
     pytest.skip('explicit SQLite fixture opt in')
-'''
+"""
 
 
 def test_sqlite_keeps_slow_tests_whole_files_and_combined_branch_coverage(tmp_path: Path) -> None:
@@ -146,9 +146,7 @@ def test_sqlite_refuses_any_narrowed_selection(tmp_path: Path, problem: str) -> 
     repo = project(
         tmp_path,
         {
-            'tests/test_a.py': (
-                'import pytest\ndef test_a(): pass\n@pytest.mark.slow\ndef test_b(): pass\n'
-            ),
+            'tests/test_a.py': ('import pytest\ndef test_a(): pass\n@pytest.mark.slow\ndef test_b(): pass\n'),
             'conftest.py': hook,
         },
     )
