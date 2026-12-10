@@ -9,6 +9,11 @@
   guidance and source links. Additive `techniques[].software_ids` preserves the software basis in JSON.
   Software-derived methods do not add actor query examples or report associations; current linked
   report tags retain their priority and sharing limits. No migration or dependency change is needed.
+- **R12:** six threat themes now have five MITRE ATT&CK-based planning starters each, with
+  explicit rationale and links. Existing report-theme classification stays unchanged so broad
+  examples cannot silently label unrelated reports. These are not verified queries; no migration
+  or dependency is needed. [Mapping and limits](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
+
 - **R07:** hunt guides omit query-language setup when they contain no supported queries. All nine guide
   kinds share one four-line **Gaps and limits** block near the start, retaining technical query limits,
   handling rules and source-selection details. The preview and JSON/Markdown/PDF share this wording.
