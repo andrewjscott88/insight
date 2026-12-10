@@ -26,4 +26,5 @@ async def test_regression_workspace_reference_downloads(user: User, monkeypatch:
     assert '`process.command_line`' in markdown
     assert 'https://attack.mitre.org/techniques/T1059/001/' in pdf
     assert 'process.command_line' in pdf
-    assert 'TLP:CLEAR' in markdown and 'TLP:CLEAR' in pdf
+    assert 'TLP:CLEAR' in markdown
+    assert 'TLP:CLEAR' in pdf
