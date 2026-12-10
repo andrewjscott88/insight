@@ -48,7 +48,16 @@ def test_every_bundled_description_is_shown_in_full_with_its_source_id(kind: str
             description = ' '.join(item.description.split())
             assert description
             assert any(description in line and f'attack:{ref}' in line for line in why.lines), ref
-            assert all(line.startswith('Source id: ') for line in why.lines)
+            context_lines = why.lines
+            if kind == 'actor' and not catalog.groups[ref].techniques:
+                assert why.lines[:2] == (
+                    'No direct techniques are listed for this group in the ATT&CK catalog.',
+                    'Software-derived leads use methods of software linked in the catalog. '
+                    'These links do not show which methods the group used.',
+                )
+                context_lines = why.lines[2:]
+            assert context_lines
+            assert all(line.startswith('Source id: ') for line in context_lines)
             assert len(why.lines) <= MAX_CONTEXT_LINES
             assert sum(map(len, why.lines)) <= MAX_CONTEXT_CHARACTERS
             assert all(len(line) <= MAX_LINE_CHARACTERS for line in why.lines)
@@ -199,8 +208,10 @@ def test_visible_sector_removal_changes_only_authorized_context_and_keeps_its_la
     assert [section.queries for section in full.sections] == [section.queries for section in before.sections]
 
 
-def test_claim_source_report_label_is_rechecked_without_copying_body_or_reason(db: Session) -> None:
-    group = library().groups['G0016']
+@pytest.mark.parametrize('ref', ['G0016', 'G0055'])
+def test_claim_source_report_label_is_rechecked_without_copying_body_or_reason(db: Session, ref: str) -> None:
+    """Regression: the empty-catalog opening must retain context claims and their effective labels."""
+    group = library().groups[ref]
     source = report(db, 'Decision source', 'DO-NOT-COPY-CONTEXT-BODY', tlp='CLEAR')
     decision = services.record_industry_claim(
         db,
@@ -221,6 +232,12 @@ def test_claim_source_report_label_is_rechecked_without_copying_body_or_reason(d
     assert f'report:{source_id}' in _why(full)
     assert 'DO-NOT-COPY-CONTEXT-BODY' not in str(asdict(full))
     assert 'PRIVATE-CLAIM-REASON' not in str(asdict(full))
+    assert ' '.join(group.description.split()) in _why(full)
+    assert public.techniques == full.techniques
+    if not group.techniques:
+        assert public.summary.startswith('No direct techniques are listed')
+        assert full.summary.startswith('No direct techniques are listed')
+        assert all('Software-derived from ' in item.reason for item in full.techniques)
 
 
 def test_excluded_sector_label_survives_context_truncation(

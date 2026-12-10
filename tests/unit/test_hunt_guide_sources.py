@@ -131,6 +131,35 @@ def test_explicit_link_preserves_existing_notes_labels_and_audits(
     assert sources(db, kind, ref, 'AMBER')[0].linked
 
 
+def test_fallback_actor_source_link_adds_report_priority_without_erasing_software_basis(db: Session) -> None:
+    """Regression: explicitly linking a source must retain fallback context and separate report evidence."""
+    before = services.hunt_guide(db, 'actor', 'G0055', max_tlp='GREEN', now=NOW)
+    source = before.catalog_sources[0]
+    doc = report(db, 'NEODYMIUM source report', 'PRIVATE-SOURCE-BODY T1059.008', tlp='GREEN')
+    doc.source_url = source.url
+    assert services.hunt_guide(db, 'actor', 'G0055', max_tlp='GREEN', now=NOW) == before
+    services.link_hunt_guide_source(
+        db, 'actor', 'G0055', source.source_id, source.url, doc.id, max_tlp='GREEN'
+    )
+    linked = services.hunt_guide(db, 'actor', 'G0055', max_tlp='GREEN', now=NOW)
+    assert linked.catalog_sources[0].linked
+    assert linked.tlp == 'GREEN'
+    assert linked.techniques[0].id == 'T1059.008'
+    assert linked.techniques[0].report_ids == (doc.id,)
+    assert linked.techniques[0].evidence_kind == 'linked report'
+    assert not linked.techniques[0].has_playbook
+    assert 'Software-derived' not in linked.techniques[0].reason
+    assert linked.summary.startswith('No direct techniques are listed')
+    assert linked.sections[0].lines[0].startswith('No direct techniques are listed')
+    playbooks = [section for section in linked.sections if section.queries]
+    assert [section.queries for section in playbooks] == [
+        section.queries for section in before.sections if section.queries
+    ]
+    assert all(any('Software-derived:' in line for line in section.lines) for section in playbooks)
+    assert 'PRIVATE-SOURCE-BODY' not in str(asdict(linked))
+    assert services.hunt_guide(db, 'actor', 'G0055', max_tlp='CLEAR', now=NOW) == before
+
+
 @pytest.mark.parametrize('change', ['url', 'revision', 'label', 'source_id', 'source_url', 'missing'])
 def test_stale_or_mismatched_source_cannot_link(db: Session, change: str) -> None:
     source = sources(db)[1]

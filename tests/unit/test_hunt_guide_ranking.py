@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 
@@ -18,6 +18,7 @@ from insight.hunt_guide_plan import planning_sections
 from insight.hunt_guide_ranking import rank_techniques
 from insight.models import Entity
 from insight.schemas import ActorLinkInput, CampaignInput, SoftwareLinkInput, ThreatLinkInput
+from insight.threat_library import Software
 
 from .test_threat_guides import report
 
@@ -56,6 +57,40 @@ def test_empty_unknown_and_parent_tags_do_not_invent_specific_methods() -> None:
     assert [item.id for item in ranked] == ['T1059']
     assert not ranked[0].has_playbook
     assert rank_techniques((), {}) == ()
+
+
+def test_software_sources_only_annotate_existing_ranked_candidates() -> None:
+    """Regression: software provenance must not add methods or change report priority or group counts."""
+    common, fallback, reported, absent = 'T1059.001', 'T1003.001', 'T1059.008', 'T1082'
+    ids = (common, fallback, reported)
+    reports = {reported: ('visible-b', 'visible-a', 'visible-a')}
+    groups = ((common, common), (common, fallback))
+    starters = (common, fallback)
+    source = Software('S9999', 'Synthetic source', 'tool', techniques=(fallback, reported, absent))
+    sources = dict.fromkeys(source.techniques, (source,))
+    before = rank_techniques(
+        ids, reports, evidence_kind='linked report', group_techniques=groups, playbook_ids=starters
+    )
+    after = rank_techniques(
+        ids,
+        reports,
+        evidence_kind='linked report',
+        group_techniques=groups,
+        playbook_ids=starters,
+        software_sources=sources,
+    )
+    assert [item.id for item in after] == [reported, fallback, common]
+    assert [item.id for item in after] == [item.id for item in before]
+    assert after[0].report_ids == ('visible-a', 'visible-b')
+    assert after[0].evidence_kind == 'linked report'
+    for original, annotated in zip(before, after, strict=True):
+        assert replace(annotated, reason=original.reason) == original
+        if original.id in sources:
+            assert annotated.reason == original.reason + ' Software-derived from S9999 (Synthetic source).'
+        else:
+            assert annotated.reason == original.reason
+    assert absent not in {item.id for item in after}
+    assert rank_techniques((), {}, software_sources=sources) == ()
 
 
 @pytest.mark.parametrize('format', ['json', 'md', 'pdf'])

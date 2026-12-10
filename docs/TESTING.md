@@ -222,19 +222,24 @@ The reviewed ATT&CK 20.1 baseline is:
 | Volt Typhoon | execution, credential access, collection | network pivoting |
 | Salt Typhoon | none | network device control; traffic collection; identity access |
 | Sandworm | execution, credential access, persistence | destructive impact; industrial control |
-| TEMP.Veles | none | industrial safety |
+| TEMP.Veles | credential access (software-derived from Mimikatz) | industrial safety |
 | LAPSUS$ | none | identity authentication; cloud account control; data theft and destruction |
 | Ransomware theme | none | ransomware impact |
 | Telecommunications industry | none | network device control; traffic collection; identity access |
 | Synthetic CVE | none | public-facing exploitation |
 | Synthetic document | none | endpoint execution; credential access |
 
-There are **13 current playbooks and 52 unrated platform examples** across these cases. Of **32 desired
+There are **14 current playbooks and 56 unrated platform examples** across these cases. Of **32 desired
 case-family expectations, 26 have no matching example technique**. The remaining six have at least one
 representative exact technique with an example; this does not establish complete family coverage,
 effective detection, silver/gold status or relevance to a deployment. The fixture records individual
 missing techniques even within those six expectations. ICS expectations cite the reviewed public source;
 they do not insert campaign or software methods into the bundled enterprise actor relationships.
+
+R13 deliberately adds TEMP.Veles's existing LSASS command starter through its exact Mimikatz software
+link. The gap statement and source labels are tested in unit, API and UI coverage. This additive snapshot
+change preserves the industrial-safety expectation and its missing technique IDs; it does not count the
+Windows starter as ICS coverage. All other family snapshots remain unchanged.
 
 **R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families
 and R21 establishes verification. A green snapshot test is not evidence that those future features exist.
