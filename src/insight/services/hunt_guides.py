@@ -16,7 +16,7 @@ from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
 from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
 from ..schemas import most_restrictive
-from ..themes import THEMES, THEMES_BY_KEY, Theme
+from ..themes import HUNT_THEME_TECHNIQUES, THEMES, THEMES_BY_KEY, Theme
 from ..threat_library import library
 from .actor_reports import ReportRef
 from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group
@@ -274,7 +274,12 @@ def _guide_parts(
         name, label = theme.name, 'CLEAR'
         why = [theme.what, theme.impact, theme.check]
         why.append('Reports match the words or techniques used by this threat type in Intel Brief.')
-        reports, techniques = _theme_reports(db, theme, max_tlp), theme.techniques
+        if theme.key in HUNT_THEME_TECHNIQUES:
+            why.append(
+                'The fixed technique list gives broad planning ideas, not proof of this threat type '
+                'in a report. Use source evidence to confirm each lead.'
+            )
+        reports, techniques = _theme_reports(db, theme, max_tlp), theme.hunt_techniques
     elif kind == 'software':
         item = library().software.get(ref.strip().upper())
         if item is None:
