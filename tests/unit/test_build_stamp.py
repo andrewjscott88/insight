@@ -6,7 +6,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from scripts.stamp_build import main, stamp
 
 
