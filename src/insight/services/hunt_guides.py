@@ -12,6 +12,7 @@ from ..hunt_guide_context import SectorDecision, actor_context, software_context
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
+from ..hunt_guide_software import EMPTY_CATALOG, SOFTWARE_LIMIT, fallback_software, software_ranking
 from ..hunt_guide_sources import sources_section
 from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
@@ -244,6 +245,8 @@ def _actor(
         catalog_modified=group.modified if group else '',
         report_count=min(len(reports), _MAX_REPORTS),
         reports_capped=len(reports) > _MAX_REPORTS,
+        software=fallback_software(group, library()),
+        empty_catalog=bool(group is not None and not group.techniques),
     )
     return (
         subject.ref,
@@ -260,6 +263,7 @@ def _guide_parts(
 ) -> tuple[HuntGuide, list[ReportRef], tuple[str, ...], tuple[SweepEntry, ...]]:
     """Build the display and its structured evidence together; callers never parse guide text."""
     when = now or datetime.now(UTC)
+    summary = 'A plan to check your own logs, review leads and record what needs a closer look.'
     if kind == 'industry':
         from .hunt_guide_industries import _industry_parts
 
@@ -269,6 +273,8 @@ def _guide_parts(
         ref, name, label, why, reports, plan = _actor(db, ref, max_tlp)
         techniques = plan.techniques
         planning = plan.sections
+        if plan.empty_catalog:
+            summary = f'{EMPTY_CATALOG} {SOFTWARE_LIMIT}'
     elif kind == 'theme':
         theme = THEMES_BY_KEY.get(ref)
         if theme is None:
@@ -301,6 +307,8 @@ def _guide_parts(
         _report_techniques(db, (r.document_id for r in reports[:_MAX_REPORTS]), max_tlp=max_tlp),
         evidence_kind='matching report' if kind == 'theme' else 'linked report',
     )
+    if kind == 'actor':
+        ranking = software_ranking(ranking, plan.software)
     techniques = tuple(item.id for item in ranking)
     shared = planning_sections(techniques, ranking=ranking)
     planning = (*planning, *shared[1:]) if kind == 'actor' else shared
@@ -322,7 +330,7 @@ def _guide_parts(
             kind,
             ref,
             _text(f'Threat hunt guide: {name}'),
-            'A plan to check your own logs, review leads and record what needs a closer look.',
+            summary,
             most_restrictive(label, evidence_label, sources_label),
             when.isoformat(),
             sections,

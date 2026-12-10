@@ -69,7 +69,10 @@ telemetry execution inside Insight.
 - [x] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
   Six themes now include five source-linked ATT&CK planning starters each; report classification is unchanged.
   These are not verified runnable hunts. [Starter rationale](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
-- [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
+- [x] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback.
+  Zero-technique actor catalogs state the gap first, then show source-linked software-derived planning
+  methods and logs. Software relationships supply no new actor query examples or report attribution.
+  [Fallback limits](docs/THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13); [ADR 0071](docs/adr/0071-software-derived-actor-planning.md).
 - [ ] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene. Depends on: none.
 - [ ] [#143](https://github.com/andrewjscott88/insight/issues/143) **R15** (S) Guide identity and frozen downloads. Depends on: none.
 - [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.

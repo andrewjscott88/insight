@@ -60,6 +60,12 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
+- [x] **R13** ([#163](https://github.com/andrewjscott88/insight/issues/163)):
+  [empty-catalog actor guides](THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13)
+  state the missing direct mappings first and add software-derived planning methods, source IDs and
+  mapped logs. Only direct catalog software links supply this fallback. Existing actor query selection
+  still uses direct group methods and current explicit report tags; software adds no query evidence.
+  [ADR 0071](adr/0071-software-derived-actor-planning.md).
 
 The R12 theme-guide improvement adds five source-linked ATT&CK planning methods to each of the
 six sparse theme guides (zero-day, espionage, botnets, hacktivism, cryptomining and insider).

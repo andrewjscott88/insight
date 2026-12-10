@@ -4,6 +4,11 @@
 
 ### Added
 
+- **R13:** actor guides begin with an explicit notice when their catalog group has no direct technique
+  mappings. Directly linked catalog software supplies separately labelled planning methods, log
+  guidance and source links. Additive `techniques[].software_ids` preserves the software basis in JSON.
+  Software-derived methods do not add actor query examples or report associations; current linked
+  report tags retain their priority and sharing limits. No migration or dependency change is needed.
 - **R12:** six threat themes now have five MITRE ATT&CK-based planning starters each, with
   explicit rationale and links. Existing report-theme classification stays unchanged so broad
   examples cannot silently label unrelated reports. These are not verified queries; no migration

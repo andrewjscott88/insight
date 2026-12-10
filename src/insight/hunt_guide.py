@@ -40,6 +40,7 @@ class GuideTechnique:
     catalog_group_total: int
     reason: str
     source_url: str
+    software_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

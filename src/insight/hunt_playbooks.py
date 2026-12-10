@@ -8,8 +8,10 @@ from dataclasses import dataclass
 from .attack import technique
 from .hunt_guide import GuideSection, query_languages
 from .hunt_guide_limits import query_overview
+from .hunt_guide_software import EMPTY_CATALOG, software_methods, software_section
 from .hunt_queries import TEMPLATES, HuntTemplate
 from .hunt_query_elastic import ECS_DLL, ECS_PROCESS, ECS_REGISTRY, EQL_SYNTAX, LUCENE_SYNTAX, ONION_HUNT
+from .threat_library import Software
 
 MAX_PLAYBOOKS = 4
 SECURITY_ONION_DOCS = 'https://docs.securityonion.net/en/2.4/'
@@ -28,6 +30,8 @@ class ActorPlan:
     playbooks: tuple[ActorPlaybook, ...]
     sections: tuple[GuideSection, ...]
     techniques: tuple[str, ...]
+    software: tuple[Software, ...] = ()
+    empty_catalog: bool = False
 
 
 def _matches(
@@ -138,15 +142,22 @@ def actor_plan(
     catalog_modified: str = '',
     report_count: int = 0,
     reports_capped: bool = False,
+    software: tuple[Software, ...] = (),
+    empty_catalog: bool = False,
     templates: tuple[HuntTemplate, ...] = TEMPLATES,
 ) -> ActorPlan:
     """Match the whole exact evidence set before choosing at most four distinct behaviour families.
 
     Callers supply only current, explicitly linked reports within the reader's ceiling. A report tag is
     context, not a claim that an actor used that method. Parent techniques, software and procedure prose
-    never supply extra matches. Templates contain fixed reviewed text; no report text enters a query.
+    never supply extra query matches. An empty catalog group may add separately labelled software-derived
+    planning methods. Templates contain fixed reviewed text; no report text enters a query.
     """
-    catalog = {tid for tid in catalog_ids if technique(tid) is not None}
+    direct = tuple(catalog_ids)
+    empty_catalog = empty_catalog and not direct
+    software = software if empty_catalog else ()
+    derived = software_methods(software)
+    catalog = {tid for tid in direct if technique(tid) is not None}
     reports = {
         tid: tuple(sorted(set(refs))) for tid, refs in report_techniques.items() if technique(tid) is not None
     }
@@ -166,6 +177,7 @@ def actor_plan(
     )
     languages = query_languages(playbooks)
     overview = [
+        *((EMPTY_CATALOG,) if empty_catalog else ()),
         'Choose the systems and dates to check. Confirm you may search their logs.',
         *query_overview(languages),
         f'Reviewed {len(known)} exact technique IDs from catalog history and tags on '
@@ -187,6 +199,7 @@ def actor_plan(
         )
     sections = (
         GuideSection('Start the hunt', tuple(overview)),
+        *((software_section(software, attack_version),) if empty_catalog else ()),
         *playbooks,
         *((_security_onion_workflow(),) if 'security-onion' in languages else ()),
         *(
@@ -210,4 +223,10 @@ def actor_plan(
             else ()
         ),
     )
-    return ActorPlan(tuple(selected), sections, (*selected_ids, *sorted(known - set(selected_ids))))
+    return ActorPlan(
+        tuple(selected),
+        sections,
+        (*selected_ids, *sorted((known | derived.keys()) - set(selected_ids))),
+        software,
+        empty_catalog,
+    )
