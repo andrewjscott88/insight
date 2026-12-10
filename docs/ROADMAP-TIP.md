@@ -30,7 +30,12 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
   fixed; absent relevance, verification and freshness limit current credit to 55/100. R05 now supplies
   sourced archetype aggregates; structured query provenance remains outstanding and full R02 acceptance
-  stays open. R03's quality threshold remains separate.
+  stays open. The separate partial R03 gate preserves current documentation-score coverage.
+- [ ] **R03** ([#158](https://github.com/andrewjscott88/insight/issues/158)), partial:
+  the [regression gate](TESTING.md#partial-guide-regression-gate-r03) checks exact populations,
+  per-kind documentation means, unrated actor playbook share and existing golden examples. Changes
+  that lower the baseline need an exact-evidence ADR note. Verified runnable/gold shares and full GQS
+  remain unavailable pending query provenance and R21, so full R03 acceptance stays open.
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their
