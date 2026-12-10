@@ -47,7 +47,9 @@ INSIGHT_TEST_DATABASE_URL= \
 SQLite has no marker or keyword filter. The same Python interpreter executes every batch and the final
 coverage gate. Partial batches defer their coverage threshold to the final combined report; they cannot
 produce accepted results on their own. Session fixtures reset between whole-file groups, while module
-and per-test lifecycle checks remain intact. Plain `pytest` still supports a single-process development
+and per-test lifecycle checks remain intact. Pytest's cache stays enabled in a separate temporary
+directory for each census/runtime process, so generated cache files do not change the checkout's
+documentation inventory. Plain `pytest` still supports a single-process development
 run. See [ADR 0074](adr/0074-complete-sqlite-test-batches.md) for coverage and artifact requirements.
 
 ## Principles

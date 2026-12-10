@@ -44,31 +44,36 @@ def _read_coverage(data_file: Path, root: Path) -> tuple[CoverageData, Record]:
     before = digest(data_file)
     # read_only is significant: normal read() can initialize an empty SQLite file.
     data = CoverageData(basename=str(data_file), read_only=True)
-    data.read()
-    require(data.has_arcs(), f'Coverage is not branch data: {data_file}')
-    files = sorted(data.measured_files())
-    arcs = 0
-    for filename in files:
-        path = Path(filename)
-        require(
-            path.is_absolute() and path.is_file() and path.resolve().is_relative_to(source),
-            f'Coverage measured a foreign or missing source: {filename}',
-        )
-        require(data.file_tracer(filename) == '', f'Unexpected coverage file tracer: {filename}')
-        measured = data.arcs(filename)
-        require(measured is not None, f'Unreadable branch measurement: {filename}')
-        if measured is not None:
-            arcs += len(measured)
-    # Read the context table too, including for a legitimate empty branch dataset.
-    data.measured_contexts()
-    require(digest(data_file) == before, f'Coverage changed while reading: {data_file}')
-    return data, {
-        'path': str(data_file),
-        'sha256': before,
-        'branch': True,
-        'measured_files': [str(Path(filename).relative_to(root)) for filename in files],
-        'arcs': arcs,
-    }
+    try:
+        data.read()
+        require(data.has_arcs(), f'Coverage is not branch data: {data_file}')
+        files = sorted(data.measured_files())
+        arcs = 0
+        for filename in files:
+            path = Path(filename)
+            require(
+                path.is_absolute() and path.is_file() and path.resolve().is_relative_to(source),
+                f'Coverage measured a foreign or missing source: {filename}',
+            )
+            require(data.file_tracer(filename) == '', f'Unexpected coverage file tracer: {filename}')
+            measured = data.arcs(filename)
+            require(measured is not None, f'Unreadable branch measurement: {filename}')
+            if measured is not None:
+                arcs += len(measured)
+        # Read the context table too, including for a legitimate empty branch dataset.
+        data.measured_contexts()
+        require(digest(data_file) == before, f'Coverage changed while reading: {data_file}')
+        return data, {
+            'path': str(data_file),
+            'sha256': before,
+            'branch': True,
+            'measured_files': [str(Path(filename).relative_to(root)) for filename in files],
+            'arcs': arcs,
+        }
+    finally:
+        # A corrupt file can fail while entering coverage's SQLite context.
+        # Closing preserves the data object, which reopens when update() reads it.
+        data.close(force=True)
 
 
 def validate_coverage(data_file: Path, root: Path) -> Record:

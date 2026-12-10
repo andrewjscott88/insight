@@ -30,6 +30,8 @@ complementary check within its job budget. This decision explicitly supersedes t
 - Bind each batch to the clean actual checkout commit/tree, helper/configuration inputs, runtime and
   source inventory. Keep fresh evidence outside the checkout; refuse existing output and prior results.
   Actions may test a synthetic merge commit, whose actual identity must be recorded accurately.
+  Each census and runtime session also owns an external pytest cache. Keep the cache plugin enabled;
+  its generated README must not change the documentation-test inventory inside the checkout.
 - Collect fresh branch coverage per runtime batch using the bound `pyproject.toml`. Give every batch
   a distinct non-hidden data filename and retain it in the evidence artifact. A partial batch defers
   the threshold; it is never an accepted full-suite result.
@@ -37,6 +39,8 @@ complementary check within its job budget. This decision explicitly supersedes t
   data or an altered receipt cannot be treated as an ignorable warning. Combine only the explicit
   successful inputs from this run, retaining those inputs. Preserve the configured source denominator,
   branch measurement and exclusions; never average percentages or combine only a passing subset.
+  Close raw-data handles on every validation path, including malformed-file errors; retain the suite's
+  warnings-as-errors policy and unchanged corruption rejection.
 - Enforce the same final 90% coverage requirement with pytest-cov's existing precision/rounding policy.
   Valid empty branch measurements still contribute no executed lines; untouched source files remain
   in the combined denominator. Write aggregate JUnit, XML, coverage

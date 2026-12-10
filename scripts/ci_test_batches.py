@@ -119,6 +119,9 @@ def execute(
         str(root / 'pyproject.toml'),
         *(['-m', marker] if marker else []),
         f'--basetemp={owned / "pytest"}',
+        # Cache metadata must not become a new documentation input after the initial census.
+        '-o',
+        f'cache_dir={owned / "cache"}',
         f'--junitxml={xml_path}',
         *(['--collect-only'] if planned is None else []),
         *(
