@@ -14,7 +14,7 @@ identity provider is an operator step (RUNBOOK, "Staging against your identity p
          + codeql.yml (SAST), lock-refresh.yml (weekly dependency PR), dependabot.yml (monthly: actions, base image)
 ```
 
-Every gate is a script in `scripts/` with unit tests in `tests/unit/test_scripts.py`. A gate that silently
+Every gate is a script in `scripts/` with unit tests in `tests/unit/test_scripts.py` or `tests/quality/`. A gate that silently
 passes is worse than no gate, so the pipeline's own logic is tested like the product.
 
 ## Tier 0 - pre-commit
@@ -39,7 +39,7 @@ Docker. Milestone-gate pieces: `make benchmark`, `make drill`, `make test-e2e`; 
 
 | Job | What it proves |
 | --- | --- |
-| `quality` | ruff, format, mypy --strict over `src`, `tests`, `scripts`; `pip check`; **lock files match pyproject** (the 0.1.0 root cause); forbidden files; workflow schema; **zizmor** workflow security audit; pinning report |
+| `quality` | ruff, format, mypy --strict over `src`, `tests`, `scripts`; `pip check`; **lock files match pyproject** (the 0.1.0 root cause); forbidden files; workflow schema; **zizmor** workflow security audit; pinning report; partial guide documentation/example gate |
 | `test` (3.11, 3.14 and 3.15, the image's version; all five in the milestone gate) | Full suite on SQLite: unit, API, NiceGUI simulation, migrations, architecture rules, extraction-quality and query-count regressions; **coverage ≥ 90%** |
 | `test-postgres` | The same suite against PostgreSQL 16 (throwaway database per test) |
 | `security` | `pip-audit` on the runtime lock (OSV); gitleaks over the full git history |
@@ -50,6 +50,13 @@ Make these **required status checks** on `main`: `Lint, types, locks, workflow s
 `Tests (Python 3.11, SQLite)`, `Tests (Python 3.14, SQLite)`, `Tests (Python 3.15, SQLite)` (the image's version),
 `Tests (Python 3.13, PostgreSQL 16)`, `Dependency audit and secret scan`,
 `Wheel build, clean install, licences` and `Container build, scan, read-only smoke test`.
+
+The [partial R03 guide gate](TESTING.md#partial-guide-regression-gate-r03) runs in `quality` and is
+inherited by Milestone. It measures actual offline output, rejects missing populations or loss of
+existing examples, and permits at most a 0.5-point decline in each dataset/kind documentation mean.
+Verified runnable/gold shares stay unavailable. Reports and JSON evidence are retained for 90 days.
+The exact event base is used to check baseline changes; a decrease needs a changed ADR bound to the
+accepted and proposed evidence. This verifies the note exists, not that a human approved it.
 
 ## Tier 2 - nightly (advisory)
 

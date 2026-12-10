@@ -249,8 +249,9 @@ typecheck: ## mypy --strict over src/, tests/ and scripts/
 ##@ CI gates (what the pipeline runs)
 
 .PHONY: check ci package benchmark drill
-check: lint typecheck ## CI's quality job: lint, types, lock files, secrets, workflows, pinning report
+check: lint typecheck ## CI's quality job: lint, types, guide quality, locks, secrets, workflows and pins
 	$(BIN)pip check
+	$(BIN)python scripts/guide_quality_gate.py
 	$(BIN)python scripts/lock.py --check
 	$(BIN)python scripts/check_forbidden_files.py
 	$(BIN)check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml

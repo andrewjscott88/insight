@@ -43,6 +43,9 @@ telemetry execution inside Insight.
   earn zero, limiting current credit to 55/100. R05 supplies sourced, populated archetype aggregates;
   structured query provenance remains outstanding, so full R02 acceptance stays open.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
+  Partial: the [documentation and example gate](docs/TESTING.md#partial-guide-regression-gate-r03) checks
+  exact populations, per-kind means, unrated coverage and golden losses. Baseline decreases need a
+  bound ADR note. Verified runnable/gold shares and full GQS remain pending R21/query provenance.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
   Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
   selected families and separately record sourced family expectations and missing examples. Complete

@@ -179,7 +179,8 @@ tags and `unclassified_no_mapping`. Check census `format`, fixture, catalog and 
 and `gqs.policy` before comparing artifacts. Old artifacts are not scored, reclassified or backfilled.
 Existing per-guide R01 measurements, the scoring calculation and the application's guide/API schema
 are unchanged. R02 remains incomplete for structured query provenance; R21 verification is not inferred
-from offline tests. R03's CI quality threshold is not part of this command. See the
+from offline tests. The separate [partial R03 gate](#partial-guide-regression-gate-r03) checks measured
+documentation and examples; the census command itself imposes no quality threshold. See the
 [archetype taxonomy, editing workflow and grouped baseline](ACTOR_ARCHETYPES.md).
 
 R01 supplies the census foundation, R05 supplies static archetype groupings and partial R02 computes
@@ -288,3 +289,59 @@ pytest tests/unit/test_hunt_guide_sources.py tests/api/test_hunt_guide_sources_a
 
 The full repository checks still apply. Printing citations does not satisfy R21 verification or
 R02's missing query-provenance requirements. [Source contract](HUNT_GUIDE_SOURCES.md).
+
+## Partial guide regression gate (R03)
+
+Run with the locked development dependencies:
+
+```sh
+python scripts/guide_quality_gate.py --output guide-quality-gate.json --report guide-quality-gate.md
+pytest tests/quality/test_guide_quality_gate*.py -q
+```
+
+The command measures the full R01 census and the 13 real R04 fixture projections. It opens only
+synthetic in-memory databases and refuses external connections through the existing catalog fixture.
+No hunt query is run. The census retains its 120-second budget. The baseline pins the input digests,
+fixture, fixed clock and score policy, and each dataset must contain every expected subject once.
+The five saved subjects are absent only in the empty database. Duplicate, omitted, failed, replaced
+or unexpectedly missing rows fail; low-scoring rows cannot disappear from an average.
+
+Means are recomputed from exact per-guide fractions. Each dataset/kind may decline by at most **0.5**
+points; exactly 0.5 passes and any larger decline fails. The share of actors with printed, unrated
+playbooks cannot fall. Named golden cases, existing templates, matched techniques and language bundles
+must remain. The full golden snapshot tests still require deliberate review of additions and ordering.
+No current golden fixture or desired missing family is removed by this gate.
+
+A successful report says `available_checks_passed_acceptance_partial`. It always lists verified
+runnable actor share, gold share and full GQS as **unavailable**, with their provenance reasons.
+The current score policy still caps credit at 55/100; an unrated example is not a verified hunt.
+R03 remains unchecked until structured query provenance and R21 support its missing criteria.
+
+### Reviewing a baseline change
+
+The command never rewrites `tests/quality/baseline.json`. Its JSON evidence includes the newly measured
+`snapshot`; compare it with the checked-in snapshot and edit only reviewed entries. Each per-kind mean
+is on one line, so an increased floor produces a narrow diff. Retain `change: null` for initialization
+or an increase unless an earlier accepted note is already recorded. Include the measured report in the PR.
+
+For a baseline decrease, removed golden item, changed catalog/mapping digest or changed population:
+
+1. Run against the exact accepted base, using `--base-ref <40-character-commit-SHA>` or
+   `GUIDE_GATE_BASE_SHA`. CI supplies the PR base, merge-group base or previous main SHA automatically.
+2. Keep the proposed values in `snapshot`. Set `change.previous_sha256` to the SHA-256 of the accepted
+   **baseline file bytes**, and `change.adr` to a new or changed `docs/adr/NNNN-description.md` file.
+3. The ADR must explain every affected check and the reason. Include the accepted baseline digest and
+   proposed snapshot digest. Compute the latter from UTF-8 JSON with sorted keys, compact separators
+   and the default ASCII escaping (`scripts.guide_quality_gate_data.digest`). Link the ADR in the PR.
+4. Reviewers assess the explanation and evidence. CI verifies that the regular repository ADR changed
+   and contains both exact digests; its result explicitly says human review is still required.
+
+There is **no 0.5-point allowance for lowering the baseline itself**. A missing, stale or unbound note
+fails. A scoring-policy or format change cannot be compared as the same measurement and requires a
+versioned gate migration. Initial baseline creation is reported explicitly. A local, manual or tag
+run without a base SHA performs metric checks but says baseline-edit comparison was not checked.
+`make check` runs this same metric gate; ordinary CI and the reusable Milestone CI run both include it.
+
+Failures and successes produce Markdown plus JSON when the output flags are given. CI keeps both for
+90 days and writes the Markdown report to its job summary. The JSON preserves unavailable states and
+the measured snapshot. [ADR 0066](adr/0066-partial-guide-regression-gate.md) records the boundary and policy.

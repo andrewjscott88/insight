@@ -504,6 +504,7 @@ def test_check_runs_every_quality_gate_of_ci(project: Path) -> None:
         'ruff format --check src tests scripts',
         'mypy',
         'pip check',
+        'python scripts/guide_quality_gate.py',
         'python scripts/lock.py --check',
         'python scripts/check_forbidden_files.py',
         'check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml',
@@ -518,6 +519,7 @@ def test_ci_matches_the_ci_workflow_quality_steps() -> None:
     for command in (
         'ruff check src tests scripts',
         'ruff format --check src tests scripts',
+        'python scripts/guide_quality_gate.py',
         'python scripts/lock.py --check',
         'python scripts/check_forbidden_files.py',
         'zizmor --offline --min-severity medium --config .github/zizmor.yml .github/workflows',

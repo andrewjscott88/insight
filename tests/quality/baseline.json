@@ -1,0 +1,78 @@
+{
+  "change": null,
+  "snapshot": {
+    "documentation_means": {
+      "empty/actor": {"denominator": 89, "numerator": 3895},
+      "empty/campaign": null,
+      "empty/cve": null,
+      "empty/document": null,
+      "empty/exploit": null,
+      "empty/indicator": null,
+      "empty/industry": {"denominator": 1, "numerator": 15},
+      "empty/software": {"denominator": 1, "numerator": 15},
+      "empty/theme": {"denominator": 13, "numerator": 175},
+      "seeded/actor": {"denominator": 1, "numerator": 55},
+      "seeded/campaign": {"denominator": 1, "numerator": 15},
+      "seeded/cve": {"denominator": 1, "numerator": 15},
+      "seeded/document": {"denominator": 1, "numerator": 15},
+      "seeded/exploit": {"denominator": 1, "numerator": 15},
+      "seeded/indicator": {"denominator": 1, "numerator": 15},
+      "seeded/industry": {"denominator": 1, "numerator": 15},
+      "seeded/software": {"denominator": 1, "numerator": 15},
+      "seeded/theme": {"denominator": 1, "numerator": 15}
+    },
+    "format": "insight-guide-quality-baseline-1",
+    "golden_playbooks": {
+      "APT29": {"encoded-powershell": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1059.001"]}, "scheduled-task": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1053.005"]}},
+      "Akira": {"archive-utility": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1560.001"]}, "encoded-powershell": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1059.001"]}},
+      "FIN7": {"encoded-powershell": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1059.001"]}, "scheduled-task": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1053.005"]}},
+      "LAPSUS$": {},
+      "Ransomware theme": {},
+      "Salt Typhoon": {},
+      "Sandworm": {"encoded-powershell": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1059.001"]}, "lsass-dump-command": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1003.001"]}, "scheduled-task": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1053.005"]}},
+      "Scattered Spider": {"encoded-powershell": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1059.001"]}},
+      "Synthetic CVE": {},
+      "Synthetic document": {},
+      "TEMP.Veles": {"lsass-dump-command": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1003.001"]}},
+      "Telecommunications industry": {},
+      "Volt Typhoon": {"archive-utility": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1560.001"]}, "encoded-powershell": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1059.001"]}, "lsass-dump-command": {"languages": ["elastic-eql", "kql", "security-onion", "spl"], "techniques": ["T1003.001"]}}
+    },
+    "metadata": {
+      "archetypes_sha256": "87ea7b704819d8d338842645a0333291537b05f2cc652aaeb43c23e4dfce2fd6",
+      "catalog_sha256": "7eaa4d3295e53bb5e3b98c93eb535dfb41e4051a881ffe8e6f1f00c9599f6988",
+      "census_format": "insight-guide-census-3",
+      "fixture": "guide-census-fixture-1",
+      "now": "2026-12-04T12:00:00+00:00",
+      "policy": "guide-quality-documentation-1"
+    },
+    "populations": {
+      "empty/actor": {"attempted": 178, "built": 178, "subject_missing": 0, "subjects_sha256": "44305983d69244badc91a00a238e403c771c7a57f869962b1d80ae065095c0e0"},
+      "empty/campaign": {"attempted": 1, "built": 0, "subject_missing": 1, "subjects_sha256": "389029e29423b09cd03660bf933cd42bc21be265fd1acc00b1486cef61383ee6"},
+      "empty/cve": {"attempted": 1, "built": 0, "subject_missing": 1, "subjects_sha256": "451d753719a6ebf7fe221d1454484e4addbc9d35adc692816b297889e47fd0ed"},
+      "empty/document": {"attempted": 1, "built": 0, "subject_missing": 1, "subjects_sha256": "2d79bc3e957b5a2c9c98b49a73eb5659880de5bba0419924b2d24bf250b1c0e1"},
+      "empty/exploit": {"attempted": 1, "built": 0, "subject_missing": 1, "subjects_sha256": "451d753719a6ebf7fe221d1454484e4addbc9d35adc692816b297889e47fd0ed"},
+      "empty/indicator": {"attempted": 1, "built": 0, "subject_missing": 1, "subjects_sha256": "5ba0dce3e110a49b7729c159f46d756304e52615864d5af5a02a33fab06aa0b8"},
+      "empty/industry": {"attempted": 15, "built": 15, "subject_missing": 0, "subjects_sha256": "fac1c8e3284c6bb06ceb72b443629394fb4fa818a9ee8e0a20a07b53516f854b"},
+      "empty/software": {"attempted": 842, "built": 842, "subject_missing": 0, "subjects_sha256": "812bc4e10f7e902fa14fbcdb9b192302307dff4bfd6c7c8755867bae3c74ae49"},
+      "empty/theme": {"attempted": 13, "built": 13, "subject_missing": 0, "subjects_sha256": "897cb751c3ef76a315823af2bbc9ac910582f8070827ff1874fb08fe385b6ac4"},
+      "seeded/actor": {"attempted": 178, "built": 178, "subject_missing": 0, "subjects_sha256": "44305983d69244badc91a00a238e403c771c7a57f869962b1d80ae065095c0e0"},
+      "seeded/campaign": {"attempted": 1, "built": 1, "subject_missing": 0, "subjects_sha256": "389029e29423b09cd03660bf933cd42bc21be265fd1acc00b1486cef61383ee6"},
+      "seeded/cve": {"attempted": 1, "built": 1, "subject_missing": 0, "subjects_sha256": "451d753719a6ebf7fe221d1454484e4addbc9d35adc692816b297889e47fd0ed"},
+      "seeded/document": {"attempted": 1, "built": 1, "subject_missing": 0, "subjects_sha256": "2d79bc3e957b5a2c9c98b49a73eb5659880de5bba0419924b2d24bf250b1c0e1"},
+      "seeded/exploit": {"attempted": 1, "built": 1, "subject_missing": 0, "subjects_sha256": "451d753719a6ebf7fe221d1454484e4addbc9d35adc692816b297889e47fd0ed"},
+      "seeded/indicator": {"attempted": 1, "built": 1, "subject_missing": 0, "subjects_sha256": "5ba0dce3e110a49b7729c159f46d756304e52615864d5af5a02a33fab06aa0b8"},
+      "seeded/industry": {"attempted": 15, "built": 15, "subject_missing": 0, "subjects_sha256": "fac1c8e3284c6bb06ceb72b443629394fb4fa818a9ee8e0a20a07b53516f854b"},
+      "seeded/software": {"attempted": 842, "built": 842, "subject_missing": 0, "subjects_sha256": "812bc4e10f7e902fa14fbcdb9b192302307dff4bfd6c7c8755867bae3c74ae49"},
+      "seeded/theme": {"attempted": 13, "built": 13, "subject_missing": 0, "subjects_sha256": "897cb751c3ef76a315823af2bbc9ac910582f8070827ff1874fb08fe385b6ac4"}
+    },
+    "unavailable": {
+      "full_gqs": "missing_structured_query_provenance",
+      "gold_share": "unverified_pending_r21",
+      "verified_runnable_actor_share": "unverified_pending_r21"
+    },
+    "unrated_actor_playbook_share": {
+      "empty": {"denominator": 89, "numerator": 64},
+      "seeded": {"denominator": 1, "numerator": 1}
+    }
+  }
+}
