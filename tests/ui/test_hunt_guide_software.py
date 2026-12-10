@@ -25,6 +25,7 @@ async def test_empty_actor_preview_and_download_show_software_planning(
     await user.should_see(marker='hunt-guide-build')
     user.find(marker='hunt-guide-build').click()
     await user.should_see('Your guide is ready.')
+    await user.should_see('Threat hunt guide: DragonOK')
     with user.scope(marker='hunt-guide-preview'):
         await user.should_see(EMPTY_CATALOG)
         await user.should_see('Software-derived planning')
