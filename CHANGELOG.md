@@ -4,6 +4,13 @@
 
 ### Added
 
+- **R14:** hunt-guide Markdown/PDF downloads preserve approved source URLs and literal field names.
+  Markdown code spans copy without added backslashes. Only generated citation positions on exact
+  reviewed hosts receive the reference exception; evidence indicators and unlisted sources remain
+  defanged, including inside arbitrary code spans. Document and sector references use whole source
+  fields, with sector labels separate from URLs. Query bytes and access checks are unchanged.
+  [Reference policy](docs/HUNT_GUIDE_SOURCES.md#copyable-references).
+
 - **Partial R03:** CI and `make check` compare real guide output with a reviewed baseline. The gate
   checks complete subject populations, per-kind documentation-score declines over 0.5 points, unrated
   actor playbook share and loss of existing golden examples. Baseline decreases need an ADR tied to

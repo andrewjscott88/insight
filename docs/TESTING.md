@@ -19,6 +19,17 @@ evidence, current-access copy/download behavior and the public read-only path. L
 escaping and match boundaries offline; they do not claim a tenant search has run. Inspect exported PDFs
 after renderer changes, including every code block, alongside the existing product PDF regressions.
 
+R14 reference/identifier regressions use the installed Markdown parser to check copied visible text,
+then inspect PDF text and actual API/workspace downloads. Run
+`pytest tests/unit/test_hunt_export_hygiene.py tests/unit/test_hunt_reference_fields.py tests/api/test_hunt_export_hygiene_api.py tests/ui/test_hunt_export_hygiene_ui.py`.
+Cases distinguish generated citations from hostile titles, exercise exact-host spoofing and shared
+hosting, and prevent code-span boundaries from reconstructing a live indicator. Query-byte preservation,
+download access/TLP tests and the existing product PDF tests remain in force.
+Source-boundary cases reject nested source labels and title citations exposed by global/per-line
+clipping. The joint budget fixture keeps its hard cap, protected rows and idempotence assertions, and
+allows only a remainder too small for text plus a complete shortening notice. Document/sector fields
+also check whole-URL parsing, hostile labels, long references, citation caps and omitted-group labels.
+
 1. **Offline by construction.** An autouse fixture (`_no_network`) makes DNS and outbound TCP fail (loopback is
    allowed for local databases and servers). Only `live` and `e2e` tests are exempt, and they only run when
    explicitly enabled.

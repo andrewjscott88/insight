@@ -16,6 +16,7 @@ from insight.hunt_guide import GuideSection, HuntGuide, bounded, query_languages
 from insight.hunt_guide_limits import evidence_sections
 from insight.hunt_guide_plan import planning_sections
 from insight.hunt_guide_ranking import rank_techniques
+from insight.hunt_guide_render import SHORTENED_LINE
 from insight.hunt_guide_sources import catalog_sources, source_line, sources_section
 from insight.hunt_playbooks import actor_plan
 from insight.ioc_export import defang_text
@@ -87,15 +88,14 @@ def test_combined_maximum_guide_keeps_protected_content_and_is_idempotent(source
     notices = [section for section in guide.sections if section.title == 'Guide size limit']
     assert len(notices) == 1
     assert len(notices[0].lines) == 1
-    assert (
-        sum(
-            len(line)
-            for section in guide.sections
-            if section.title != 'Guide size limit'
-            for line in section.lines
-        )
-        == 40_000
+    used = sum(
+        len(line)
+        for section in guide.sections
+        if section.title != 'Guide size limit'
+        for line in section.lines
     )
+    # A fragment too small for original text plus a complete shortening notice is omitted.
+    assert 0 <= 40_000 - used <= len(SHORTENED_LINE)
     protected = {
         'Why this hunt matters',
         'Techniques and sources',

@@ -71,6 +71,12 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   the source distinction. TEMP.Veles's TRITON/ICS coverage remains R25 work; current queries stay unrated
   pending R21 ([ADR 0067](adr/0067-empty-actor-catalog-software-fallback.md)).
 
+- [x] **R14** ([#142](https://github.com/andrewjscott88/insight/issues/142)): Markdown/PDF keep approved
+  generated references and authored field names intact. Literal code spans avoid added backslashes;
+  titles, evidence indicators and unreviewed hosts retain defanging. Document and sector source fields
+  validate whole URLs, with sector labels separate. Exact-host and source-position checks do not grant
+  network access or query verification ([ADR 0068](adr/0068-guide-reference-and-code-hygiene.md)).
+
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
 plans from nine starting kinds. It also makes Intel Brief's meaning and next steps clearer, explains TLP
