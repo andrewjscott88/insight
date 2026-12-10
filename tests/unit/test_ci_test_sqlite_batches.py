@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from tests.unit.test_ci_test_batches import PG_URL, project, run_cli
 
 SOURCE = '''def direction(value):

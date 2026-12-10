@@ -109,7 +109,7 @@ def test_sqlite_inventory_refuses_filtering_or_unknown_policies(problem: str) ->
         value['marker'] = 'not slow'
     elif problem == 'keyword':
         value['keyword'] = 'test_a'
-    with pytest.raises(ValueError, match='Selection|every discovered|Unknown test database'):
+    with pytest.raises(ValueError, match=r'Selection|every discovered|Unknown test database'):
         inventory(value, backend='other' if problem == 'backend' else 'sqlite')
 
 
@@ -269,5 +269,5 @@ def test_sqlite_completed_evidence_requires_unchanged_raw_coverage(tmp_path: Pat
         (tmp_path / 'coverage-data').unlink()
     elif problem == 'changed':
         (tmp_path / 'coverage-data').write_text('different coverage')
-    with pytest.raises((ValueError, FileNotFoundError), match='missing evidence|No such file|changed'):
+    with pytest.raises((ValueError, FileNotFoundError), match=r'missing evidence|No such file|changed'):
         verify_saved_session(tmp_path, original, coverage=True)

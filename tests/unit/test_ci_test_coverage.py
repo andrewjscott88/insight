@@ -13,7 +13,6 @@ import pytest
 from coverage import CoverageData
 from coverage.exceptions import DataError
 from defusedxml import ElementTree as SafeET
-
 from scripts.ci_test_coverage import combine_coverage, validate_coverage
 from scripts.ci_test_evidence import digest
 
@@ -223,7 +222,7 @@ def test_combination_requires_fresh_explicit_current_run_inputs(tmp_path: Path, 
         paths = [measure(root, other, 'complete', (False, True))]
     else:
         (output / 'coverage-combined').write_text('previous result')
-    with pytest.raises(ValueError, match='No current-run|Duplicate|outside run|already exists'):
+    with pytest.raises(ValueError, match=r'No current-run|Duplicate|outside run|already exists'):
         combine_coverage(root, output, paths)
 
 
