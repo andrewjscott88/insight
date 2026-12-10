@@ -926,6 +926,13 @@ entity ID for an indicator; or campaign ID. For `exploit`, the ref is a CVE with
 `kind` is at most 20 characters and path `ref` at most 128. Unknown kinds, hidden subjects and missing
 subjects return the same `404 Hunt guide choice not found`. Invalid bounds or format return `422`.
 
+`catalog_sources` contains public profile/reference metadata for actors and software. Each item is
+`{source_id, title, url, publisher, published_at, linked}`; absent publisher/date values are empty strings.
+`linked` requires a current visible report and association with the exact source URL. That state contributes
+its effective TLP even when the report falls beyond the guide's report cap. Other kinds return an empty
+array. Source text is separate from Reports used, and the workspace-only link action requires HUNTING.
+[Source IDs, metadata bounds and link workflow](HUNT_GUIDE_SOURCES.md).
+
 Report choices use existing title, source and body search. Other choices search their names, aliases or
 identifiers as applicable. Hidden, rejected-only and superseded-only indicator mentions cannot supply a
 starting subject. Search again to reach a match outside the first 50 choices; no pagination token is returned.
@@ -934,16 +941,16 @@ and source aliases. For example, `industry/healthcare` builds from source-backed
 reports added in the last 30 days. Sector mentions and explicit group links retain distinct match reasons;
 they create no attribution. Guide generation makes no source lookup.
 
-The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques}`. All fields except
-the two arrays are strings; `created_at` is the generation time in UTC. A section is
+The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources}`.
+Fields outside the three arrays are strings; `created_at` is the generation time in UTC. A section is
 `{title, lines: [string], queries: [{title, language, text}]}`. `queries` is an empty array for sections
 without code. Actor playbooks use `kql` (Microsoft Kusto), `spl`, `elastic-eql` and `security-onion`
 (Hunt OQL/Lucene), with unchanged static query text. Up to four playbooks carry four queries each;
 each query is limited to 2,500 characters, 40 lines and 100 columns. Unsupported or oversized blocks are
 omitted whole with a notice. Markdown uses raw fenced code; PDF uses preformatted monospaced blocks.
-Guides include
-fixed planning steps, library source references and saved metadata, never publisher bodies, summaries or
-private analyst notes. The output retains its aggregate sharing label even if a list or text is shortened.
+Guides include fixed planning steps, source-attributed catalog context and saved metadata. Report bodies,
+publisher summaries and private analyst notes remain excluded. The output retains its aggregate sharing
+label even if a list or text is shortened.
 PDF repeats TLP on each page. Markdown/PDF defang network indicators and escape untrusted prose;
 reviewed static query code keeps its original syntax. No query runs as part of these requests.
 

@@ -65,7 +65,7 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
             if guide is None:
                 ui.label('Choose a focus, then build your guide to see it here.').classes('muted prose')
                 return
-            render_hunt_guide(ws, guide)
+            render_hunt_guide(ws, guide, on_link=build_guide)
 
     def build_guide() -> None:
         nonlocal guide

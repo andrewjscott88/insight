@@ -1,5 +1,11 @@
 # Build a threat hunt guide
 
+Actor and software guides include **Catalog sources**, separate from the selected imported reports.
+All 528 bundled actor citations appear with their original reference names and URLs. Publisher/date
+fields say when the catalog did not supply them. Analysts can choose **Link this source** to connect an
+exact reference to a current imported report, preserving notes and labels. The preview then rebuilds.
+[Source workflow, permission checks and JSON fields](HUNT_GUIDE_SOURCES.md).
+
 **Threat Hunt** turns intelligence already in Insight into a plan for your own hunting tools. Choose a
 focus, review the plan, then download Markdown or PDF or save it as a draft hunt package. The builder uses
 the full panel width. Insight does not search your systems, run an exploit or execute detection rules.
@@ -358,16 +364,17 @@ Keep the full-catalog R01 measurements beside the partial score:
 
 | Dataset | Guide | Playbook-covered / available techniques | Shown / available logs | Shown / available references | Complete source description shown |
 | --- | --- | --- | --- | --- | --- |
-| Empty | Salt Typhoon | 0 / 58 | 30 / 115 | 24 / 123 | Yes |
-| Empty | FIN7 | 2 / 67 | 30 / 114 | 25 / 141 | Yes |
+| Empty | Salt Typhoon | 0 / 58 | 30 / 115 | 31 / 123 | Yes |
+| Empty | FIN7 | 2 / 67 | 30 / 114 | 31 / 141 | Yes |
 | Empty | Telecommunications | 0 / 319 | 26 / 239 | 29 / 750 | Yes |
-| Synthetic seeded | Salt Typhoon | 3 / 74 | 30 / 126 | 25 / 156 | Yes |
-| Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 26 / 168 | Yes |
+| Synthetic seeded | Salt Typhoon | 3 / 74 | 30 / 126 | 32 / 156 | Yes |
+| Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 32 / 168 | Yes |
 | Synthetic seeded | Telecommunications | 0 / 325 | 30 / 239 | 30 / 763 | Yes |
 
 For example, FIN7's 55 points do not mean that its two selected playbooks cover all 67 methods.
-R09 now displays its full bundled description, measured separately from the unchanged rationale-slot
-presence score. The seeded fixture links one synthetic report to every actor and software item
+R09 displays its full bundled description, and R10 adds the public catalog citations to its printed
+references. Both are measured separately from the unchanged rationale-slot presence score.
+The seeded fixture links one synthetic report to every actor and software item
 to exercise the code paths. Its extra playbooks do not prove that Salt Typhoon used those methods, that
 the catalog is complete, or that any query has executed successfully.
 
