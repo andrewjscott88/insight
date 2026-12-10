@@ -21,6 +21,7 @@ env:
 jobs:
   ci:
     name: Tier 1 checks
+    # Includes the partial R03 guide regression gate and exact event-base baseline review.
     uses: ./.github/workflows/ci.yml
 
   release-metadata:

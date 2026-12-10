@@ -4,6 +4,12 @@
 
 ### Added
 
+- **Partial R03:** CI and `make check` compare real guide output with a reviewed baseline. The gate
+  checks complete subject populations, per-kind documentation-score declines over 0.5 points, unrated
+  actor playbook share and loss of existing golden examples. Baseline decreases need an ADR tied to
+  the accepted and proposed evidence. Verified runnable/gold shares remain unavailable and R03 stays
+  open. [Gate behavior and baseline review](docs/TESTING.md#partial-guide-regression-gate-r03).
+
 - **R13:** actor guides state when a catalog group has no direct techniques, then use the exact methods
   of its linked software as clearly labelled planning leads. Visible linked reports keep priority, and
   the preview, exports and saved package retain the source basis. TEMP.Veles gains an existing Windows
@@ -44,7 +50,8 @@
   All six weights stay fixed; unavailable relevance, verification and freshness receive zero credit,
   limiting current scores to 55/100. This does not establish query efficacy or environment readiness.
   Sourced R05 labels now support overlapping actor aggregates; R02 stays incomplete for structured
-  query provenance and no R03 quality threshold is added. Worked Salt Typhoon, FIN7 and telecom examples
+  query provenance. The separate partial R03 gate checks these documentation scores; it does not
+  supply verification. Worked Salt Typhoon, FIN7 and telecom examples
   retain full-catalog coverage.
 - **Partial R04:** 13 named offline golden fixtures cover FIN7, Scattered Spider, Akira, APT29,
   Volt Typhoon, Salt Typhoon, Sandworm, TEMP.Veles, LAPSUS$, ransomware, telecommunications, a synthetic
