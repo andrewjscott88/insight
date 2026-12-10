@@ -71,3 +71,4 @@ superseded ones are marked, never deleted.
 | [0065](0065-catalog-sources-and-explicit-links.md) | Catalog source metadata and guarded links to imported reports | Accepted |
 | [0066](0066-partial-guide-regression-gate.md) | Partial documentation and example regression gate with exact baseline review notes | Accepted |
 | [0067](0067-empty-actor-catalog-software-fallback.md) | Explicit empty actor mappings and separately sourced software planning leads | Accepted |
+| [0069](0069-sector-guide-evidence-ranking.md) | Sector groups ordered by cited evidence and direct methods weighted across all mapped groups | Accepted |

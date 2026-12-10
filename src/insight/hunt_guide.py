@@ -40,6 +40,8 @@ class GuideTechnique:
     catalog_group_total: int
     reason: str
     source_url: str
+    sector_groups: int | None = None
+    sector_group_total: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

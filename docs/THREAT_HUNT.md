@@ -59,17 +59,32 @@ visible reports added in the last 30 days are considered. This is a report windo
 attacks happened. [Sector guide decisions](adr/0045-sector-threat-hunt-guides.md)
 
 Sector plans scan at most 500 recent visible reports, retain up to 100 matches and use the latest 20.
-They show up to five cited groups, with recent explicitly linked reports first. Reports may link to other
-groups in the full cited sector profile. Tagged methods from included reports precede catalog methods
-from the groups shown. The first twelve have detailed entries; additional report-tagged IDs stay
-visible in a compact appendix. Caps and missing evidence are stated.
+They show up to five cited groups. A group's visible target mappings for this sector set its source
+priority: MITRE ATT&CK, then MISP galaxy, then other saved mappings. Ties use the latest current visible
+report explicitly linked to that exact group, then the catalog update date and exact group ID.
+Display names and the number of links do not affect this order. Missing or malformed catalog dates
+carry no recency. A catalog update is a record date, and a report's date added is not an attack date.
+
+Group recency uses eligible links across the 500-report scan before the 100-match and 20-report caps.
+A report omitted from the printed twenty can therefore affect group order and the guide's TLP, while
+supplying no printed title or technique tags. The label also retains visible claims for groups outside
+the five shown, visible removals and the existing scan-limit evidence. Hidden evidence has no effect.
+
+Direct methods from every distinct catalog group in the full cited sector profile enter the technique
+pool. Several actor aliases linked to one catalog ID count once; repeated IDs within that group's
+method list also count once. An actor with no catalog mapping adds no inferred methods. Report tags
+from the selected twenty come first, followed by methods listed for more of those sector catalog
+groups. The first twelve have detailed entries; additional report-tagged IDs stay visible in a compact
+appendix. JSON retains the full ranked set. Source URLs stay in separate reference lines beneath the
+displayed groups. [Sector ranking decisions](adr/0069-sector-guide-evidence-ranking.md)
 
 ## Technique ranking
 
-All nine guide kinds use the same selection policy. Exact tags on the selected current reports come
-first. Next come methods with an existing starter example, then methods recorded for fewer catalog
-groups, then a spread across tactics. Stable technique IDs break otherwise equal ties. Names do not
-affect the order. Each of the first twelve has its rank and reason, grouped under its primary tactic.
+All nine guide kinds put exact tags on the selected current reports first. Sector guides next compare
+how many distinct cited catalog groups list each method. The remaining order is shared: methods with
+an existing starter example, then methods recorded for fewer groups in the full catalog, then a spread
+across tactics. Stable technique IDs break otherwise equal ties. Names do not affect the order.
+Each of the first twelve has its rank and reason, grouped under its primary tactic.
 The order within each tactic preserves rank; the rank numbers retain the overall selection order.
 
 An included report's method remains visible even when it has no example. When more than twelve methods
@@ -78,10 +93,16 @@ the technique/evidence-limit sections have reserved space within the existing te
 the complete ordered `techniques` list, including all known catalog candidates, their report IDs,
 tactics, source URLs and ranking inputs. Draft packages still attach at most twelve techniques.
 
+For industry guides, `sector_groups` is the number of distinct cited catalog groups listing the exact
+technique, and `sector_group_total` is the number of distinct mapped catalog groups in that sector
+profile. Both fields are `null` for other guide kinds. A report-only method can have a sector count of
+zero. These are catalog membership counts, not incident frequency, attribution or proof that a method
+was used against the sector. They do not change the separate global catalog counts or query tiers.
+
 Only current, visible reports inside the existing selection cap supply tags. Actor, software and
 campaign links are explicit. A theme or sector match is contextual; it does not attribute a report.
-Hidden links, removed tags, superseded reports and reports outside the selected twenty do not change
-the order. A technique ID must exist in a pinned Enterprise, Mobile or ICS catalog. Parent methods,
+Hidden links, removed tags, superseded reports and reports outside the selected twenty supply no
+technique-ranking evidence. A technique ID must exist in a pinned Enterprise, Mobile or ICS catalog. Parent methods,
 software relationships and report prose never create more specific technique mappings.
 
 Starter availability means an example exists in the reviewed template set, even when that guide kind
