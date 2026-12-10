@@ -8,9 +8,28 @@ publishers (`tests/live`). The pipeline's own scripts are tested too.
 The PostgreSQL job repeats the concurrent same-slot publication regression 20 times before its normal
 suite. Each pass uses fresh test databases. Every concurrent pair must share one snapshot and one
 publication audit, whether its actual capture windows match or differ.
-The 35-minute job budget includes this stress check and the full existing non-slow suite; no tests are
-removed. SQLite's job budget remains 45 minutes. Historical migration fixtures seed the schema under test,
+The 35-minute job budget includes this stress check and the full existing non-slow suite. The latter
+runs in fresh, sequential whole-file processes through `scripts.ci_test_batches`; an exact collection
+inventory and phase/JUnit reconciliation require every selected test once, including skipped outcomes.
+Collection skips and deselections are recorded separately. An interrupted or incomplete batch cannot
+produce an accepted final result. SQLite's job budget remains 45 minutes, with its existing complete
+monolithic run and 90% coverage threshold. Historical migration fixtures seed the schema under test,
 rather than using current ORM columns that did not exist in that revision.
+
+To reproduce the PostgreSQL batch runner, use a clean, committed checkout and a new output directory
+outside it. The usual `pytest` and `make test-postgres` commands remain available for development:
+
+```sh
+INSIGHT_TEST_DATABASE_URL=postgresql+psycopg://postgres@localhost/postgres \
+  python -m scripts.ci_test_batches --output /tmp/insight-postgres-batches
+```
+
+The runner requires a PostgreSQL test URL, preserves pytest's defaults and uses `not slow`. Its
+`--plan-only` option checks collection and planning without executing tests; that result has status
+`planned` and provides no acceptance receipt. Existing evidence directories are refused. CI uploads
+the complete fresh evidence directory and the separate concurrency-run XML files, even on failure.
+The standalone runner does not replace the workflow's 20 concurrency invocations or other required
+checks. See [the execution contract](adr/0070-complete-postgres-test-batches.md).
 
 ## Principles
 
