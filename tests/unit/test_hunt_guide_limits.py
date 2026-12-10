@@ -55,7 +55,7 @@ def test_every_catalog_and_saved_guide_has_one_bounded_evidence_block(seeded: bo
             content = '\n'.join(line for section in guide.sections for line in section.lines)
             assert content.count('No search, exploit or rule has run.') == 1
             assert 'Only current reports within your sharing limit' in limits[0].lines[-1]
-            assert 'publisher text and private notes' in limits[0].lines[-1]
+            assert 'report bodies, publisher summaries and private notes' in limits[0].lines[-1]
             assert 'Keep the TLP label' in limits[0].lines[-1]
             assert 'context and reuse terms' in limits[0].lines[-1]
             assert 'known safe, warning-listed and expired-verdict' in content

@@ -296,6 +296,12 @@ with the existing writer.
 query setup notes ([ADR 0062](adr/0062-conditional-guide-overview-and-evidence-limits.md)). Shared limits
 appear before long evidence lists; distinct selection metadata and query-specific technical limits
 remain visible. Supported query blocks, not a template match alone, enable platform advice.
+Pure `hunt_guide_context.py` projects already loaded actor/software catalog fields into source-tagged
+context with explicit bounds. Actor campaign dates stay with their campaigns; a catalog record update
+is never an activity date. Software never inherits related actors' sectors or activity. Services pass
+only currently visible sector-decision metadata and include its effective TLP even for exclusions or
+rows omitted by the context cap. Private reasons and report bodies never enter that projection
+([ADR 0064](adr/0064-sourced-hunt-guide-context.md)).
 For actors, pure `hunt_playbooks.py` selects exact technique matches from `hunt_queries.py` before the
 12-technique reference cap. Current linked-report matches precede catalog-only matches; at most four
 distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_query_elastic.py` provide

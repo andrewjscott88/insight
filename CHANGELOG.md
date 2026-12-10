@@ -13,6 +13,11 @@
   by tactic with reasons; additional report-tagged IDs remain visible. Additive JSON `techniques`
   includes the full ranked list, source URLs, selection inputs and current visible report IDs.
   Existing TLP, report-selection and package-item limits remain in force. No query is added or run.
+- **R09:** actor and software hunt guides show the descriptions already loaded in the catalog, with a
+  source ID on every context line. Actor context includes sourced sector claims, attributed campaign
+  dates and direct software links. Software keeps its own fields and direct group links; missing
+  sector/campaign history and activity dates remain explicit. Visible analyst sector corrections keep
+  their effective TLP, including exclusions; private reasons and report bodies stay out of guides.
 - Named API keys with person/service owners, explicit scopes, TLP ceilings, expiry, optional source-IP
   allowlists and independent revocation. Host CLI commands list keys, inspect safe metadata and show each
   key's activity. Admins can read the same inventory in Settings. The database stores only token hashes.
@@ -109,6 +114,11 @@
 - **Hunt-guide JSON:** the additive `techniques` array carries the complete ranked set. Clients should
   retain its order and distinguish it from the twelve detailed techniques in `sections`. The full list
   is bounded by the known ATT&CK catalogs. No schema migration or configuration change is required.
+- **R09 guide context:** the existing JSON section shape is unchanged; the **Why this hunt matters**
+  text now includes sourced catalog context. All 178 actor and 842 software descriptions in the bundled
+  edition are shown fully. Longer synced descriptions and relationship lists have explicit size notices.
+  This uses the already loaded edition, requires no migration or dependency, and never changes queries
+  from source prose. [Context and date rules](docs/THREAT_HUNT.md#sourced-actor-and-software-context).
 - **API-key delivery:** `create` and `rotate` now require `--token-file FILE` (`TOKEN_FILE` in Make).
   The credential goes to a new mode-0600 file, never stdout, stderr or command logs. Existing paths and
   symlinks are refused; use a POSIX host or the Linux container, with `/data/NAME.key` for Docker.
