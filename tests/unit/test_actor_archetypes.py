@@ -200,7 +200,7 @@ def test_invalid_edits_fail_explicitly_instead_of_guessing_labels(case: str) -> 
         raw['taxonomy'].append(deepcopy(raw['taxonomy'][0]))
     else:
         del label['evidence']
-    with pytest.raises(ValueError, match=r'(?i)archetype|day is out of range'):
+    with pytest.raises(ValueError, match=r'(?i)archetype|day .*range'):
         archetypes.parse(raw)
 
 
