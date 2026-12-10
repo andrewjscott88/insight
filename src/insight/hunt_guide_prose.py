@@ -37,9 +37,7 @@ _KIND = Literal['url', 'code']
 
 def reference_url(value: str) -> bool:
     """Accept exact HTTPS reference hosts, without credentials, ports or markup characters."""
-    if not 0 < len(value) <= 1_200 or any(
-        not '!' <= char <= '~' or char in '\\<>"\'`' for char in value
-    ):
+    if not 0 < len(value) <= 1_200 or any(not '!' <= char <= '~' or char in '\\<>"\'`' for char in value):
         return False
     try:
         parsed = urlsplit(value)
@@ -69,9 +67,7 @@ def _identifier_boundary(text: str, start: int, end: int) -> bool:
     return after in ' \t\n)]},;!?"\''
 
 
-def _spans(
-    text: str, references: set[str], identifiers: set[str]
-) -> Iterator[tuple[int, int, str, _KIND]]:
+def _spans(text: str, references: set[str], identifiers: set[str]) -> Iterator[tuple[int, int, str, _KIND]]:
     # Consume entire URLs before considering identifiers, so a marked token embedded in an untrusted
     # URL never escapes the evidence defanger. Literal spans cannot add HTML or Markdown structure.
     for match in _TOKENS.finditer(text):
