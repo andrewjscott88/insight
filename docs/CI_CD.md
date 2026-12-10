@@ -92,6 +92,10 @@ The gate retains pytest-cov's existing precision/rounding policy and includes un
 Missing, changed, invalid or incompatible coverage data fail the run, as does an incomplete or cancelled
 test process. Coverage from another attempt, Python version or source tree is never reused.
 
+Every census and runtime invocation keeps pytest's cache plugin enabled in its own temporary directory
+outside the checkout. Generated cache Markdown cannot enter the documentation census between batches.
+Coverage validation closes its read-only data handles even when a malformed file is rejected.
+
 The always-uploaded `test-results-<Python>` artifact retains the entire fresh `sqlite-batches/` directory,
 including inventory, plans, logs, phase events, batch XML and receipts, raw batch coverage, aggregate
 `junit.xml`, `coverage.xml`, coverage reports and the final result. A timeout or missing accepted result

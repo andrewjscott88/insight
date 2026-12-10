@@ -7,6 +7,7 @@ import os
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -177,8 +178,9 @@ def test_invalid_measurements_fail_without_repair(tmp_path: Path, kind: str) -> 
     elif kind == 'corrupt':
         path.write_bytes(b'not a coverage database')
     elif kind == 'sqlite':
-        with sqlite3.connect(path) as connection:
+        with closing(sqlite3.connect(path)) as connection:
             connection.execute('CREATE TABLE unrelated (value TEXT)')
+            connection.commit()
     elif kind in ('lines', 'empty-lines'):
         data = CoverageData(basename=str(path))
         lines = {str(root / 'src' / 'insight' / 'choice.py'): [1]} if kind == 'lines' else {}
@@ -193,6 +195,34 @@ def test_invalid_measurements_fail_without_repair(tmp_path: Path, kind: str) -> 
         validate_coverage(path, root)
 
     assert (path.read_bytes() if path.exists() else None) == before
+
+
+def test_corrupt_coverage_connection_is_closed_on_validation_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: rejecting corrupt coverage must close the connection opened by the failed read."""
+    root, output = project(tmp_path)
+    path = raw(output)
+    path.write_bytes(b'not a coverage database')
+    connections: list[sqlite3.Connection] = []
+    original_connect = sqlite3.connect
+
+    def connect(database: str, *, check_same_thread: bool, uri: bool) -> sqlite3.Connection:
+        connection = original_connect(database, check_same_thread=check_same_thread, uri=uri)
+        connections.append(connection)
+        return connection
+
+    monkeypatch.setattr('coverage.sqlitedb.sqlite3.connect', connect)
+    try:
+        with pytest.raises(DataError):
+            validate_coverage(path, root)
+        assert connections
+        for connection in connections:
+            with pytest.raises(sqlite3.ProgrammingError, match='closed'):
+                connection.execute('SELECT 1')
+    finally:
+        for connection in connections:
+            connection.close()
 
 
 def test_foreign_source_is_rejected(tmp_path: Path) -> None:

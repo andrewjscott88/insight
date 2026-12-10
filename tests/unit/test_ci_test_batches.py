@@ -161,6 +161,53 @@ def test_real_cli_preserves_complete_identity_across_multiple_sessions(tmp_path:
     assert (output / 'result.json').read_bytes() == original
 
 
+@pytest.mark.parametrize('backend', ['postgresql', 'sqlite'])
+def test_generated_pytest_cache_cannot_change_the_documentation_census(tmp_path: Path, backend: str) -> None:
+    """Regression: a cache README created after collection became an extra test in a later batch."""
+    documentation = """from pathlib import Path
+import pytest
+from insight.example import answer
+
+ROOT = Path(__file__).resolve().parents[1]
+MARKDOWN = sorted(ROOT.rglob('*.md'))
+
+@pytest.mark.parametrize('document', MARKDOWN, ids=lambda path: str(path.relative_to(ROOT)))
+def test_relative_links_resolve(document, cache):
+    assert document.read_text()
+    assert answer() == 42
+    cache.set('regression/dynamic_markdown', True)
+"""
+    repo = project(
+        tmp_path,
+        {
+            'README.md': '# Synthetic project\n',
+            'docs/guide.md': '# Authored guide\n',
+            'src/insight/example.py': 'def answer():\n    return 42\n',
+            **{
+                f'tests/test_a{number:02}.py': (
+                    'from insight.example import answer\ndef test_answer():\n    assert answer() == 42\n'
+                )
+                for number in range(12)
+            },
+            'tests/test_z_docs.py': documentation,
+        },
+    )
+    output = tmp_path / 'evidence'
+    completed = run_cli(repo, output, url=None if backend == 'sqlite' else PG_URL, backend=backend)
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    result = json.loads((output / 'result.json').read_text())
+    assert result['accepted'] is True
+    assert result['batches'] == 2
+    assert result['selected'] == 14
+    assert result['runtime_outcomes'] == {'passed': 14}
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['batches'][1]['selected'] == [
+        'tests/test_z_docs.py::test_relative_links_resolve[README.md]',
+        'tests/test_z_docs.py::test_relative_links_resolve[docs/guide.md]',
+    ]
+    assert not (repo / '.pytest_cache').exists()
+
+
 @pytest.mark.parametrize('url', [None, 'sqlite://'])
 def test_pg_runner_refuses_a_missing_or_sqlite_database_url(tmp_path: Path, url: str | None) -> None:
     repo = project(tmp_path, {'tests/test_a.py': 'def test_a(): pass\n'})
