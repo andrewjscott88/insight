@@ -12,6 +12,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
+from scripts.ci_test_coverage import FAIL_UNDER
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 MAKEFILE = (ROOT / 'Makefile').read_text()
@@ -513,7 +515,7 @@ def test_check_runs_every_quality_gate_of_ci(project: Path) -> None:
 
 
 def test_ci_matches_the_ci_workflow_quality_steps() -> None:
-    """`make check` must not drift from CI's quality job."""
+    """Regression: batched CI must retain make's quality commands and 90% coverage gate."""
     workflow = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text()
     for command in (
         'ruff check src tests scripts',
@@ -522,10 +524,17 @@ def test_ci_matches_the_ci_workflow_quality_steps() -> None:
         'python scripts/check_forbidden_files.py',
         'zizmor --offline --min-severity medium --config .github/zizmor.yml .github/workflows',
         'python scripts/check_pins.py',
-        '--cov-fail-under=90',
     ):
         assert command in workflow
         assert command in MAKEFILE
+    sqlite_steps = yaml.safe_load(workflow)['jobs']['test']['steps']
+    assert any(
+        step.get('run')
+        == 'python -m scripts.ci_test_batches --backend sqlite --output "${RUNNER_TEMP}/sqlite-batches"'
+        for step in sqlite_steps
+    )
+    assert FAIL_UNDER == 90
+    assert '--cov-fail-under=90' in MAKEFILE
 
 
 @pytest.mark.parametrize(
