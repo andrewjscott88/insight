@@ -7,8 +7,9 @@ from collections.abc import Iterable, Mapping
 
 from .attack import all_techniques, catalog
 from .hunt_guide import GuideTechnique
+from .hunt_playbooks import software_basis
 from .hunt_queries import TEMPLATES
-from .threat_library import library
+from .threat_library import Software, library
 
 
 def rank_techniques(
@@ -18,11 +19,13 @@ def rank_techniques(
     evidence_kind: str = 'selected report',
     group_techniques: Iterable[Iterable[str]] | None = None,
     playbook_ids: Iterable[str] | None = None,
+    software_sources: Mapping[str, tuple[Software, ...]] | None = None,
 ) -> tuple[GuideTechnique, ...]:
     """Use explicit tags, starter availability, inverse frequency, then tactic spread.
 
     Report IDs must already be current, reader-visible and inside the guide's report selection. No
-    name, prose, software relationship or parent technique creates an additional technique mapping.
+    name, prose or parent technique creates an additional technique mapping. Supplied software sources
+    label existing candidates; they neither add candidates nor change catalog-group frequency.
     Stable IDs break an otherwise exact tie; display names never enter the ordering.
     """
     known = all_techniques()
@@ -62,6 +65,10 @@ def rank_techniques(
         starter = (
             'A starter example is available.' if tid in available else 'No starter example is available.'
         )
+        software = (software_sources or {}).get(tid, ())
+        reason = f'{basis} {starter} Listed for {frequency[tid]} of {len(groups)} catalog groups.'
+        if software:
+            reason += ' ' + software_basis(software)
         result.append(
             GuideTechnique(
                 tid,
@@ -72,7 +79,7 @@ def rank_techniques(
                 tid in available,
                 frequency[tid],
                 len(groups),
-                f'{basis} {starter} Listed for {frequency[tid]} of {len(groups)} catalog groups.',
+                reason,
                 item.url,
             )
         )

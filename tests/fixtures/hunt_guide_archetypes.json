@@ -820,8 +820,22 @@
         "ref": "G0088",
         "tlp": "CLEAR",
         "created_at": "2026-12-04T12:00:00+00:00",
-        "selected_playbooks": [],
-        "unrated_query_examples": 0,
+        "selected_playbooks": [
+          {
+            "template": "lsass-dump-command",
+            "family": "credential-access",
+            "technique_ids": [
+              "T1003.001"
+            ],
+            "languages": [
+              "kql",
+              "spl",
+              "elastic-eql",
+              "security-onion"
+            ]
+          }
+        ],
+        "unrated_query_examples": 4,
         "expected_family_examples": [
           {
             "family": "industrial-safety",

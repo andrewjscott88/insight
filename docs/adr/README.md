@@ -69,4 +69,5 @@ superseded ones are marked, never deleted.
 | [0063](0063-evidence-first-guide-ranking.md) | Evidence-first technique ranking and full JSON provenance for every guide kind | Accepted |
 | [0064](0064-sourced-hunt-guide-context.md) | Source-tagged catalog context with explicit dates, bounds and current sector corrections | Accepted |
 | [0065](0065-catalog-sources-and-explicit-links.md) | Catalog source metadata and guarded links to imported reports | Accepted |
+| [0067](0067-empty-actor-catalog-software-fallback.md) | Explicit empty actor mappings and separately sourced software planning leads | Accepted |
 | [0070](0070-complete-postgres-test-batches.md) | Complete PostgreSQL test inventory with sequential file batches and reconciled evidence | Accepted |
