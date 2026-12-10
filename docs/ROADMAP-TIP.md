@@ -20,11 +20,11 @@ The unreleased actor-playbook enhancement supplies concrete, evidence-backed hun
 Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 ([ADR 0049](adr/0049-actionable-actor-hunts.md)). It adds no telemetry execution or new TIP milestone.
 
-- [x] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)): the
+- [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps
   and preserves explicit missing-subject results. Fixed-time output is repeatable and the full census has
-  a 120-second execution budget. Verified query tiers remain pending R21.
+  a 120-second execution budget. Verified runnable-tier outputs remain pending R21, so #156 stays open.
 - [ ] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)), partial:
   [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
@@ -55,6 +55,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   bundled descriptions, source-labelled sectors, attributed campaigns and direct relationship records.
   Campaign dates remain campaign-specific, software activity dates stay unknown, and visible analyst
   corrections retain their effective handling labels. [ADR 0064](adr/0064-sourced-hunt-guide-context.md).
+- [x] **R10** ([#149](https://github.com/andrewjscott88/insight/issues/149)):
+  [Catalog sources](HUNT_GUIDE_SOURCES.md) shows all 528 bundled actor citations separately from imported
+  report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
+  can link an exact citation to a current visible imported report; stale access, notes, labels and audit
+  attribution retain the existing controls. Source display and confirmation make no network request.
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand

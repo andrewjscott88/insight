@@ -12,6 +12,7 @@ from ..hunt_guide_context import SectorDecision, actor_context, software_context
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
+from ..hunt_guide_sources import sources_section
 from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
 from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
@@ -23,6 +24,7 @@ from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group
 from .assessments import visible_assessments
 from .common import fold, like_pattern
 from .hunt_guide_ranking import _report_techniques
+from .hunt_guide_sources import _catalog_sources
 from .techniques import TAGGED
 from .threat_guides import SWEEP_KINDS, SweepEntry, sweep_list
 from .tlp import _visible, visible_levels
@@ -298,6 +300,7 @@ def _guide_parts(
     shared = planning_sections(techniques, ranking=ranking)
     planning = (*planning, *shared[1:]) if kind == 'actor' else shared
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, when)
+    sources, sources_label, omitted = _catalog_sources(db, kind, ref, max_tlp=max_tlp)
     limits, selection = evidence_sections(
         kind, attack_version=library().attack_version, has_queries=bool(query_languages(planning))
     )
@@ -306,6 +309,7 @@ def _guide_parts(
         limits,
         *planning,
         *evidence,
+        *sources_section(sources, omitted),
         selection,
     )
     guide = bounded(
@@ -314,10 +318,11 @@ def _guide_parts(
             ref,
             _text(f'Threat hunt guide: {name}'),
             'A plan to check your own logs, review leads and record what needs a closer look.',
-            most_restrictive(label, evidence_label),
+            most_restrictive(label, evidence_label, sources_label),
             when.isoformat(),
             sections,
             ranking,
+            catalog_sources=sources,
         )
     )
     return guide, reports, techniques, sweep

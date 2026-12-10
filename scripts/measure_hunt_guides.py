@@ -24,6 +24,7 @@ from typing import Any
 
 from insight import actor_archetypes
 from insight.hunt_guide import HuntGuide
+from insight.hunt_guide_sources import source_line
 from insight.services.hunt_guides import _guide_parts
 from insight.threat_library import Library
 
@@ -99,6 +100,14 @@ def metrics(
     }
     examples = [query for section in guide.sections for query in section.queries]
     description = ' '.join(subject.description.split())
+    source_section = sections.get('Catalog sources')
+    printed_sources = set(source_section.lines) if source_section else set()
+    group = catalog.groups.get(subject.ref) if subject.kind == 'actor' else None
+    catalog_references = (
+        {f'attack:{group.id}:reference:{number}' for number in range(1, len(group.references) + 1)}
+        if group
+        else set()
+    )
     return {
         'playbooks': sum(bool(section.queries) for section in guide.sections),
         'query_examples': len(examples),
@@ -130,6 +139,14 @@ def metrics(
             'additional_shown': len(shown_urls - references),
             'shown_urls': sorted(shown_urls),
             'available_urls': sorted(references),
+        },
+        'catalog_references': {
+            'available': len(catalog_references),
+            'shown': sum(
+                source.source_id in catalog_references and source_line(source) in printed_sources
+                for source in guide.catalog_sources
+            ),
+            'scope': 'Actor citation associations; primary catalog profiles excluded',
         },
         'description': {
             'available_characters': len(description),
@@ -228,6 +245,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'available': 'Full relevant bundled catalog plus selected fixture evidence, before display caps',
             'description': 'Full normalized catalog or campaign description; absent means not applicable',
             'references': 'Technique/detection, catalog and report URLs; other printed URLs are separate',
+            'catalog_references': 'Actor citation associations, counting the same source for each actor',
             'tier_verification': 'R21 pending; printed examples are not verified runnable hunts',
             'quality_score': 'Partial R02 documentation policy; not efficacy, verified quality or readiness',
             'quality_limits': 'Relevance, verification and freshness earn zero without structured evidence',

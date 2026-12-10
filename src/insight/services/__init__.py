@@ -190,6 +190,7 @@ from .exports import (
 from .focused_briefs import focused_brief
 from .graph import Graph, GraphEdge, GraphNode, build_graph
 from .hunt_guide_packages import create_hunt_package_from_guide
+from .hunt_guide_sources import hunt_guide_source_choices, link_hunt_guide_source
 from .hunt_guide_subjects import hunt_guide_subject, hunt_guide_subject_choices
 from .hunt_guides import hunt_guide, hunt_guide_choices
 from .hunt_package_stix import MAX_SERVED_HUNT_PACKAGES, export_hunt_package
@@ -665,6 +666,7 @@ __all__ = [
     'hunt_checks',
     'hunt_guide',
     'hunt_guide_choices',
+    'hunt_guide_source_choices',
     'hunt_guide_subject',
     'hunt_guide_subject_choices',
     'hunts_for',
@@ -682,6 +684,7 @@ __all__ = [
     'landscape_data',
     'like_pattern',
     'link_actor_campaign',
+    'link_hunt_guide_source',
     'link_report',
     'link_rule',
     'link_software_report',

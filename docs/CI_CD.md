@@ -14,7 +14,7 @@ identity provider is an operator step (RUNBOOK, "Staging against your identity p
          + codeql.yml (SAST), lock-refresh.yml (weekly dependency PR), dependabot.yml (monthly: actions, base image)
 ```
 
-Every gate is a script in `scripts/` with unit tests in `tests/unit/test_scripts.py`. A gate that silently
+Every gate is a script in `scripts/` with tests under `tests/unit/`. A gate that silently
 passes is worse than no gate, so the pipeline's own logic is tested like the product.
 
 ## Tier 0 - pre-commit
@@ -41,7 +41,7 @@ Docker. Milestone-gate pieces: `make benchmark`, `make drill`, `make test-e2e`; 
 | --- | --- |
 | `quality` | ruff, format, mypy --strict over `src`, `tests`, `scripts`; `pip check`; **lock files match pyproject** (the 0.1.0 root cause); forbidden files; workflow schema; **zizmor** workflow security audit; pinning report |
 | `test` (3.11, 3.14 and 3.15, the image's version; all five in the milestone gate) | Full suite on SQLite: unit, API, NiceGUI simulation, migrations, architecture rules, extraction-quality and query-count regressions; **coverage ≥ 90%** |
-| `test-postgres` | The same suite against PostgreSQL 16 (throwaway database per test) |
+| `test-postgres` | The full non-slow suite against PostgreSQL 16 (throwaway database per test), with exact test-identity reconciliation across sequential file batches |
 | `security` | `pip-audit` on the runtime lock (OSV); gitleaks over the full git history |
 | `package` | Wheel built exactly like the image; clean install from the runtime lock; `insight migrate` upgrades the oldest release fixture; runtime **licence policy** |
 | `container` | `docker build`; **Trivy** (CRITICAL/HIGH, fixed only); run with `--read-only --cap-drop ALL`; `scripts/smoke.py` (health, headers, auth, forged CSRF, demo, render) |
@@ -50,6 +50,32 @@ Make these **required status checks** on `main`: `Lint, types, locks, workflow s
 `Tests (Python 3.11, SQLite)`, `Tests (Python 3.14, SQLite)`, `Tests (Python 3.15, SQLite)` (the image's version),
 `Tests (Python 3.13, PostgreSQL 16)`, `Dependency audit and secret scan`,
 `Wheel build, clean install, licences` and `Container build, scan, read-only smoke test`.
+
+### PostgreSQL test execution
+
+The PostgreSQL job retains its 35-minute budget and the 20 separate concurrent-publication regression
+invocations. Its full-suite step uses `python -m scripts.ci_test_batches` with the existing `not slow`
+marker expression and pytest configuration. It collects the complete inventory once, then runs whole
+files in their original order in fresh, sequential pytest processes. Planning targets 12 files or
+300 selected tests per batch; a larger file stays intact, and skipped or fully deselected files share
+a nonempty batch. No test is assigned by a name substring, estimated count or previous run's result.
+
+The runner checks each batch's selected and deselected identities and collection skips against that
+inventory. Every selected test must have a complete passing or permitted skipped phase sequence and
+the same identified JUnit result. Duplicate, missing, unknown, failed or unfinished results fail the
+job. Collection errors, changed source, a nonzero process exit and stale evidence also fail. The
+actual checkout commit and tree bind the evidence, including when Actions checks out a PR merge
+commit. This process-lifetime change keeps database isolation and fixture cleanup intact.
+
+The always-uploaded `test-results-postgres` artifact includes the fresh `postgres-batches/` directory:
+the source-bound manifest, collection record, batch plans, logs, raw phase events, per-batch XML and
+receipts, combined `junit-postgres.xml`, and the final result. The existing 20 race XML files remain
+separate. A missing final successful result is not an accepted gate; partial artifacts support
+diagnosis only. `--plan-only` emits a plan without running tests and is never used by CI.
+
+SQLite keeps its complete monolithic test runs, existing 45-minute budget and 90% coverage threshold.
+Browser, security, packaging and milestone performance gates are unchanged. See
+[ADR 0070](adr/0070-complete-postgres-test-batches.md) and [test commands](TESTING.md).
 
 ## Tier 2 - nightly (advisory)
 
