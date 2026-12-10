@@ -62,6 +62,7 @@ async def test_changed_evidence_refreshes_public_preview_before_any_file_is_sent
     await visitor.should_see('The guide changed.', retries=50)
     await visitor.should_see('Report selection changed.')
     assert not downloads
+    await visitor.should_see('New current ransomware bulletin')
     with visitor.scope(marker='hunt-guide-preview'):
         await visitor.should_see('New current ransomware bulletin')
     visitor.find(marker='hunt-guide-markdown').click()
@@ -138,6 +139,7 @@ async def test_inflight_render_cannot_deliver_after_focus_access_or_evidence_cha
         assert {target for target, _ in navigation} == {'/login'}
     elif change == 'evidence':
         await visitor.should_see('The guide changed.', retries=50)
+        await visitor.should_see('Evidence arrived while rendering')
         with visitor.scope(marker='hunt-guide-preview'):
             await visitor.should_see('Evidence arrived while rendering')
     else:
@@ -216,6 +218,7 @@ async def test_inflight_private_file_is_discarded_after_session_or_ceiling_chang
         release.set()
     await user.should_see('Your access changed. Build the guide again before downloading.', retries=50)
     assert not downloads
+    await user.should_see('Choose a focus, then build your guide to see it here.')
     with user.scope(marker='hunt-guide-preview'):
         await user.should_not_see('Private ransomware source')
     with ui_env.app.state.session_factory() as db:
