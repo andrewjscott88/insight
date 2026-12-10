@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Compare proposed guide baselines with the exact event base, including reusable PR runs.
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -50,6 +52,35 @@ jobs:
       - run: ruff check src tests scripts
       - run: ruff format --check src tests scripts
       - run: mypy
+      - name: Hunt-guide documentation and example regression gate (partial R03)
+        env:
+          GUIDE_GATE_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GUIDE_GATE_QUEUE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          GUIDE_GATE_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base_sha="${GUIDE_GATE_PR_BASE_SHA:-${GUIDE_GATE_QUEUE_BASE_SHA:-}}"
+          # Tag/manual/initial branch runs still measure, with no accepted-baseline comparison.
+          if [[ -z "$base_sha" && "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/* &&
+                -n "$GUIDE_GATE_BEFORE_SHA" &&
+                "$GUIDE_GATE_BEFORE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+            base_sha="$GUIDE_GATE_BEFORE_SHA"
+          fi
+          python scripts/guide_quality_gate.py --base-ref "$base_sha" \
+            --output guide-quality-gate.json --report guide-quality-gate.md
+      - name: Publish guide-quality evidence
+        if: always()
+        run: |
+          if test -f guide-quality-gate.md; then
+            cat guide-quality-gate.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: guide-quality-gate
+          path: |
+            guide-quality-gate.json
+            guide-quality-gate.md
+          retention-days: 90
       - name: Extraction quality with 95% intervals
         run: |
           python scripts/benchmark_extraction.py --report extraction.md

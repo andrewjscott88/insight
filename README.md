@@ -322,6 +322,10 @@ coverage and score summaries. Full R02 acceptance remains pending structured que
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
 [score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
 
+CI and `make check` run a [partial guide regression gate](docs/TESTING.md#partial-guide-regression-gate-r03).
+It preserves complete populations, per-kind documentation means and existing unrated examples, with
+reviewed baseline changes. Passing it does not establish verified runnable hunts or complete R03.
+
 The [R04 golden baselines](docs/TESTING.md#golden-archetype-baselines-r04) cover nine named actors,
 ransomware, telecommunications and two synthetic saved subjects. They pin selected hunt families and
 query identities while recording expected families with no examples. R04 remains partial: these

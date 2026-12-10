@@ -294,7 +294,9 @@ The offline [guide census](TESTING.md#hunt-guide-census-r01) reports a **partial
 score** under policy `guide-quality-documentation-1`. It uses the bounded guide JSON that the application
 already produces. The six fixed weights total 100, but the current export can earn at most **55** points.
 This is a measurement policy, not a measured probability of success, query-verification tier, risk score
-or claim that a guide is ready for a particular environment. It adds no score badge or CI pass threshold.
+or claim that a guide is ready for a particular environment. It adds no score badge. The separate
+[partial regression gate](TESTING.md#partial-guide-regression-gate-r03) compares documentation scores
+without claiming complete GQS.
 [ADR 0059](adr/0059-partial-guide-quality-score.md) records the decision and remaining acceptance.
 
 ### Inputs and formulas
@@ -360,7 +362,9 @@ from a name or report text. Actors with several tags appear once in each matchin
 totals are not additive. Non-actor attempts are excluded, and future unmapped actors remain in
 `unclassified_no_mapping`. Empty and seeded datasets stay separate. **R02 remains open** for
 structured query provenance: an actor label cannot prove query relevance, verification or freshness.
-R03's regression threshold remains separate and unimplemented.
+The [partial R03 regression gate](TESTING.md#partial-guide-regression-gate-r03) preserves per-kind
+documentation means and existing examples. Verified runnable/gold shares remain unavailable; passing
+available checks does not complete R03.
 
 ### Worked census examples
 
