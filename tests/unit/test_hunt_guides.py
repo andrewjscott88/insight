@@ -289,4 +289,3 @@ def test_regression_broad_theme_starters_do_not_classify_unrelated_reports(db: S
     assert len(guide.techniques) >= 5
     assert unrelated.id not in text(guide)
     assert all(unrelated.id not in item.report_ids for item in guide.techniques)
-
