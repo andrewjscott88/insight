@@ -33,8 +33,45 @@ Source IDs are local provenance keys:
 
 The `reference:N` suffix is an Insight catalog index, not an official ATT&CK object ID. After a catalog
 reload, the link action rechecks both that ID and its URL. A changed or removed reference requires a
-fresh guide. Catalog URLs are plain text in the preview and defanged in exports; rendering them makes
-no network request and does not verify that a publisher still serves the URL.
+fresh guide. Catalog URLs are plain text in the preview. Approved reference URLs remain intact in
+exports under the policy below; other URLs remain defanged. Rendering makes no network request and
+does not verify that a publisher still serves the URL.
+
+## Copyable references
+
+Markdown shows approved generated source URLs as inline code; copying them retains their original
+characters. PDF keeps the same reference text. The exception applies to the source URL field, not the
+source title, description or an indicator that happens to use the same host. Ordinary code spans still
+defang indicators. Field names from exact authored technical instructions retain their dots and
+underscores; arbitrary catalog/report prose cannot declare itself technical guidance.
+
+Document guides include a source-reference field in their opening. Sector guides show each displayed
+claim URL on its own target-mapping reference line, with group and publisher labels kept separately.
+Each line must contain one whole approved URL. Text inside a URL cannot create another source field.
+The sector display still has at most five groups and three citations per group; all contributing
+sharing labels remain in the guide's aggregate label, including those from groups not displayed.
+
+Approval uses exact hosts, with no subdomain wildcard:
+
+| Reference owner | Reviewed hosts |
+| --- | --- |
+| ATT&CK / CISA | `attack.mitre.org`, `cisa.gov`, `www.cisa.gov`, `us-cert.cisa.gov` |
+| Microsoft | `learn.microsoft.com`, `www.microsoft.com`, `msrc.microsoft.com` |
+| Query platforms | `help.splunk.com`, `docs.splunk.com`, `docs.securityonion.net`, `www.elastic.co` |
+| Security publishers | `securelist.com`, `www.mandiant.com`, `cloud.google.com`, `www.crowdstrike.com`, `www.secureworks.com`, `www.welivesecurity.com`, `blog.talosintelligence.com`, `www.proofpoint.com`, `unit42.paloaltonetworks.com`, `researchcenter.paloaltonetworks.com`, `research.checkpoint.com`, `www.trendmicro.com`, `documents.trendmicro.com`, `blog.trendmicro.com`, `www.fireeye.com`, `www.symantec.com`, `www.security.com`, `symantec-enterprise-blogs.security.com`, `www.sentinelone.com`, `www.cybereason.com`, `www.group-ib.com`, `www.recordedfuture.com`, `www.clearskysec.com` |
+
+The URL must use HTTP(S), with no credentials, ambiguous host spelling or non-default port. Unlisted
+publishers, news sites and shared hosts remain defanged, including `web.archive.org`, `github.com`,
+`medium.com` and `storage.googleapis.com`. Current catalog examples left defanged also include
+`www.justice.gov`, `download.microsoft.com` and `www.volexity.com`; approval of one publisher host does
+not extend to its other hosts. This list is a formatting policy, not a claim that every URL on an
+approved host is safe or current. Additions require review; no source is opened by this feature.
+If inline-code boundaries split an indicator, that line is exported as safely defanged plain text.
+Ambiguous report lines with multiple source URL field labels also remain fully defanged. Shortened
+lines carry an in-budget notice and receive no reference or authored-field exception. If the remaining
+budget cannot fit text plus that complete notice, the line is omitted instead of emitting a partial
+notice; the guide's size-limit notice still explains the omission.
+[ADR 0068](adr/0068-guide-reference-and-code-hygiene.md).
 
 ## Link an imported source
 

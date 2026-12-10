@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from markdown_it import MarkdownIt
 from nicegui import ui
 from nicegui.testing.user import User
 from sqlalchemy import select
@@ -76,6 +77,7 @@ async def test_industry_focus_browses_builds_downloads_and_saves_a_sector_hunt(
     with user.scope(marker='hunt-guide-preview'):
         await user.should_see('Threat hunt guide: Healthcare and pharmaceuticals')
         await user.should_see('Groups known to target this sector')
+        await user.should_see('Target mapping reference:')
         await user.should_see('Reports mentioning this sector')
         await user.should_see('Hospital security advisory')
         await user.should_not_see('Unrelated bulletin')
@@ -90,6 +92,13 @@ async def test_industry_focus_browses_builds_downloads_and_saves_a_sector_hunt(
         'hunt-guide-industry-healthcare.pdf',
     ]
     assert all('Healthcare and pharmaceuticals' in download_text(item) for item in downloads)
+    code = [
+        child.content
+        for token in MarkdownIt().parse(download_text(downloads[0]))
+        for child in token.children or ()
+        if child.type == 'code_inline'
+    ]
+    assert any(url.startswith('https://attack.mitre.org/groups/') for url in code)
     await user.should_see(marker='hunt-guide-save-package')
     user.find(marker='hunt-guide-save-package').click()
     await user.should_see('Saved as a draft hunt package.')

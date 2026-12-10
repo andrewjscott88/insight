@@ -952,7 +952,12 @@ Guides include fixed planning steps, source-attributed catalog context and saved
 publisher summaries and private analyst notes remain excluded. The output retains its aggregate sharing
 label even if a list or text is shortened.
 PDF repeats TLP on each page. Markdown/PDF defang network indicators and escape untrusted prose;
-reviewed static query code keeps its original syntax. No query runs as part of these requests.
+reviewed static query code keeps its original syntax. Generated reference fields on
+[exact approved hosts](HUNT_GUIDE_SOURCES.md#copyable-references) and authored field identifiers retain
+their characters. Markdown uses literal code for copyable references; arbitrary code spans still
+defang indicators. JSON shape remains unchanged; clipped section lines include a complete shortening
+notice in every format, and ambiguous or shortened source rows retain defanging. Industry source URLs
+appear in separate target-mapping reference lines. No query runs as part of these requests.
 
 The additive `techniques` array lists every ranked known technique, in priority order. Each entry has
 `id`, `name`, `tactics` (display names), `report_ids`, `evidence_kind`, `has_playbook`, `catalog_groups`,

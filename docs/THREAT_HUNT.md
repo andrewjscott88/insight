@@ -238,8 +238,16 @@ or requests for information back to Insight when needed.
 
 Guide text is bounded: up to 24 source sections, 150 lines per section, 1,200 characters per line and 40,000
 characters of section text. A size-limit note is added if text is shortened. The title and summary are also
-capped. PDF uses the built-in fonts; a visible note explains any characters rendered as `?`, while Markdown
+capped. Each clipped line carries a complete shortening notice within its budget; a remainder too small
+for text and that notice is left unused. Shortened lines receive no source or field-name exception.
+PDF uses the built-in fonts; a visible note explains any characters rendered as `?`, while Markdown
 keeps the text. Network indicators are defanged in downloads to prevent accidental opening.
+Approved source URLs in generated reference fields remain intact, and Markdown presents them as literal
+code for copying. Field names in authored technical instructions also retain their original characters.
+Other code spans still defang indicators; source titles and descriptions do not receive an exception.
+Document openings include their source reference. Sector groups show each displayed claim URL on its
+own reference line, retaining the five-group/three-citation bounds and aggregate sharing label.
+[Exact reference-host policy](HUNT_GUIDE_SOURCES.md#copyable-references).
 
 Saving rebuilds the guide using the evidence visible at that moment; it does not freeze the earlier preview.
 The draft stores the guidance in its hypothesis, with a 10,000-character cap and a notice if shortened. Its
