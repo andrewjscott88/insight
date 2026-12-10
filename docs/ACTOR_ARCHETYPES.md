@@ -107,8 +107,12 @@ incomplete** for structured query provenance; R03's quality threshold is separat
 
 These values were computed with `guide-census-fixture-1`, `actor-archetypes-1`, the bundled ATT&CK
 20.1 catalog and fixed time `2026-12-04T12:00:00+00:00`. They describe the current synthetic census,
-not live tenant coverage or threat-actor prevalence. The grouped values were rechecked with the R09
-context and R10 catalog-source display; those additions preserve the technique counts and scores below.
+not live tenant coverage or threat-actor prevalence. The grouped values were rechecked after R09 context,
+R10 catalog-source display and R13's explicitly software-derived planning leads for groups with no direct
+techniques. Available actor-technique pairs include the methods supplied by that fallback; covered pairs
+have an exact match in a printed playbook. Those counts do not turn software capabilities into direct
+group evidence or establish query verification. The 178 actors and 208 overlapping tag memberships are
+unchanged.
 
 | Tag | Actors | Empty: actors with playbooks | Empty: covered / available actor-technique pairs | Empty: mean partial score |
 | --- | ---: | ---: | ---: | ---: |
@@ -116,11 +120,15 @@ context and R10 catalog-source display; those additions preserve the technique c
 | `ransomware` | 18 | 16 | 33 / 587 | 50.5555 |
 | `identity-cloud` | 10 | 4 | 6 / 361 | 31 |
 | `endpoint-apt` | 66 | 56 | 132 / 2223 | 48.9393 |
-| `endpoint-intrusion` | 51 | 30 | 56 / 876 | 38.3333 |
+| `endpoint-intrusion` | 51 | 32 | 59 / 939 | 40.098 |
 | `edge-network` | 7 | 6 | 14 / 310 | 49.2857 |
-| `ics` | 2 | 1 | 3 / 79 | 32.5 |
+| `ics` | 2 | 2 | 4 / 101 | 55 |
 | `hacktivist` | 1 | 0 | 0 / 12 | 15 |
-| `mobile` | 4 | 2 | 3 / 44 | 33.75 |
+| `mobile` | 4 | 3 | 5 / 60 | 45 |
+
+The empty ICS bucket now averages 55 documentation points because TEMP.Veles gains the existing
+software-derived Windows starter alongside Sandworm's examples. Its industrial-safety family gap and
+missing ICS techniques remain; this score does not measure coverage of the operations named by the tag.
 
 The seeded fixture deliberately attaches the same synthetic report's methods to every actor. It makes
 all 178 seeded actor guides earn 55 documentation points, including the small ICS and mobile buckets.

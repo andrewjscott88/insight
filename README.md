@@ -71,6 +71,8 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   references are shown; unknown publisher/date metadata is explicit. Analysts can link an exact source
   to an already imported current report while preserving notes and sharing limits.
   [Source workflow](docs/HUNT_GUIDE_SOURCES.md)
+  Groups with no direct catalog techniques say so first and offer clearly labelled software-derived
+  leads from their catalog links. Those leads do not establish that the group used a method.
   Every built guide offers both file formats. Public visitors can download TLP:CLEAR guides directly
   from the page; saving packages still requires sign-in. Downloads recheck current evidence and access.
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**

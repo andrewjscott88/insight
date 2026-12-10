@@ -13,12 +13,12 @@ from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
 from ..hunt_guide_sources import sources_section
-from ..hunt_playbooks import ActorPlan, actor_plan
+from ..hunt_playbooks import EMPTY_ACTOR_CATALOG, ActorPlan, actor_plan, software_fallback
 from ..industry_brief import industry_choices
 from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
 from ..schemas import most_restrictive
 from ..themes import THEMES, THEMES_BY_KEY, Theme
-from ..threat_library import library
+from ..threat_library import Software, library
 from .actor_reports import ReportRef
 from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group
 from .assessments import visible_assessments
@@ -244,12 +244,27 @@ def _actor(
         catalog_modified=group.modified if group else '',
         report_count=min(len(reports), _MAX_REPORTS),
         reports_capped=len(reports) > _MAX_REPORTS,
+        software_sources=software_fallback(group, library()),
+        catalog_present=group is not None,
     )
+    why = list(context)
+    if plan.empty_catalog:
+        why = [
+            EMPTY_ACTOR_CATALOG,
+            (
+                'Software-derived leads use methods of software linked in the catalog. '
+                'These links do not show which methods the group used.'
+                if plan.software_sources
+                else 'No known techniques are listed for its linked software. '
+                'Use source reports to plan a check.'
+            ),
+            *why,
+        ]
     return (
         subject.ref,
         subject.name,
         most_restrictive(subject.tlp, *(claim.effective_tlp for claim in claims)),
-        list(context),
+        why,
         reports,
         plan,
     )
@@ -260,6 +275,8 @@ def _guide_parts(
 ) -> tuple[HuntGuide, list[ReportRef], tuple[str, ...], tuple[SweepEntry, ...]]:
     """Build the display and its structured evidence together; callers never parse guide text."""
     when = now or datetime.now(UTC)
+    summary = 'A plan to check your own logs, review leads and record what needs a closer look.'
+    software_sources: dict[str, tuple[Software, ...]] = {}
     if kind == 'industry':
         from .hunt_guide_industries import _industry_parts
 
@@ -269,6 +286,9 @@ def _guide_parts(
         ref, name, label, why, reports, plan = _actor(db, ref, max_tlp)
         techniques = plan.techniques
         planning = plan.sections
+        software_sources = dict(plan.software_sources)
+        if plan.empty_catalog:
+            summary = EMPTY_ACTOR_CATALOG + ' Review the separate software and report leads below.'
     elif kind == 'theme':
         theme = THEMES_BY_KEY.get(ref)
         if theme is None:
@@ -295,6 +315,7 @@ def _guide_parts(
         techniques,
         _report_techniques(db, (r.document_id for r in reports[:_MAX_REPORTS]), max_tlp=max_tlp),
         evidence_kind='matching report' if kind == 'theme' else 'linked report',
+        software_sources=software_sources,
     )
     techniques = tuple(item.id for item in ranking)
     shared = planning_sections(techniques, ranking=ranking)
@@ -317,7 +338,7 @@ def _guide_parts(
             kind,
             ref,
             _text(f'Threat hunt guide: {name}'),
-            'A plan to check your own logs, review leads and record what needs a closer look.',
+            summary,
             most_restrictive(label, evidence_label, sources_label),
             when.isoformat(),
             sections,

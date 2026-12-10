@@ -962,6 +962,13 @@ has an empty report array and empty evidence kind. The maximum population is the
 Enterprise, Mobile and ICS technique catalogs. The [ranking policy](THREAT_HUNT.md#technique-ranking)
 explains the exact order and missing-evidence limits.
 
+For catalog actors with no direct technique mappings, `summary` and the first **Why this hunt matters**
+line state that gap. Exact methods of explicitly linked catalog software can supply planning leads.
+Playbook and technique lines label those leads **Software-derived**, name their software sources and
+retain separate linked-report evidence. The ranked JSON `techniques[].reason` includes the same software
+basis. This does not create a group-technique assertion. Missing software or unknown IDs supply no methods.
+Existing report visibility and TLP rules still apply.
+
 Limits: 20 current reports, 100 eligible reviewed indicators and 12 detailed techniques. Additional
 report-tagged IDs print in a compact appendix; JSON retains all ranked candidates. Report plans consider up to
 12 CVE references; campaign plans inspect up to 200 visible links and note other indicator/software links

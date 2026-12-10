@@ -138,9 +138,34 @@ starter set, not complete technique coverage.
 Selection considers the actor's whole direct technique list in the pinned ATT&CK catalog, plus exact tags
 on current, visible reports explicitly linked to the actor. Linked-report matches come first, followed by
 a fixed priority; at most one playbook from each behavior family is selected. The plan explains supported
-and unselected methods. It never fills empty slots with unrelated checks. Software or campaign methods,
-parent techniques and reports that only name an actor do not supply missing actor evidence. Catalog history
+and unselected methods. It never fills empty slots with unrelated checks. Campaign methods, parent
+techniques and reports that only name an actor do not supply missing actor evidence. Catalog history
 does not mean recent actor activity; a current report is its current revision, not proof of a recent attack.
+
+When a catalog group has no direct techniques, the summary and first explanation line say so. The plan
+then checks the exact methods listed for software linked from that group in the pinned catalog. These
+are labelled **Software-derived**, with the software IDs and names beside each displayed method and
+source links beside each matching playbook. They are leads to review; a software link does not prove the
+group used a method. Linked-report evidence stays separate and keeps priority in playbook selection.
+
+The current catalog has four such groups:
+
+| Group | Linked software that can supply planning leads |
+| --- | --- |
+| DragonOK (G0017) | PoisonIvy (S0012), PlugX (S0013) |
+| NEODYMIUM (G0055) | Wingbird (S0176) |
+| TEMP.Veles (G0088) | Mimikatz (S0002), PsExec (S0029) |
+| APT-C-23 (G1028) | Micropsia (S0339) |
+
+Fallback applies only to a catalog group with an empty direct mapping. Missing software, unknown method
+IDs, reverse links, descriptions and name matches cannot add methods. Analyst-created actors use this
+path only when an analyst explicitly matched them to a catalog group; their own visibility limit still
+applies. If linked software has no known methods, the plan states that gap too.
+TEMP.Veles currently gains an existing Windows credential-access starter through Mimikatz. The bundled
+group does not yet link to TRITON; that relationship and ICS query content remain R25 work. Exact known
+ICS methods can pass through the same fallback once a catalog link and suitable content exist. No fallback
+query gains a silver or gold rating; R21 owns verification.
+[Design decision](adr/0067-empty-actor-catalog-software-fallback.md).
 
 Open the platform panel for the tool you use, then choose **Copy query**. Copy rechecks current access and
 requires the example to remain in the rebuilt guide. Both downloads include all supported formats:

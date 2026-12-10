@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from .hunt_guide import GuideSection, GuideTechnique
 from .hunt_guide_ranking import rank_techniques
-from .threat_library import library, technique_name
+from .threat_library import Software, library, technique_name
 
 MAX_TECHNIQUES = 12
 
 
 def planning_sections(
-    ids: Iterable[str], *, ranking: tuple[GuideTechnique, ...] | None = None
+    ids: Iterable[str],
+    *,
+    ranking: tuple[GuideTechnique, ...] | None = None,
+    software_sources: Mapping[str, tuple[Software, ...]] | None = None,
 ) -> tuple[GuideSection, ...]:
     """Map known techniques to the pinned library's data sources, without inferring an actor."""
     lib = library()
-    ranked = ranking if ranking is not None else rank_techniques(ids, {})
+    ranked = ranking if ranking is not None else rank_techniques(ids, {}, software_sources=software_sources)
     found = tuple(item.id for item in ranked)
     steps = [
         'Choose the systems and dates to check. Confirm you have permission to search their logs.',
