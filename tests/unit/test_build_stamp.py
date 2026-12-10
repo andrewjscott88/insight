@@ -17,7 +17,8 @@ def test_stamp_accepts_full_git_revisions_and_explicit_unknown(tmp_path: Path, c
     source = target.read_text(encoding='utf-8')
     module = ast.parse(source)
     assignment = next(node for node in module.body if isinstance(node, ast.AnnAssign))
-    assert isinstance(assignment.target, ast.Name) and assignment.target.id == 'BUILD_COMMIT'
+    assert isinstance(assignment.target, ast.Name)
+    assert assignment.target.id == 'BUILD_COMMIT'
     assert isinstance(assignment.value, ast.Constant)
     assert assignment.value.value == commit
     assert 'not an authenticity signature' in source

@@ -211,7 +211,8 @@ def test_preview_expires_at_its_review_deadline(offset: timedelta) -> None:
     assert found is current
     assert notes == ('The preview review window ended.',)
     frozen, notes = checked_preview(previous, current, now=when - offset - timedelta(microseconds=1))
-    assert not notes and frozen.created_at == previous.created_at
+    assert not notes
+    assert frozen.created_at == previous.created_at
 
 
 def test_preview_expiry_defaults_to_the_actual_current_clock() -> None:

@@ -141,7 +141,8 @@ def test_lowered_instance_ceiling_cannot_replay_a_private_hash(app: FastAPI, cli
         services.link_report(db, 'G0016', ActorLinkInput(document_id=secret))
     reader = key(app, access='read', max_tlp='AMBER')
     preview = client.get('/api/hunt-guides/actor/G0016', headers=reader)
-    assert preview.status_code == 200 and preview.json()['tlp'] == 'AMBER'
+    assert preview.status_code == 200
+    assert preview.json()['tlp'] == 'AMBER'
     app.state.settings = replace(app.state.settings, max_tlp='GREEN')
     refused = client.get(
         '/api/hunt-guides/actor/G0016',
@@ -149,8 +150,11 @@ def test_lowered_instance_ceiling_cannot_replay_a_private_hash(app: FastAPI, cli
         headers=reader,
     )
     assert refused.status_code == 409
-    assert secret not in refused.text and 'SECRET-' not in refused.text
+    assert secret not in refused.text
+    assert 'SECRET-' not in refused.text
     current = client.get('/api/hunt-guides/actor/G0016', headers=reader)
-    assert current.status_code == 200 and current.json()['tlp'] == 'CLEAR'
-    assert secret not in current.text and 'SECRET-' not in current.text
+    assert current.status_code == 200
+    assert current.json()['tlp'] == 'CLEAR'
+    assert secret not in current.text
+    assert 'SECRET-' not in current.text
     assert refused.json()['detail']['current_hash'] == current.json()['content_hash']
