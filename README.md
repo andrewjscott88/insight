@@ -61,8 +61,11 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   Actor guides include the shared **Behaviours to check** and **Logs and data to gather** sections alongside
   their playbooks, in the preview and both downloads. Every guide has one short **Gaps and limits** block;
   query-language setup appears only for examples the guide actually contains.
-  All nine guide kinds rank exact techniques by visible report tags, starter availability, catalog
-  rarity and tactic spread. The top twelve show their reasons; extra report-tagged IDs remain visible.
+  All nine guide kinds put visible report tags first. Sector guides then count exact methods across
+  all cited catalog groups, including groups outside the five shown. Remaining ties use starter
+  availability, catalog rarity and tactic spread. Sector groups are ordered by target-source priority,
+  latest visible linked report and catalog date. The top twelve methods show their reasons; extra
+  report-tagged IDs remain visible.
   JSON includes the full ranked set with provenance. [Selection policy](docs/THREAT_HUNT.md#technique-ranking)
   Actor and software guides also show their catalog descriptions with source IDs. Actor background keeps
   sourced sectors, attributed campaigns and their dates, and direct software links distinct from current

@@ -65,6 +65,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
+- [x] **R11** ([#161](https://github.com/andrewjscott88/insight/issues/161)): sector groups use cited
+  mapping strength, visible explicit-link recency, catalog date and exact ID. All distinct catalog
+  groups contribute direct methods before display limits; selected report tags precede sector
+  membership counts. Omitted/removed evidence retains its TLP, and counts measure catalog membership.
+  [ADR 0069](adr/0069-sector-guide-evidence-ranking.md).
 - [x] **R13** ([#163](https://github.com/andrewjscott88/insight/issues/163)): catalog groups with no direct
   techniques state that gap first. Exact linked-software methods supply separate, labelled planning
   leads, with visible linked-report matches first. Preview, JSON, Markdown, PDF and draft packages keep

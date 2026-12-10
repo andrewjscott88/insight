@@ -20,12 +20,14 @@ def rank_techniques(
     group_techniques: Iterable[Iterable[str]] | None = None,
     playbook_ids: Iterable[str] | None = None,
     software_sources: Mapping[str, tuple[Software, ...]] | None = None,
+    sector_techniques: Iterable[Iterable[str]] | None = None,
 ) -> tuple[GuideTechnique, ...]:
     """Use explicit tags, starter availability, inverse frequency, then tactic spread.
 
     Report IDs must already be current, reader-visible and inside the guide's report selection. No
     name, prose or parent technique creates an additional technique mapping. Supplied software sources
     label existing candidates; they neither add candidates nor change catalog-group frequency.
+    For sector guides, prevalence across every distinct cited catalog group follows report evidence.
     Stable IDs break an otherwise exact tie; display names never enter the ordering.
     """
     known = all_techniques()
@@ -37,6 +39,8 @@ def rank_techniques(
         else (g.techniques for g in library().groups.values())
     )
     frequency = Counter(tid for group in groups for tid in set(group))
+    sector_groups = tuple(sector_techniques) if sector_techniques is not None else None
+    sector_frequency = Counter(tid for group in sector_groups or () for tid in set(group))
     available = set(
         playbook_ids if playbook_ids is not None else (tid for t in TEMPLATES for tid in t.technique_ids)
     )
@@ -47,6 +51,7 @@ def rank_techniques(
             pending,
             key=lambda key: (
                 not bool(reports.get(key)),
+                -sector_frequency[key] if sector_groups is not None else 0,
                 key not in available,
                 frequency[key],
                 sum(spread[tactic] for tactic in known[key].tactics),
@@ -67,6 +72,10 @@ def rank_techniques(
         )
         software = (software_sources or {}).get(tid, ())
         reason = f'{basis} {starter} Listed for {frequency[tid]} of {len(groups)} catalog groups.'
+        if sector_groups is not None:
+            reason += (
+                f' Listed for {sector_frequency[tid]} of {len(sector_groups)} cited sector catalog groups.'
+            )
         if software:
             reason += ' ' + software_basis(software)
         result.append(
@@ -81,6 +90,8 @@ def rank_techniques(
                 len(groups),
                 reason,
                 item.url,
+                sector_frequency[tid] if sector_groups is not None else None,
+                len(sector_groups) if sector_groups is not None else None,
             )
         )
         spread.update(item.tactics)
