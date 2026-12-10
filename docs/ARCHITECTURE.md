@@ -335,6 +335,13 @@ No publisher bodies, summaries or analyst notes are included, and no external re
 telemetry query or rule execution occurs. There is no new dependency or migration. See
 [THREAT_HUNT](THREAT_HUNT.md) for bounds, attribution rules and the difference from saved products/packages.
 
+For an actor catalog with no direct technique mappings, pure `hunt_guide_software.py` projects exact
+known methods from its direct, loaded software links into separately labelled planning candidates.
+The guide starts with the empty-catalog state. Additive `GuideTechnique.software_ids` and source lines
+preserve that basis without overwriting report evidence or changing catalog group mappings.
+`hunt_playbooks.py` keeps those methods outside query selection; only direct group methods and visible
+explicit report tags select existing actor examples. [ADR 0071](adr/0071-software-derived-actor-planning.md).
+
 ## Secure startup defaults
 
 `insight serve` passes its actual bind to the factory. A non-loopback or unknown bind requires the existing

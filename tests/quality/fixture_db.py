@@ -71,7 +71,7 @@ def subjects(catalog: Library) -> tuple[Subject, ...]:
         for item in catalog.software.values()
     )
     found.extend(
-        Subject('theme', t.key, ' '.join((t.what, t.impact, t.check)), technique_ids=t.techniques)
+        Subject('theme', t.key, ' '.join((t.what, t.impact, t.check)), technique_ids=t.hunt_techniques)
         for t in THEMES
     )
     for industry in INDUSTRIES:

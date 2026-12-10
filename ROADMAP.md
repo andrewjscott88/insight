@@ -66,8 +66,13 @@ telemetry execution inside Insight.
   explicit unknowns when absent. The HUNTING action links an exact source to a current visible report
   without fetching it; [workflow, JSON and bounds](docs/HUNT_GUIDE_SOURCES.md).
 - [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
-- [ ] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
-- [ ] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback. Depends on: none.
+- [x] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
+  Six themes now include five source-linked ATT&CK planning starters each; report classification is unchanged.
+  These are not verified runnable hunts. [Starter rationale](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
+- [x] [#163](https://github.com/andrewjscott88/insight/issues/163) **R13** (S) Explicit empty-catalog state and software fallback.
+  Zero-technique actor catalogs state the gap first, then show source-linked software-derived planning
+  methods and logs. Software relationships supply no new actor query examples or report attribution.
+  [Fallback limits](docs/THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13); [ADR 0071](docs/adr/0071-software-derived-actor-planning.md).
 - [x] [#142](https://github.com/andrewjscott88/insight/issues/142) **R14** (S) Markdown and defang hygiene.
   Explicit reference URLs and fixed field names stay copyable; evidence remains defanged.
   [Handling rules](docs/THREAT_HUNT.md#copyable-references-and-fields-r14).

@@ -10,10 +10,13 @@ from pypdf import PdfReader
 from insight.hunt_guide import GuideCatalogSource, GuideSection, HuntGuide, bounded, to_markdown, to_pdf
 from insight.hunt_guide_plan import planning_sections
 from insight.hunt_guide_prose import markdown_text, prose_line, reference_url
+from insight.hunt_guide_ranking import rank_techniques
+from insight.hunt_guide_software import EMPTY_CATALOG, fallback_software, software_methods, software_ranking
 from insight.hunt_guide_sources import sources_section
 from insight.hunt_playbooks import actor_plan
 from insight.hunt_queries import TEMPLATES
 from insight.ioc_export import defang_text
+from insight.threat_library import library
 
 TECHNIQUE = 'https://attack.mitre.org/techniques/T1059/001/'
 FIELD = 'process.command_line'
@@ -216,3 +219,25 @@ def test_static_playbook_and_planning_builders_mark_sources_without_changing_que
             assert FIELD in code
     shared = planning_sections(('T1059.001',))
     assert TECHNIQUE in copies(to_markdown(guide(*shared)))[0]
+
+
+@pytest.mark.parametrize('ref', ['G0017', 'G0055', 'G0088', 'G1028'])
+def test_software_fallback_keeps_source_copies_and_derived_provenance_together(ref: str) -> None:
+    """Regression: integrating software planning must keep its exact sources without creating queries."""
+    catalog = library()
+    group = catalog.groups[ref]
+    software = fallback_software(group, catalog)
+    methods = software_methods(software)
+    plan = actor_plan((), {}, attack_version=catalog.attack_version, software=software, empty_catalog=True)
+    ranking = software_ranking(rank_techniques(plan.techniques, {}), software)
+    result = replace(
+        guide(*plan.sections, *planning_sections(plan.techniques, ranking=ranking)[1:]), techniques=ranking
+    )
+    assert result.sections[0].lines[0] == EMPTY_CATALOG
+    assert not any(section.queries for section in result.sections)
+    assert all(item.software_ids == methods[item.id] for item in result.techniques)
+    links, _ = copies(to_markdown(result))
+    assert {item.url for item in software} <= set(links)
+    text = '\n'.join(page.extract_text() for page in PdfReader(BytesIO(to_pdf(result))).pages)
+    assert all(item.url in text for item in software)
+    assert 'Software-derived methods are planning ideas' in text

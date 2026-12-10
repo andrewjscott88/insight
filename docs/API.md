@@ -962,11 +962,18 @@ and identifiers as code spans. Reviewed static query code keeps its original syn
 
 The additive `techniques` array lists every ranked known technique, in priority order. Each entry has
 `id`, `name`, `tactics` (display names), `report_ids`, `evidence_kind`, `has_playbook`, `catalog_groups`,
-`catalog_group_total`, `reason` and `source_url`. Report IDs come only from the current visible selected
+`catalog_group_total`, `reason`, `source_url` and `software_ids`. Report IDs come only from the current visible selected
 set. `has_playbook` means a starter template exists, not that it was printed or verified. Empty evidence
 has an empty report array and empty evidence kind. The maximum population is the union of the pinned
 Enterprise, Mobile and ICS technique catalogs. The [ranking policy](THREAT_HUNT.md#technique-ranking)
 explains the exact order and missing-evidence limits.
+
+`software_ids` is an empty array except for software-derived planning in actor guides whose catalog
+group has no direct technique mappings. It contains the exact ATT&CK software IDs supporting that
+method; `reason` labels the relationship and the guide's **Software-derived planning** section gives
+their source URLs. This is not a direct actor technique mapping. Report evidence remains in the separate
+`report_ids`/`evidence_kind` fields, including when both sources support the same method. Software
+relationships do not add actor query blocks or import software-linked reports into the actor guide.
 
 Limits: 20 current reports, 100 eligible reviewed indicators and 12 detailed techniques. Additional
 report-tagged IDs print in a compact appendix; JSON retains all ranked candidates. Report plans consider up to
