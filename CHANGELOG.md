@@ -27,12 +27,19 @@
   explicit missing-evidence reasons and separate per-kind means for empty and synthetic seeded data.
   All six weights stay fixed; unavailable relevance, verification and freshness receive zero credit,
   limiting current scores to 55/100. This does not establish query efficacy or environment readiness.
-  Actor aggregates remain unclassified pending sourced R05 labels; R02 stays incomplete and no R03
-  quality threshold is added. Worked Salt Typhoon, FIN7 and telecom examples retain full-catalog coverage.
+  Sourced R05 labels now support overlapping actor aggregates; R02 stays incomplete for structured
+  query provenance and no R03 quality threshold is added. Worked Salt Typhoon, FIN7 and telecom examples
+  retain full-catalog coverage.
 - **Partial R04:** 13 named offline golden fixtures cover FIN7, Scattered Spider, Akira, APT29,
   Volt Typhoon, Salt Typhoon, Sandworm, TEMP.Veles, LAPSUS$, ransomware, telecommunications, a synthetic
   CVE and a synthetic report. Snapshots preserve actual selected templates and separately show missing
   expected families. Full R04 acceptance remains open; no runtime guide content or query tier changes.
+- **R05:** all 178 bundled groups have one to three reviewed operational archetype labels, with an
+  evidence note and public source reference per tag. The static JSON is analyst-editable and matched by
+  exact ATT&CK ID, never names or report text. Census format 3 adds pooled R01 coverage and partial R02
+  macro-means by tag, with explicit overlap, unknown mappings and separate empty/seeded populations.
+  Existing per-guide measurements, query-evidence unknowns and the 55/100 ceiling are unchanged.
+  [Taxonomy, sources and editing](docs/ACTOR_ARCHETYPES.md); [ADR 0060](docs/adr/0060-sourced-actor-archetypes.md).
 - Browser responses now include a strict Content Security Policy, Permissions-Policy and same-origin opener
   and resource policies. `INSIGHT_CSP=report` is the default for this release; `enforce` blocks violations.
   Trusted page code uses a fresh nonce. Reviewed static NiceGUI templates, commands and styles replace
@@ -120,10 +127,11 @@
 - Back up before migration. Downgrading from 0036 revokes scoped keys and overlapping legacy originals,
   with audit events, because old code cannot enforce their scopes, IP lists or retirement deadline.
   Re-upgrading does not revive them. An untouched migrated original retains its old state.
-- **Census JSON:** `insight-guide-census-2` replaces version 1's null GQS with a numeric partial score
-  and adds `quality_summary`. Automation must check both format and scoring-policy version and retain
-  unavailable reasons. Existing version-1 artifacts remain unscored. Application guide JSON, APIs and
-  the database schema are unchanged by this measurement step.
+- **Census JSON:** version 2 replaced version 1's null GQS with a numeric partial score and added
+  `quality_summary`. Current `insight-guide-census-3` adds sourced overlapping actor tags and grouped
+  coverage, replacing the version-2 unclassified placeholder. Automation must check format, fixture,
+  catalog and mapping versions/digests, and scoring policy; retain all unavailable reasons. Old artifacts
+  are not scored or reclassified. This census update does not change application guide JSON, APIs or the database schema.
 - No migration or new dependency is needed for the browser policy. Keep the locked NiceGUI version: startup
   refuses framework files that differ from the reviewed CSP manifest. Maintainers who change UI components
   or upgrade NiceGUI must rebuild and review the static assets with `python scripts/build_csp_assets.py`, then

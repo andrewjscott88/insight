@@ -39,14 +39,17 @@ telemetry execution inside Insight.
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
   Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
   all six weights and reports per-guide/per-kind results. Missing relevance, verification and freshness
-  earn zero, limiting current credit to 55/100. Sourced populated archetypes (R05) and structured query
-  provenance remain outstanding; the explicit unclassified bucket does not complete acceptance.
+  earn zero, limiting current credit to 55/100. R05 supplies sourced, populated archetype aggregates;
+  structured query provenance remains outstanding, so full R02 acceptance stays open.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
   Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
   selected families and separately record sourced family expectations and missing examples. Complete
   archetype-family acceptance remains open for R23–R29 and R21; passing snapshots do not fill those gaps.
-- [ ] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
+- [x] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
+  [Reviewed static labels](docs/ACTOR_ARCHETYPES.md) give every bundled group one to three sourced
+  operational tags. Exact-ID enrichment drives overlapping R01 coverage and partial R02 score buckets;
+  future unmapped groups stay explicitly unclassified. No label establishes query verification.
 
 **P1 Quick wins**
 

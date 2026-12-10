@@ -63,6 +63,7 @@ superseded ones are marked, never deleted.
 | [0056](0056-extraction-corpus-and-hash-boundaries.md) | Explicit hash continuations, licensed extraction fixtures and 95% intervals | Accepted |
 | [0058](0058-integration-posture.md) | Opt-in destination delivery, read-only MCP and the no-model, single-worker constraints | Accepted |
 | [0059](0059-partial-guide-quality-score.md) | Partial guide documentation score with fixed weights and explicit missing provenance | Accepted |
+| [0060](0060-sourced-actor-archetypes.md) | Static, sourced actor archetypes and overlapping census aggregates | Accepted |
 | [0061](0061-golden-archetype-baselines.md) | Named golden baselines with desired family gaps and no inferred query verification | Accepted |
 | [0062](0062-conditional-guide-overview-and-evidence-limits.md) | Conditional hunt setup and one shared evidence-limits block | Accepted |
 | [0063](0063-evidence-first-guide-ranking.md) | Evidence-first technique ranking and full JSON provenance for every guide kind | Accepted |

@@ -49,6 +49,9 @@ continues to apply.
   facts and the sweep list), `rules` (YARA, Sigma, Suricata and Snort as text) and `hunts` (hunt records).
 - `industries.py`: the fixed industry list and the reviewed words that map catalog labels and ATT&CK prose to it.
   `threat_library_build.py` builds the threat-group library from ATT&CK and the MISP galaxy (pure);
+  `actor_archetypes.py` validates the analyst-edited `data/actor_archetypes.json` and enriches groups by
+  exact ATT&CK ID with source-backed operational tags; unmapped IDs stay empty. Labels do not select
+  queries or infer activity from local reports. [Editing and limits](ACTOR_ARCHETYPES.md).
   `threat_library.py` loads the bundled `data/actors.json` or the synced full edition; `threat_library_sync.py`
   fetches the pinned releases (`insight threat-library-sync`). `threat_guide.py` and `threat_guide_markdown.py`
   compose a guide and its exports (JSON, Markdown, Navigator layer, sweep CSV/JSON). Pure functions, no SQL.
@@ -99,9 +102,11 @@ continues to apply.
   `measure_hunt_guides.py` runs the offline R01 census; `guide_quality.py` scores documented slots in
   bounded guide JSON under the partial R02 policy ([ADR 0059](adr/0059-partial-guide-quality-score.md)).
   Missing query relevance, verification and freshness earn zero with reasons. This measurement code adds
-  no runtime adapter, query execution or quality gate; sourced archetypes and full R02 acceptance remain open.
+  no runtime adapter, query execution or quality gate; full R02 remains open for structured query provenance.
   R04's test-only golden projection records selected query bundles and separately sourced family gaps
   for 13 named cases ([ADR 0061](adr/0061-golden-archetype-baselines.md)). It changes no runtime selection.
+  `guide_archetypes.py` groups R01 actor/item coverage counts and R02 macro-means by explicit, overlapping
+  static tags, with separate datasets and an unmapped bucket ([ADR 0060](adr/0060-sourced-actor-archetypes.md)).
 
 ## Evidence and deduplication
 

@@ -150,10 +150,11 @@ that cannot exist in the empty database. An unexpected missing catalog subject, 
 or another build error fails the command. Catalog counts are discovered, and the JSON reports deltas from
 the earlier 178/13/15/842 baseline rather than silently skipping new entries.
 
-JSON format `insight-guide-census-2` contains one row for each database, kind and stable subject ID.
+JSON format `insight-guide-census-3` contains one row for each database, kind and stable subject ID.
 Its default time is fixed at `2026-12-04T12:00:00+00:00`; `--now` accepts another explicit offset and
 normalizes it to UTC. Fixture IDs and source dates are stable. Identical source, bundled catalog and time
-produce identical JSON across processes. The catalog SHA-256 and fixture version identify the inputs.
+produce identical JSON across processes. The catalog SHA-256, archetype mapping version/digest and
+fixture version identify the inputs.
 Timing is printed only on standard error, so it cannot change the JSON. The complete census must finish
 within 120 seconds; exceeding that budget fails instead of emitting a partial success.
 
@@ -166,18 +167,23 @@ within 120 seconds; exceeding that budget fails instead of emitting a partial su
 | `description` | Length of the normalized source description and whether the complete text is printed. A missing source description is `null`, not a successful coverage result. Publisher bodies are not treated as required descriptions. |
 | `runnable_hunts_by_tier` | Silver and gold counts are `null` with `unverified_pending_r21`. Printed query examples remain unrated; counting them is not backend validation. |
 | `gqs` | Partial `guide-quality-documentation-1` score, with all six fixed weights, credited numerators, denominators, statuses and reasons. Exact fractions and summed integer display units are separate. Relevance, verification and freshness receive zero credit without structured provenance; no other weight grows. Maximum currently attainable: 55. See [the formulas and worked examples](THREAT_HUNT.md#partial-guide-quality-score-r02). |
-| `quality_summary` | Per-kind macro-averages within each dataset, with separate built/missing counts, exact means and reported mean/extrema. Empty groups have null means. Actor results appear only under `unclassified_pending_r05`; non-actors are explicitly excluded from archetypes. The unclassified bucket does not complete R02. |
+| `archetypes`, `archetype_evidence`, `archetype_status` | Per-row static actor tags, source notes/references and `curated_static`, `unclassified_no_mapping` or `not_applicable` status. All 178 current bundled groups are labeled; non-actor kinds have no actor tags. Labels supply no query provenance. |
+| `archetype_summary` | R01 coverage totals by overlapping actor tags, within each dataset. Counts pool actor/technique, actor/log and actor/reference pairs; a shared technique counts once for each actor. Missing subjects stay separate. Zero available items do not imply successful coverage. |
+| `quality_summary` | Per-kind and per-archetype macro-averages within each dataset, with separate built/missing counts, exact means and reported mean/extrema. Empty groups have null means. An actor appears once per explicit tag; bucket totals are not additive. Unmapped actors have their own bucket, and non-actors are excluded from archetypes. |
 | Missing subject | `status=subject_missing`, `metrics=null`; absence is distinct from a built guide with zero coverage. |
 
 **Compatibility:** version 1 left `gqs.score=null` with `unscored_pending_r02`; version 2 supplies the
-numeric partial score and adds `quality_summary`. Check both the census `format` and the `gqs.policy`
-before comparing artifacts. Old artifacts remain unscored; this command does not backfill them. All
-other R01 coverage semantics and the application's guide/API schema are unchanged. R05's sourced
-archetypes and structured query provenance remain outstanding; R21 verification is not inferred from
-offline tests. R03's CI quality threshold is not part of this command.
+numeric partial score and adds `quality_summary`. Version 3 adds R05's sourced tags and pooled coverage
+aggregates, replacing version 2's `unclassified_pending_r05` quality bucket with populated overlapping
+tags and `unclassified_no_mapping`. Check census `format`, fixture, catalog and mapping version/digests,
+and `gqs.policy` before comparing artifacts. Old artifacts are not scored, reclassified or backfilled.
+Existing per-guide R01 measurements, the scoring calculation and the application's guide/API schema
+are unchanged. R02 remains incomplete for structured query provenance; R21 verification is not inferred
+from offline tests. R03's CI quality threshold is not part of this command. See the
+[archetype taxonomy, editing workflow and grouped baseline](ACTOR_ARCHETYPES.md).
 
-R01 supplies the census foundation. Partial R02 computes the documentation score; sourced archetypes
-and structured query provenance remain outstanding. The census measures the current bounded guide DTO
+R01 supplies the census foundation, R05 supplies static archetype groupings and partial R02 computes
+the documentation score; structured query provenance remains outstanding. The census measures the current bounded guide DTO
 shared by previews and exports. It does not execute a
 browser, render every PDF, verify backend syntax, measure live tenant data or replace TLP/API/browser tests.
 Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,

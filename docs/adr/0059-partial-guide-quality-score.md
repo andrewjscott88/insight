@@ -2,6 +2,10 @@
 
 Status: Accepted for the bounded R02 measurement step, 9 December 2026. Full R02 acceptance remains open.
 
+Follow-up: [ADR 0060](0060-sourced-actor-archetypes.md) supplies the static R05 labels and replaces this
+decision's initial unclassified actor grouping with sourced, overlapping aggregates in census format 3.
+The score calculation and unavailable-query-provenance rules below remain in force.
+
 ## Context
 
 R01 enumerates all bundled guide subjects and measures the bounded output on empty and synthetic seeded
@@ -11,8 +15,8 @@ results. R03 separately proposes a CI regression gate.
 
 The current `HuntGuide` export contains title, summary, kind, reference, TLP, creation time and sections
 with lines and query blocks. A query has only title, language and text. It has no structured binding to
-subject evidence, backend verification event or verification timestamp. R05's sourced actor archetypes
-and R21's query-verification records are not present. Matching words or recent timestamps cannot supply
+subject evidence, backend verification event or verification timestamp. At this decision's adoption,
+R05's sourced actor archetypes and R21's query-verification records were not present. Matching words or recent timestamps cannot supply
 that missing provenance.
 
 ## Decision
@@ -51,7 +55,7 @@ Missing subjects remain distinct from zero-scoring built guides. No built guides
 Keep empty and seeded results separate, and retain all R01 counts, available/shown sets, uncapped catalog
 denominators and description checks. Synthetic fixture links do not establish real actor activity.
 
-Actor results go into `unclassified_pending_r05`; non-actor attempts are counted as excluded. This
+For this initial step, actor results go into `unclassified_pending_r05`; non-actor attempts are counted as excluded. This
 placeholder cannot satisfy R02's requirement for meaningful populated archetypes. Do not infer labels
 from names, techniques or prose. R02 remains incomplete until the sourced labels and missing provenance
 are addressed. Add no R03 threshold, score badge, query execution, dependency, runtime adapter, route,
