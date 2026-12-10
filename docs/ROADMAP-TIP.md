@@ -50,6 +50,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 - [x] **R08** ([#140](https://github.com/andrewjscott88/insight/issues/140)): every guide kind uses
   [evidence-first technique ranking](THREAT_HUNT.md#technique-ranking). The first twelve show tactic
   groups and reasons; extra report tags remain visible and JSON carries every ranked method and its basis.
+- [x] **R09** ([#141](https://github.com/andrewjscott88/insight/issues/141)):
+  [sourced actor and software context](THREAT_HUNT.md#sourced-actor-and-software-context) prints all
+  bundled descriptions, source-labelled sectors, attributed campaigns and direct relationship records.
+  Campaign dates remain campaign-specific, software activity dates stay unknown, and visible analyst
+  corrections retain their effective handling labels. [ADR 0064](adr/0064-sourced-hunt-guide-context.md).
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand

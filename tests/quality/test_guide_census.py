@@ -77,6 +77,10 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
             assert tiers['unrated_examples'] == metrics['query_examples']
             assert metrics['log_sources']['shown'] <= metrics['log_sources']['available']
             assert metrics['references']['shown'] <= metrics['references']['available']
+            if row['kind'] in ('actor', 'software'):
+                # R09: every bundled description is printed, including subjects outside picker caps.
+                assert metrics['description']['available_characters'] > 0
+                assert metrics['description']['complete_shown']
 
     # These are the six worked examples in THREAT_HUNT.md, not real-world attribution or backend validation.
     worked = {

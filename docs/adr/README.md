@@ -67,3 +67,4 @@ superseded ones are marked, never deleted.
 | [0061](0061-golden-archetype-baselines.md) | Named golden baselines with desired family gaps and no inferred query verification | Accepted |
 | [0062](0062-conditional-guide-overview-and-evidence-limits.md) | Conditional hunt setup and one shared evidence-limits block | Accepted |
 | [0063](0063-evidence-first-guide-ranking.md) | Evidence-first technique ranking and full JSON provenance for every guide kind | Accepted |
+| [0064](0064-sourced-hunt-guide-context.md) | Source-tagged catalog context with explicit dates, bounds and current sector corrections | Accepted |

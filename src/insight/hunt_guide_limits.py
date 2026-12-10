@@ -47,8 +47,9 @@ def evidence_sections(
             'This is not proof that your systems are affected or who caused an event; '
             'a match is a lead to review, and no match does not prove safety.',
             unrun,
-            'Only current reports within your sharing limit are used; publisher text and private notes '
-            'are left out. Keep the TLP label and read each source for context and reuse terms.',
+            'Only current reports within your sharing limit are used; report bodies, publisher summaries '
+            'and private notes are left out. Keep the TLP label and read each source for context '
+            'and reuse terms.',
         ),
     )
     details = [

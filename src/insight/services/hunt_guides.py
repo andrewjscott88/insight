@@ -8,6 +8,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..hunt_guide import GuideSection, HuntGuide, bounded, query_languages
+from ..hunt_guide_context import SectorDecision, actor_context, software_context
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
@@ -18,7 +19,7 @@ from ..schemas import most_restrictive
 from ..themes import THEMES, THEMES_BY_KEY, Theme
 from ..threat_library import library
 from .actor_reports import ReportRef
-from .actors import actor_aliases, linked_reports, resolve_group
+from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group
 from .assessments import visible_assessments
 from .common import fold, like_pattern
 from .hunt_guide_ranking import _report_techniques
@@ -217,6 +218,22 @@ def _actor(
     ][: _MAX_REPORTS + 1]
     techniques = _report_techniques(db, (r.document_id for r in reports[:_MAX_REPORTS]), max_tlp=max_tlp)
     group = subject.catalog
+    claims = analyst_claims(db, group_ref=subject.ref, max_tlp=max_tlp)
+    context = actor_context(
+        library(),
+        ref=subject.ref,
+        description=subject.description,
+        group=group,
+        decisions=tuple(
+            SectorDecision(
+                claim.id,
+                claim.industry,
+                claim.decision,
+                claim.citation_url or (f'report:{claim.document_id}' if claim.document_id else ''),
+            )
+            for claim in claims
+        ),
+    )
     plan = actor_plan(
         group.techniques if group else (),
         techniques,
@@ -229,8 +246,8 @@ def _actor(
     return (
         subject.ref,
         subject.name,
-        subject.tlp,
-        ['Start with the methods in the threat library and reports an analyst linked to this group.'],
+        most_restrictive(subject.tlp, *(claim.effective_tlp for claim in claims)),
+        list(context),
         reports,
         plan,
     )
@@ -263,10 +280,7 @@ def _guide_parts(
         if item is None:
             raise LookupError('Hunt guide choice not found')
         ref, name, label = item.id, item.name, 'CLEAR'
-        why = [
-            f'Look for the methods the ATT&CK library lists for {item.name}. '
-            'Only reports an analyst linked to this software are used.'
-        ]
+        why = list(software_context(item, library()))
         reports, techniques = _software_reports(db, ref, max_tlp), item.techniques
     elif kind in _KINDS:
         from .hunt_guide_subjects import _subject_parts
