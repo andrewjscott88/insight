@@ -378,7 +378,7 @@ Install the git hooks once: `pre-commit install --hook-type pre-commit --hook-ty
 ### Quality checks
 
 ```sh
-pytest                                # full offline suite (~630 tests, about two minutes)
+pytest                                # full offline suite
 pytest --cov                          # with branch coverage (CI requires 90%)
 pytest tests/unit -q                  # fast inner loop
 pytest -m "not ui and not slow"       # skip NiceGUI simulation and subprocess tests
@@ -387,6 +387,10 @@ ruff check src tests scripts && ruff format --check src tests scripts
 mypy                                  # strict, over src/, tests/ and scripts/
 pre-commit run --all-files            # everything CI's quality job runs
 ```
+
+CI executes the complete SQLite suite in verified whole-file batches and combines branch coverage
+before enforcing its 90% gate. The same Python matrix and 45-minute job budget apply. See
+[test execution and evidence](docs/TESTING.md) for the matching command and retained records.
 
 Browser tests (Playwright) against a running instance:
 

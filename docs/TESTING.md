@@ -12,9 +12,14 @@ The 35-minute job budget includes this stress check and the full existing non-sl
 runs in fresh, sequential whole-file processes through `scripts.ci_test_batches`; an exact collection
 inventory and phase/JUnit reconciliation require every selected test once, including skipped outcomes.
 Collection skips and deselections are recorded separately. An interrupted or incomplete batch cannot
-produce an accepted final result. SQLite's job budget remains 45 minutes, with its existing complete
-monolithic run and 90% coverage threshold. Historical migration fixtures seed the schema under test,
-rather than using current ORM columns that did not exist in that revision.
+produce an accepted final result. Historical migration fixtures seed the schema under test, rather
+than using current ORM columns that did not exist in that revision.
+
+SQLite uses the same whole-file execution mechanism with the complete suite, including slow tests,
+inside its existing 45-minute job budget. Every runtime batch records branch coverage under the
+existing configuration. After all identities and phases reconcile, the runner combines only those
+fresh coverage files and requires the complete report to reach 90%. Raw batch data and aggregate
+reports remain in the artifact; missing or invalid coverage cannot count as a successful run.
 
 To reproduce the PostgreSQL batch runner, use a clean, committed checkout and a new output directory
 outside it. The usual `pytest` and `make test-postgres` commands remain available for development:
@@ -30,6 +35,20 @@ The runner requires a PostgreSQL test URL, preserves pytest's defaults and uses 
 the complete fresh evidence directory and the separate concurrency-run XML files, even on failure.
 The standalone runner does not replace the workflow's 20 concurrency invocations or other required
 checks. See [the execution contract](adr/0070-complete-postgres-test-batches.md).
+
+For the complete SQLite gate, leave `INSIGHT_TEST_DATABASE_URL` unset or empty, and use another new
+directory outside the clean, committed checkout:
+
+```sh
+INSIGHT_TEST_DATABASE_URL= \
+  python -m scripts.ci_test_batches --backend sqlite --output /tmp/insight-sqlite-batches
+```
+
+SQLite has no marker or keyword filter. The same Python interpreter executes every batch and the final
+coverage gate. Partial batches defer their coverage threshold to the final combined report; they cannot
+produce accepted results on their own. Session fixtures reset between whole-file groups, while module
+and per-test lifecycle checks remain intact. Plain `pytest` still supports a single-process development
+run. See [ADR 0074](adr/0074-complete-sqlite-test-batches.md) for coverage and artifact requirements.
 
 ## Principles
 

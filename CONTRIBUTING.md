@@ -18,8 +18,8 @@ Optional:
 ## Everyday commands
 
 ```sh
-pytest tests/unit -q                 # fast loop (~20 s)                 make test-fast
-pytest                               # everything offline (~2 min)       make test
+pytest tests/unit -q                 # unit-test loop                    make test-fast
+pytest                               # everything offline               make test
 ruff check --fix src tests scripts && ruff format src tests scripts     # make format
 mypy                                 # strict, over src/, tests/, scripts/  make typecheck
 pre-commit run --all-files           # what CI's quality job runs        make check
@@ -28,6 +28,11 @@ python scripts/benchmark_extraction.py                                   # make 
 
 `make ci` runs the Tier 1 jobs that need no Docker (quality, tests with the coverage gate, package build and
 clean install). `make help` lists the rest (`test-postgres`, `drill`, `locks`, `ioc-example`, `release-check`, ...).
+
+CI runs the complete SQLite suite in sequential whole-file batches, then combines fresh branch-coverage
+data and enforces the same 90% requirement. The 45-minute budget and Python matrix stay in place. Use
+[the documented batch command](docs/TESTING.md) to reproduce that execution; ordinary `pytest` remains
+available for a single-process development run. Runtime depends on the current suite and runner.
 
 ## Rules the tooling enforces
 

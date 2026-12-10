@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -22,16 +23,21 @@ KEY = 'testkey' * 4  # obviously fake; low entropy so secret scanners stay quiet
 async def test_a_lookup_needs_approval_and_shows_refusals_and_attribution(
     user: User, ui_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Regression: await the approved lookup's database save and UI render before checking its result."""
     with ui_env.app.state.session_factory.begin() as db:
         reviewed(db)
     monkeypatch.setenv('INSIGHT_SHODAN_KEY', KEY)
     answers: list[Any] = [provider_error(403)]
     calls: list[Any] = []
+    lookup_started: asyncio.Future[asyncio.Task[Any]] = asyncio.get_running_loop().create_future()
 
     async def fake(*args: Any, **kwargs: Any) -> bytes:
         calls.append(args)
         if answers:
             raise answers.pop(0)
+        task = asyncio.current_task()
+        assert task is not None
+        lookup_started.set_result(task)
         return FIXTURE
 
     monkeypatch.setattr(shodan, 'download', fake)
@@ -47,6 +53,10 @@ async def test_a_lookup_needs_approval_and_shows_refusals_and_attribution(
     THROTTLES['shodan'].reset()
     user.find(marker='shodan-consent').click()
     user.find(marker='shodan-fetch').click()
+    async with asyncio.timeout(5):
+        lookup_task = await lookup_started
+        assert lookup_task is not asyncio.current_task()
+        await lookup_task
     await user.should_see('Open ports Shodan saw: 53, 443')
     await user.should_see('CVEs Shodan links to this host: CVE-2024-3400')
     await user.should_see(shodan.ATTRIBUTION)

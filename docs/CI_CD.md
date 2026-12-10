@@ -40,7 +40,7 @@ Docker. Milestone-gate pieces: `make benchmark`, `make drill`, `make test-e2e`; 
 | Job | What it proves |
 | --- | --- |
 | `quality` | ruff, format, mypy --strict over `src`, `tests`, `scripts`; `pip check`; **lock files match pyproject** (the 0.1.0 root cause); forbidden files; workflow schema; **zizmor** workflow security audit; pinning report |
-| `test` (3.11, 3.14 and 3.15, the image's version; all five in the milestone gate) | Full suite on SQLite: unit, API, NiceGUI simulation, migrations, architecture rules, extraction-quality and query-count regressions; **coverage ≥ 90%** |
+| `test` (3.11, 3.14 and 3.15, the image's version; all five in the milestone gate) | Complete SQLite suite in reconciled whole-file batches, including slow tests; combined **branch coverage ≥ 90%** |
 | `test-postgres` | The full non-slow suite against PostgreSQL 16 (throwaway database per test), with exact test-identity reconciliation across sequential file batches |
 | `security` | `pip-audit` on the runtime lock (OSV); gitleaks over the full git history |
 | `package` | Wheel built exactly like the image; clean install from the runtime lock; `insight migrate` upgrades the oldest release fixture; runtime **licence policy** |
@@ -73,9 +73,31 @@ receipts, combined `junit-postgres.xml`, and the final result. The existing 20 r
 separate. A missing final successful result is not an accepted gate; partial artifacts support
 diagnosis only. `--plan-only` emits a plan without running tests and is never used by CI.
 
-SQLite keeps its complete monolithic test runs, existing 45-minute budget and 90% coverage threshold.
 Browser, security, packaging and milestone performance gates are unchanged. See
 [ADR 0070](adr/0070-complete-postgres-test-batches.md) and [test commands](TESTING.md).
+
+### SQLite test execution and coverage
+
+The SQLite jobs use `python -m scripts.ci_test_batches --backend sqlite` with a new output directory.
+They retain the complete test selection, including slow tests, the same Python matrix and check names,
+and the 45-minute job budget. SQLite requires `INSIGHT_TEST_DATABASE_URL` to be absent or empty. The
+PostgreSQL default and its `not slow` policy stay separate; SQLite accepts no marker or keyword filter.
+
+The same source-bound inventory, whole-file partitioning and phase/JUnit reconciliation require every
+selected node once. Each runtime batch also records fresh branch coverage under the existing
+`pyproject.toml` configuration. A partial batch is not a coverage gate: its raw data must be readable,
+bound to that batch's receipt and included in the final combination. The runner accepts the complete
+run only after all batches reconcile and the combined source/branch report reaches at least 90%.
+The gate retains pytest-cov's existing precision/rounding policy and includes untouched source files.
+Missing, changed, invalid or incompatible coverage data fail the run, as does an incomplete or cancelled
+test process. Coverage from another attempt, Python version or source tree is never reused.
+
+The always-uploaded `test-results-<Python>` artifact retains the entire fresh `sqlite-batches/` directory,
+including inventory, plans, logs, phase events, batch XML and receipts, raw batch coverage, aggregate
+`junit.xml`, `coverage.xml`, coverage reports and the final result. A timeout or missing accepted result
+remains a failed gate even if some tests or coverage artifacts completed. Session-scoped fixtures are
+created again per batch; files are never split. This changes process lifetime, not test selection or
+the coverage threshold. [ADR 0074](adr/0074-complete-sqlite-test-batches.md) records the tradeoff.
 
 ## Tier 2 - nightly (advisory)
 
