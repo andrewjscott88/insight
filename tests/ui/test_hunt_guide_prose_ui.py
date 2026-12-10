@@ -12,10 +12,14 @@ pytestmark = pytest.mark.ui
 async def test_regression_workspace_reference_downloads(user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     """Regression: workspace Markdown downloads defanged official technique links and schema fields."""
     await choose(user, 'hunt-guide-kind', 'actor')
-    await choose(user, 'hunt-guide-subject', 'G0069')
+    await user.should_see(marker='hunt-guide-query')
+    user.find(marker='hunt-guide-query').type('MuddyWater')
+    await user.should_see(marker='hunt-guide-match-G0069')
+    user.find(marker='hunt-guide-match-G0069').click()
     await user.should_see(marker='hunt-guide-build')
     user.find(marker='hunt-guide-build').click()
     await user.should_see('Your guide is ready.')
+    await user.should_see('Threat hunt guide: MuddyWater')
     downloads = record_downloads(user, monkeypatch)
     for marker in ('hunt-guide-markdown', 'hunt-guide-pdf'):
         await user.should_see(marker=marker)
