@@ -11,6 +11,16 @@
   Official builds embed their source revision; unstamped development installs explicitly say `unknown`.
   Upgrade note: clients using `expected_hash` must handle `409` by reviewing fresh JSON before retrying.
   [ADR 0073](docs/adr/0073-guide-identity-and-checked-downloads.md). No migration is needed.
+- **R13:** actor guides begin with an explicit notice when their catalog group has no direct technique
+  mappings. Directly linked catalog software supplies separately labelled planning methods, log
+  guidance and source links. Additive `techniques[].software_ids` preserves the software basis in JSON.
+  Software-derived methods do not add actor query examples or report associations; current linked
+  report tags retain their priority and sharing limits. No migration or dependency change is needed.
+- **R12:** six threat themes now have five MITRE ATT&CK-based planning starters each, with
+  explicit rationale and links. Existing report-theme classification stays unchanged so broad
+  examples cannot silently label unrelated reports. These are not verified queries; no migration
+  or dependency is needed. [Mapping and limits](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
+
 - **R07:** hunt guides omit query-language setup when they contain no supported queries. All nine guide
   kinds share one four-line **Gaps and limits** block near the start, retaining technical query limits,
   handling rules and source-selection details. The preview and JSON/Markdown/PDF share this wording.
@@ -195,6 +205,10 @@
 
 ### Fixed
 
+- **R14:** hunt-guide Markdown and PDF keep explicitly marked MITRE, CISA and supported vendor
+  reference URLs intact. Fixed schema identifiers appear as copyable Markdown code, with their original
+  underscores and dots. Evidence still uses the existing defanging rules, even on a reference host.
+  Additive section metadata names the exact references and identifiers; no migration is needed.
 - Enforced browser tests now wait for font sizes and policy events without repeated string evaluation.
   The exact size, script/style blocking, timeout and accessibility checks remain in place.
   The injection check adds nonce-free test markup to the real response before HTML parsing, preserving its

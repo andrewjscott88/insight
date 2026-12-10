@@ -155,6 +155,42 @@ apply. Nothing is fetched while building the guide. This background supplies no 
 tags or query text and does not establish a recent attack or a verified hunt.
 [Design and source rules](adr/0064-sourced-hunt-guide-context.md).
 
+## Empty actor catalogs and software-derived planning (R13)
+
+When a selected catalog group has no direct technique mappings, the guide's summary says so first.
+It then uses exact known techniques from software that the catalog directly links to that group as
+**software-derived planning**. Each method retains its supporting software IDs in JSON and its ranking
+reason labels the source. The separate planning section names the software and links its ATT&CK record.
+Descriptions, names, indirect relationships and missing software records never supply extra methods.
+
+The bundled ATT&CK 20.1 catalog has four such groups:
+
+| Group | Directly linked software in this catalog | Distinct software-derived planning techniques |
+| --- | --- | --- |
+| DragonOK (`G0017`) | PoisonIvy (`S0012`), PlugX (`S0013`) | 54 |
+| NEODYMIUM (`G0055`) | Wingbird (`S0176`) | 9 |
+| TEMP.Veles (`G0088`) | Mimikatz (`S0002`), PsExec (`S0029`) | 22 |
+| APT-C-23 (`G1028`) | Micropsia (`S0339`) | 16 |
+
+These are planning possibilities from the loaded catalog, not new claims that a group used each
+software method. The shared pipeline supplies mapped behavior checks, logs and technique sources.
+The detailed list still shows the first twelve ranked methods, while JSON retains the full list.
+An actor with direct catalog mappings keeps its existing candidate set. A custom actor without an
+explicit catalog link receives no software fallback. Missing or empty linked software leaves an honest
+gap, with no invented methods. A later full catalog sync may change the available records and counts.
+
+Software-derived methods do **not** select actor query examples. Existing query selection uses only
+direct group mappings and tags on current, visible reports explicitly linked to the actor. Those report
+tags keep their ranking priority, source IDs and sharing labels; reports linked only to the software
+do not become actor evidence. If a method has both report and software support, JSON preserves each
+basis separately. Saving a draft starts its guidance with the gap and software-derived nature of the
+plan. Detailed source lines remain subject to the existing 10,000-character hypothesis limit and its
+shortening notice. The technique-item cap stays in place; saving creates no actor-technique relationship.
+
+The current TEMP.Veles fallback does not supply a TRITON or industrial-control hunt. That content and
+its verification remain part of [R25](https://github.com/andrewjscott88/insight/issues/168). No query has
+gained a verification tier from this fallback. [Design decision](adr/0071-software-derived-actor-planning.md).
+
 ## Actor playbooks
 
 Actor guides choose up to four concrete Windows hunts. Each has a hypothesis, its exact evidence basis,
@@ -243,6 +279,26 @@ Guide text is bounded: up to 24 source sections, 150 lines per section, 1,200 ch
 characters of section text. A size-limit note is added if text is shortened. The title and summary are also
 capped. PDF uses the built-in fonts; a visible note explains any characters rendered as `?`, while Markdown
 keeps the text. Network indicators are defanged in downloads to prevent accidental opening.
+
+### Copyable references and fields (R14)
+
+Markdown and PDF keep the exact official reference URLs marked by the guide builder. Markdown renders
+these as links, so copying an ATT&CK technique URL gives its original address. Fixed field and table
+names, such as `process.command_line` and `Endpoint.Processes`, appear as Markdown code and retain their
+dots and underscores. Static query blocks keep their original syntax too.
+
+This exception requires both an explicit reference annotation and an exact HTTPS host from this list:
+`attack.mitre.org`, `cisa.gov`, `www.cisa.gov`, `learn.microsoft.com`, `www.microsoft.com`,
+`cloud.google.com`, `unit42.paloaltonetworks.com`, `blog.talosintelligence.com`, `help.splunk.com`,
+`docs.splunk.com`, `www.elastic.co` or `docs.securityonion.net`. Credentials, explicit ports, host lookalikes and markup
+characters are refused. The exception identifies a public reference; it is not a safety verdict about
+all content on that host. Unknown hosts and unmarked references remain defanged.
+
+Report titles, indicator evidence and other untrusted prose keep the existing defanging rules, even
+when they mention one of these hosts. A field name inside an untrusted URL is not treated as a schema
+identifier. User text cannot add HTML or Markdown sections. The same text caps apply, and omitted tokens
+lose their annotations. No source is opened, imported or executed by rendering a guide.
+[Design and bounds](adr/0072-copyable-guide-references.md).
 
 Saving rebuilds the guide using the evidence visible at that moment; it does not freeze the earlier preview.
 The draft stores the guidance in its hypothesis, with a 10,000-character cap and a notice if shortened. Its
@@ -405,3 +461,27 @@ references. Both are measured separately from the unchanged rationale-slot prese
 The seeded fixture links one synthetic report to every actor and software item
 to exercise the code paths. Its extra playbooks do not prove that Salt Typhoon used those methods, that
 the catalog is complete, or that any query has executed successfully.
+
+## Starter techniques for the six sparse threat themes (R12)
+
+The fixed MITRE ATT&CK methods below give the analyst a **starting list to inspect**,
+not a claim that a matching report, actor or industry used them. The guide shows an ATT&CK
+source URL for each method, and does not generate or execute a query from those names.
+These broad starter mappings are **not used to select reports by theme**: existing reviewed
+theme keywords and the original narrow technique tags still determine which reports match.
+Read the sources, confirm the technique applies to the environment and review each lead.
+
+| Theme | Starter techniques and why they matter |
+| --- | --- |
+| Zero-day | [T1190](https://attack.mitre.org/techniques/T1190/) public application exploitation; [T1203](https://attack.mitre.org/techniques/T1203/) client execution; [T1210](https://attack.mitre.org/techniques/T1210/) remote-service exploitation; [T1068](https://attack.mitre.org/techniques/T1068/) privilege escalation through a flaw; [T1189](https://attack.mitre.org/techniques/T1189/) drive-by compromise. None proves the flaw was unknown or unpatched. |
+| Espionage | [T1078](https://attack.mitre.org/techniques/T1078/) valid accounts; [T1005](https://attack.mitre.org/techniques/T1005/) local data collection; [T1114](https://attack.mitre.org/techniques/T1114/) mail collection; [T1041](https://attack.mitre.org/techniques/T1041/) exfiltration through command-and-control; [T1021](https://attack.mitre.org/techniques/T1021/) remote movement. These actions alone do not establish state backing. |
+| Botnets | [T1583.005](https://attack.mitre.org/techniques/T1583/005/) acquiring botnet capacity; [T1584.005](https://attack.mitre.org/techniques/T1584/005/) compromising botnet capacity; [T1071](https://attack.mitre.org/techniques/T1071/) application-layer command traffic; [T1105](https://attack.mitre.org/techniques/T1105/) moving tools into a system; [T1498](https://attack.mitre.org/techniques/T1498/) network denial of service. |
+| Hacktivism | [T1498](https://attack.mitre.org/techniques/T1498/) network disruption; [T1499](https://attack.mitre.org/techniques/T1499/) endpoint disruption; [T1485](https://attack.mitre.org/techniques/T1485/) data destruction; [T1190](https://attack.mitre.org/techniques/T1190/) public application exploitation; [T1071](https://attack.mitre.org/techniques/T1071/) application-layer communication. Behaviour never proves the actor’s motive. |
+| Cryptomining | [T1496](https://attack.mitre.org/techniques/T1496/) compute-resource hijacking; [T1078](https://attack.mitre.org/techniques/T1078/) account abuse; [T1059](https://attack.mitre.org/techniques/T1059/) script execution; [T1053](https://attack.mitre.org/techniques/T1053/) scheduled execution; [T1105](https://attack.mitre.org/techniques/T1105/) tool transfer. Only T1496 directly describes the mining objective. |
+| Insider threats | [T1078](https://attack.mitre.org/techniques/T1078/) valid accounts; [T1005](https://attack.mitre.org/techniques/T1005/) local data access; [T1114](https://attack.mitre.org/techniques/T1114/) mail collection; [T1048](https://attack.mitre.org/techniques/T1048/) data transfer by another protocol; [T1537](https://attack.mitre.org/techniques/T1537/) transfer to a cloud account. These may be legitimate actions and cannot alone establish insider intent. |
+
+All references are public MITRE ATT&CK Enterprise technique pages (bundled release 20.1).
+The five selected methods per theme are broad, human-reviewed planning examples, not
+verified silver/gold hunts; these themes may still have **zero runnable queries** until R21
+and the later template-family work. R01 census denominators now include these starter
+methods, without changing the existing report-selection semantics.

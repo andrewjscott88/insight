@@ -308,6 +308,10 @@ distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_q
 four platform examples per playbook without interpolating evidence. Structured `GuideQuery` blocks keep
 code separate from escaped/defanged prose. Whole-query bounds, raw Markdown fences and preformatted
 Courier PDF blocks preserve syntax; the shared writer's ordinary paragraph behavior stays in place.
+Pure `hunt_guide_prose.py` preserves only exact reference URLs and schema identifiers explicitly marked
+by fixed guide builders. References also require an exact approved HTTPS host. Additive section metadata
+is bounded with its source text; ordinary evidence continues through the unchanged IOC defanger.
+Markdown links and code spans and PDF text retain these literal values ([ADR 0072](adr/0072-copyable-guide-references.md)).
 The UI shows collapsed platform examples and rechecks current scope and exact query membership on copy.
 Saved packages omit query code with a notice, retaining prose and selected techniques within their existing
 limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, coverage and schema requirements.
@@ -337,6 +341,13 @@ API and package permissions are unchanged.
 No publisher bodies, summaries or analyst notes are included, and no external request, model call,
 telemetry query or rule execution occurs. There is no new dependency or migration. See
 [THREAT_HUNT](THREAT_HUNT.md) for bounds, attribution rules and the difference from saved products/packages.
+
+For an actor catalog with no direct technique mappings, pure `hunt_guide_software.py` projects exact
+known methods from its direct, loaded software links into separately labelled planning candidates.
+The guide starts with the empty-catalog state. Additive `GuideTechnique.software_ids` and source lines
+preserve that basis without overwriting report evidence or changing catalog group mappings.
+`hunt_playbooks.py` keeps those methods outside query selection; only direct group methods and visible
+explicit report tags select existing actor examples. [ADR 0071](adr/0071-software-derived-actor-planning.md).
 
 ## Secure startup defaults
 
