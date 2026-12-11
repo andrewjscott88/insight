@@ -210,13 +210,20 @@ class PlannedHunt:
             raise ValueError('Detection IDs must be unique within a hunt')
         if self.detections and not self.template_id:
             raise ValueError('A query example requires an explicit static template identity')
-        linked = (*self.hypotheses, *self.data_requirements, *self.detections, *self.pivots, *self.guardrails)
+        linked: tuple[Hypothesis | DataRequirement | DetectionExample | Pivot | Guardrail, ...] = (
+            *self.hypotheses,
+            *self.data_requirements,
+            *self.detections,
+            *self.pivots,
+            *self.guardrails,
+        )
         if any(not set(item.evidence_ids) <= evidence_ids for item in linked):
             raise ValueError('A hunt references evidence outside its own evidence list')
         selected = set(self.technique_ids)
         if len(selected) != len(self.technique_ids):
             raise ValueError('A hunt technique list must not contain duplicates')
-        if any(not set(item.technique_ids) <= selected for item in (*self.hypotheses, *self.detections)):
+        technique_links: tuple[Hypothesis | DetectionExample, ...] = (*self.hypotheses, *self.detections)
+        if any(not set(item.technique_ids) <= selected for item in technique_links):
             raise ValueError('A hypothesis or example references an unselected hunt technique')
         if any(
             item.technique_id not in selected

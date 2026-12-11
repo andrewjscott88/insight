@@ -114,8 +114,11 @@ def test_typed_only_change_invalidates_review_and_changes_the_authoritative_rend
     _, notes = checked_preview(guide, changed, now=NOW)
     assert 'Structured planning facts changed.' in notes
     assert 'Missing process events leaves this check unknown.' in to_markdown(to_document(changed))
-    for field in ('data_requirements', 'success_criteria', 'pivots'):
-        altered = replace(hunt, **{field: ()})
+    for altered in (
+        replace(hunt, data_requirements=()),
+        replace(hunt, success_criteria=()),
+        replace(hunt, pivots=()),
+    ):
         assert content_hash(replace(guide, hunts=(altered, *guide.hunts[1:]))) != guide.content_hash
     extra = replace(
         hunt,
