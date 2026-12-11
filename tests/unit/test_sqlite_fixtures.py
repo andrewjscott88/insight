@@ -13,10 +13,15 @@ import pytest
 from sqlalchemy import Engine, event, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
+from tests import conftest as fixtures
 
 from insight import migrations
 from insight.models import Base, Observation, WatchTerm, database, shares_one_connection
-from tests import conftest as fixtures
+
+
+@pytest.fixture
+def sqlite_template(_sqlite_template: Path) -> Path:
+    return _sqlite_template
 
 
 def _terms(factory: sessionmaker[Session]) -> list[str]:
@@ -25,11 +30,11 @@ def _terms(factory: sessionmaker[Session]) -> list[str]:
 
 
 def test_clones_are_independent_and_leave_the_template_pristine(
-    _sqlite_template: Path, tmp_path: Path
+    sqlite_template: Path, tmp_path: Path
 ) -> None:
     """Regression: copied schemas must not share writes or lose in-memory cross-thread behavior."""
     template = tmp_path / 'template with # and ?.db'
-    shutil.copyfile(_sqlite_template, template)
+    shutil.copyfile(sqlite_template, template)
     before = hashlib.sha256(template.read_bytes()).hexdigest()
     with (
         fixtures._sqlite_session_factory(template) as first,
@@ -37,7 +42,8 @@ def test_clones_are_independent_and_leave_the_template_pristine(
     ):
         assert first.kw['bind'] is not second.kw['bind']
         assert str(first.kw['bind'].url) == str(second.kw['bind'].url) == 'sqlite://'
-        assert shares_one_connection(first) and shares_one_connection(second)
+        assert shares_one_connection(first)
+        assert shares_one_connection(second)
         assert set(inspect(first.kw['bind']).get_table_names()) == {*Base.metadata.tables, 'alembic_version'}
         assert migrations.current_revision(first.kw['bind']) == migrations.head_revision()
         with first.begin() as session:
@@ -53,9 +59,9 @@ def test_clones_are_independent_and_leave_the_template_pristine(
         assert _terms(fresh) == []
 
 
-def test_clones_keep_rollback_and_foreign_key_enforcement(_sqlite_template: Path) -> None:
+def test_clones_keep_rollback_and_foreign_key_enforcement(sqlite_template: Path) -> None:
     """Regression: backup must retain production PRAGMAs and normal session rollback."""
-    with fixtures._sqlite_session_factory(_sqlite_template) as factory:
+    with fixtures._sqlite_session_factory(sqlite_template) as factory:
         with factory() as session:
             session.add(WatchTerm(term='uncommitted'))
             session.flush()
@@ -80,11 +86,11 @@ def test_clones_keep_rollback_and_foreign_key_enforcement(_sqlite_template: Path
 
 @pytest.mark.parametrize('failure', ['none', 'copy', 'body'])
 def test_template_is_read_only_and_connections_close_on_every_exit(
-    _sqlite_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
+    sqlite_template: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str
 ) -> None:
     """Regression: a failed copy or test body must close both connections and dispose its engine."""
     template = tmp_path / 'template.db'
-    shutil.copyfile(_sqlite_template, template)
+    shutil.copyfile(sqlite_template, template)
     sources: list[sqlite3.Connection] = []
     targets: list[sqlite3.Connection] = []
     disposed: list[Engine] = []
