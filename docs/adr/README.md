@@ -74,3 +74,4 @@ superseded ones are marked, never deleted.
 | [0072](0072-copyable-guide-references.md) | Explicit copyable references and identifiers in hunt-guide exports | Accepted |
 | [0073](0073-guide-identity-and-checked-downloads.md) | Stable guide identity and current-access checks before preview-matched downloads | Accepted |
 | [0074](0074-complete-sqlite-test-batches.md) | Complete SQLite file batches with reconciled branch coverage | Accepted |
+| [0075](0075-sector-evidence-and-method-prevalence.md) | Sector group evidence order and technique prevalence across every eligible group | Accepted |

@@ -282,7 +282,9 @@ evidence loading and the separate Start a hunt handoff.
 ## Guided threat hunt workspace
 
 `hunt_guide_ranking.py` orders exact IDs for all nine kinds by visible report evidence, starter
-availability, inverse group frequency and tactic spread. Its service helper rechecks the selected
+availability, inverse group frequency and tactic spread. Industry guides use their complete eligible
+sector population after visible report tags, with larger exact-method counts first. Its service helper
+rechecks the selected
 reports' currentness and TLP. The additive `HuntGuide.techniques` projection retains every known
 candidate and its inputs. Detailed renders group the top twelve by tactic; a compact report-tag appendix
 and reserved text budget preserve overflow evidence. See [ADR 0063](adr/0063-evidence-first-guide-ranking.md).
@@ -296,6 +298,10 @@ metadata for nine starting kinds. `hunt_guide_industries.py` shares the sector c
 with focused briefs and preserves source claims and match reasons. `hunt_guide_plan.py` supplies fixed
 planning steps and pinned ATT&CK references; `hunt_guide.py` bounds the DTO and renders Markdown/PDF
 with the existing writer.
+Industry guide group order uses source category, newest visible explicit report link, catalog update
+and stable ID. The shared bounded scan supplies recency without an extra query. Technique counts include
+all eligible sector groups and deduplicate analyst records referring to one catalog ID; other kinds
+retain their existing ranking. [ADR 0075](adr/0075-sector-evidence-and-method-prevalence.md).
 `hunt_guide_limits.py` supplies one four-line evidence-limits block for all nine kinds and conditional
 query setup notes ([ADR 0062](adr/0062-conditional-guide-overview-and-evidence-limits.md)). Shared limits
 appear before long evidence lists; distinct selection metadata and query-specific technical limits

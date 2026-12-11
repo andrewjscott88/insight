@@ -65,7 +65,10 @@ telemetry execution inside Insight.
   All 528 bundled actor citations print separately from imported reports. Publisher/date fields retain
   explicit unknowns when absent. The HUNTING action links an exact source to a current visible report
   without fetching it; [workflow, JSON and bounds](docs/HUNT_GUIDE_SOURCES.md).
-- [ ] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence, not by alphabet. Depends on: R08.
+- [x] [#161](https://github.com/andrewjscott88/insight/issues/161) **R11** (M) Industry guides ranked by evidence.
+  Source category, visible linked-report recency and catalog dates select the displayed groups.
+  Every eligible sector group contributes exact-method prevalence; explicit report tags retain priority.
+  [Ordering and limits](docs/THREAT_HUNT.md#sector-evidence-order-r11); [ADR 0075](docs/adr/0075-sector-evidence-and-method-prevalence.md).
 - [x] [#162](https://github.com/andrewjscott88/insight/issues/162) **R12** (S) Fill the six empty themes. Depends on: none.
   Six themes now include five source-linked ATT&CK planning starters each; report classification is unchanged.
   These are not verified runnable hunts. [Starter rationale](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).

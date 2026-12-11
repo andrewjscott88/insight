@@ -981,6 +981,14 @@ has an empty report array and empty evidence kind. The maximum population is the
 Enterprise, Mobile and ICS technique catalogs. The [ranking policy](THREAT_HUNT.md#technique-ranking)
 explains the exact order and missing-evidence limits.
 
+For `kind=industry`, `catalog_groups` counts distinct eligible sector groups with the exact method,
+and `catalog_group_total` is that sector's complete eligible population. These counts cover groups
+outside the display five and deduplicate analyst records matched to the same ATT&CK ID. Actors without
+catalog methods remain zero-method members. Report tags rank first, then larger sector counts, starter
+availability, tactic spread and stable ID. The `reason` explicitly names **cited sector groups**.
+Other kinds retain the full-catalog frequency scope. [Sector ordering](THREAT_HUNT.md#sector-evidence-order-r11)
+also explains group source priority, visible linked-report recency and unknown catalog dates.
+
 `software_ids` is an empty array except for software-derived planning in actor guides whose catalog
 group has no direct technique mappings. It contains the exact ATT&CK software IDs supporting that
 method; `reason` labels the relationship and the guide's **Software-derived planning** section gives
