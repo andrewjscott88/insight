@@ -79,6 +79,7 @@ async def test_a_lowered_limit_clears_old_rows_and_restarts_review(
     user.find(marker='coverage-next').click()
     await user.should_see('The guide changed or needs a new review. Start from its first page.')
     await user.should_not_see(marker='coverage-technique-T0800')
+    await user.should_see(marker='coverage-in-scope', content='Techniques in scope: 66')
     await user.should_see(marker='coverage-open')
     user.find(marker='coverage-open').click()
     await user.should_see('Showing 1 to 25 of 66 techniques.')
