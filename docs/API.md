@@ -943,7 +943,12 @@ they create no attribution. Guide generation makes no source lookup.
 
 The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources}`.
 Fields outside the three arrays are strings; `created_at` is the generation time in UTC. A section is
-`{title, lines: [string], queries: [{title, language, text}]}`. `queries` is an empty array for sections
+`{title, lines: [string], queries: [{title, language, text}], reference_urls: [string],
+code_identifiers: [string]}`. The last two arrays are additive display annotations, empty by default.
+They identify exact reference URLs and schema names supplied by a trusted guide builder, never inferred
+from report prose. A reference must use an exact supported HTTPS host. Each array holds at most 64 values,
+and only complete tokens still present after text caps survive. The [export policy](THREAT_HUNT.md#copyable-references-and-fields-r14)
+lists the host and syntax restrictions. `queries` is an empty array for sections
 without code. Actor playbooks use `kql` (Microsoft Kusto), `spl`, `elastic-eql` and `security-onion`
 (Hunt OQL/Lucene), with unchanged static query text. Up to four playbooks carry four queries each;
 each query is limited to 2,500 characters, 40 lines and 100 columns. Unsupported or oversized blocks are
@@ -951,8 +956,9 @@ omitted whole with a notice. Markdown uses raw fenced code; PDF uses preformatte
 Guides include fixed planning steps, source-attributed catalog context and saved metadata. Report bodies,
 publisher summaries and private analyst notes remain excluded. The output retains its aggregate sharing
 label even if a list or text is shortened.
-PDF repeats TLP on each page. Markdown/PDF defang network indicators and escape untrusted prose;
-reviewed static query code keeps its original syntax. No query runs as part of these requests.
+PDF repeats TLP on each page. Markdown/PDF defang network indicators and escape untrusted prose.
+Marked references and schema identifiers keep their exact values; Markdown emits references as links
+and identifiers as code spans. Reviewed static query code keeps its original syntax. No query runs here.
 
 The additive `techniques` array lists every ranked known technique, in priority order. Each entry has
 `id`, `name`, `tactics` (display names), `report_ids`, `evidence_kind`, `has_playbook`, `catalog_groups`,

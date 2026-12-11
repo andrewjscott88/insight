@@ -99,6 +99,10 @@ continues to apply.
 - `cli.py`: `init`, `serve`, `migrate`, `backup`, `export-iocs`, `api-key`, `mfa`, and more; `cli_threats.py` holds `threat-library-sync`, `industries`, `threat-profile`, `threat-guide` and `rule-add`.
 - `Makefile` (repository): shortcuts for Docker operations, keys, MFA, tests and CI gates (`make help`).
 - `scripts/` (repository only): CI/CD gates, benchmarks and release tooling. See `docs/CI_CD.md`.
+  `ci_test_batches.py` runs complete backend-specific selections in sequential whole-file processes;
+  the recorder and evidence helpers reconcile collection, phases and JUnit against the actual source.
+  `ci_test_coverage.py` validates and combines fresh SQLite branch data before the 90% gate
+  ([ADR 0074](adr/0074-complete-sqlite-test-batches.md)). These helpers change no application runtime path.
   `measure_hunt_guides.py` runs the offline R01 census; `guide_quality.py` scores documented slots in
   bounded guide JSON under the partial R02 policy ([ADR 0059](adr/0059-partial-guide-quality-score.md)).
   Missing query relevance, verification and freshness earn zero with reasons. This measurement code adds
@@ -308,6 +312,10 @@ distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_q
 four platform examples per playbook without interpolating evidence. Structured `GuideQuery` blocks keep
 code separate from escaped/defanged prose. Whole-query bounds, raw Markdown fences and preformatted
 Courier PDF blocks preserve syntax; the shared writer's ordinary paragraph behavior stays in place.
+Pure `hunt_guide_prose.py` preserves only exact reference URLs and schema identifiers explicitly marked
+by fixed guide builders. References also require an exact approved HTTPS host. Additive section metadata
+is bounded with its source text; ordinary evidence continues through the unchanged IOC defanger.
+Markdown links and code spans and PDF text retain these literal values ([ADR 0072](adr/0072-copyable-guide-references.md)).
 The UI shows collapsed platform examples and rechecks current scope and exact query membership on copy.
 Saved packages omit query code with a notice, retaining prose and selected techniques within their existing
 limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, coverage and schema requirements.

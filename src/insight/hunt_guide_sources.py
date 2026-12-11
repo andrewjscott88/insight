@@ -105,4 +105,6 @@ def sources_section(sources: tuple[GuideCatalogSource, ...], omitted: int) -> tu
             f'{omitted} catalog sources were omitted because of the source count, text or URL limit. '
             'Open the catalog profile for the complete references.'
         )
-    return (GuideSection('Catalog sources', tuple(lines)),)
+    return (
+        GuideSection('Catalog sources', tuple(lines), reference_urls=tuple(source.url for source in sources)),
+    )

@@ -1,4 +1,4 @@
-"""The PG batch gate requires exact identities and complete evidence, not plausible totals."""
+"""The batch gates require exact identities and complete evidence, not plausible totals."""
 
 from __future__ import annotations
 
@@ -87,6 +87,30 @@ def test_inventory_refuses_incomplete_or_changed_selection(problem: str) -> None
         ValueError, match=r'Duplicate|partition|no module|Collection failed|Selection|successfully'
     ):
         inventory(value)
+
+
+def test_sqlite_inventory_preserves_every_discovered_node_including_slow_tests() -> None:
+    value = record()
+    value.update(marker='', selected=list(value['discovered']), deselected=[], tests_collected=2)
+    plan = inventory(value, backend='sqlite')
+    assert plan['selected'] == value['discovered']
+    assert plan['deselected'] == []
+    assert batches(plan) == [plan]
+
+
+@pytest.mark.parametrize('problem', ['marker', 'keyword', 'deselection', 'backend'])
+def test_sqlite_inventory_refuses_filtering_or_unknown_policies(problem: str) -> None:
+    """Regression: a narrowed fresh inventory cannot silently remove any SQLite test."""
+    value = record()
+    value['marker'] = ''
+    if problem != 'deselection':
+        value.update(selected=list(value['discovered']), deselected=[], tests_collected=2)
+    if problem == 'marker':
+        value['marker'] = 'not slow'
+    elif problem == 'keyword':
+        value['keyword'] = 'test_a'
+    with pytest.raises(ValueError, match=r'Selection|every discovered|Unknown test database'):
+        inventory(value, backend='other' if problem == 'backend' else 'sqlite')
 
 
 @pytest.mark.parametrize(
@@ -217,3 +241,33 @@ def test_completed_evidence_cannot_be_overwritten_by_a_later_batch(tmp_path: Pat
     (tmp_path / changed).write_text('changed after acceptance')
     with pytest.raises(ValueError, match='changed'):
         verify_saved_session(tmp_path, original)
+
+
+@pytest.mark.parametrize('problem', ['omitted', 'missing', 'changed'])
+def test_sqlite_completed_evidence_requires_unchanged_raw_coverage(tmp_path: Path, problem: str) -> None:
+    """Regression: a successful receipt without its own raw coverage cannot contribute to the gate."""
+    names = ['plan.json', 'record.json', 'record.events.jsonl', 'junit.xml', 'outcomes.json', 'pytest.log']
+    if problem != 'omitted':
+        names.append('coverage-data')
+    for name in names:
+        (tmp_path / name).write_text('accepted evidence')
+    receipt = tmp_path / 'receipt.json'
+    receipt.write_text(
+        json.dumps(
+            {
+                'complete': True,
+                'exit_code': 0,
+                'recorded_exit': 0,
+                'evidence_sha256': {name: digest(tmp_path / name) for name in names},
+            }
+        )
+    )
+    original = digest(receipt)
+    if problem != 'omitted':
+        verify_saved_session(tmp_path, original, coverage=True)
+    if problem == 'missing':
+        (tmp_path / 'coverage-data').unlink()
+    elif problem == 'changed':
+        (tmp_path / 'coverage-data').write_text('different coverage')
+    with pytest.raises((ValueError, FileNotFoundError), match=r'missing evidence|No such file|changed'):
+        verify_saved_session(tmp_path, original, coverage=True)

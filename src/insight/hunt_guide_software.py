@@ -69,4 +69,6 @@ def software_section(software: tuple[Software, ...], attack_version: str) -> Gui
         f'Source id: attack:{item.id}. Linked software: {item.name} ({item.id}). Source: {item.url}'
         for item in software
     )
-    return GuideSection('Software-derived planning', tuple(lines))
+    return GuideSection(
+        'Software-derived planning', tuple(lines), reference_urls=tuple(item.url for item in software)
+    )

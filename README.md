@@ -74,6 +74,8 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   Actors with no direct catalog techniques start with an explicit gap notice and source-linked
   software-derived planning methods. These methods add log guidance, without adding actor query examples.
   [Empty-catalog fallback](docs/THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13)
+  Downloaded guides keep marked official reference links and schema fields copyable, while evidence
+  indicators stay defanged. [Export handling](docs/THREAT_HUNT.md#copyable-references-and-fields-r14)
   Every built guide offers both file formats. Public visitors can download TLP:CLEAR guides directly
   from the page; saving packages still requires sign-in. Downloads recheck current evidence and access.
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
@@ -373,7 +375,7 @@ Install the git hooks once: `pre-commit install --hook-type pre-commit --hook-ty
 ### Quality checks
 
 ```sh
-pytest                                # full offline suite (~630 tests, about two minutes)
+pytest                                # full offline suite
 pytest --cov                          # with branch coverage (CI requires 90%)
 pytest tests/unit -q                  # fast inner loop
 pytest -m "not ui and not slow"       # skip NiceGUI simulation and subprocess tests
@@ -382,6 +384,10 @@ ruff check src tests scripts && ruff format --check src tests scripts
 mypy                                  # strict, over src/, tests/ and scripts/
 pre-commit run --all-files            # everything CI's quality job runs
 ```
+
+CI executes the complete SQLite suite in verified whole-file batches and combines branch coverage
+before enforcing its 90% gate. The same Python matrix and 45-minute job budget apply. See
+[test execution and evidence](docs/TESTING.md) for the matching command and retained records.
 
 Browser tests (Playwright) against a running instance:
 

@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from .hunt_guide_prose import bounded_annotations, markdown_text, prose_line
 from .ioc_export import defang_text
 from .pdf_writer import BOLD, Block, code, heading, paragraph, printable, render
 
@@ -24,6 +25,13 @@ class GuideSection:
     title: str
     lines: tuple[str, ...]
     queries: tuple[GuideQuery, ...] = ()
+    reference_urls: tuple[str, ...] = ()
+    code_identifiers: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        references, identifiers = bounded_annotations(self.lines, self.reference_urls, self.code_identifiers)
+        object.__setattr__(self, 'reference_urls', references)
+        object.__setattr__(self, 'code_identifiers', identifiers)
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,7 +128,12 @@ def bounded(guide: HuntGuide) -> HuntGuide:
             query_sections += 1
         if omitted:
             lines.insert(0, 'An example query was omitted because it exceeds the supported size or format.')
-        sections.append(GuideSection(section.title[:120], tuple(lines), tuple(queries)))
+        references, identifiers = bounded_annotations(
+            tuple(lines), section.reference_urls, section.code_identifiers
+        )
+        sections.append(
+            GuideSection(section.title[:120], tuple(lines), tuple(queries), references, identifiers)
+        )
     shortened |= len(source_sections) > 24 or len(guide.title) > 300 or len(guide.summary) > 1_200
     if shortened:
         sections.append(_SIZE_LIMIT)
@@ -155,9 +168,7 @@ def query_languages(sections: tuple[GuideSection, ...]) -> frozenset[str]:
 
 
 def _markdown(text: str) -> str:
-    # User and feed text stays text: it cannot add HTML, links or Markdown sections.
-    escaped = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-    return re.sub(r'([\\`*_{}\[\]()#+!|~])', r'\\\1', escaped).replace('\n', ' ')
+    return markdown_text(text)
 
 
 def to_markdown(guide: HuntGuide) -> str:
@@ -171,7 +182,13 @@ def to_markdown(guide: HuntGuide) -> str:
     ]
     for section in guide.sections:
         lines += ['', f'## {_markdown(defang_text(section.title))}', '']
-        lines += [f'- {_markdown(defang_text(line))}' for line in section.lines]
+        lines += [
+            '- '
+            + prose_line(
+                line, section.reference_urls, section.code_identifiers, defang=defang_text, markdown=True
+            )
+            for line in section.lines
+        ]
         for query in section.queries:
             fence = '`' * max(3, 1 + max((len(run) for run in re.findall(r'`+', query.text)), default=0))
             lines += [
@@ -204,7 +221,14 @@ def to_pdf(guide: HuntGuide) -> bytes:
     ]
     for section in guide.sections:
         blocks.append(heading(defang_text(section.title)))
-        blocks += [paragraph(defang_text(line), before=4, leading=14) for line in section.lines]
+        blocks += [
+            paragraph(
+                prose_line(line, section.reference_urls, section.code_identifiers, defang=defang_text),
+                before=4,
+                leading=14,
+            )
+            for line in section.lines
+        ]
         for query in section.queries:
             example = code(query.text)
             blocks.append(

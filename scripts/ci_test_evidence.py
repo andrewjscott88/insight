@@ -1,4 +1,4 @@
-"""Fail-closed identity and result checks for finite, sequential PostgreSQL pytest batches."""
+"""Fail-closed identity and result checks for finite, sequential whole-file pytest batches."""
 
 from __future__ import annotations
 
@@ -51,10 +51,18 @@ def module(node: str) -> str:
     return name
 
 
-def inventory(record: Record) -> Record:
+def selection_marker(backend: str) -> str:
+    require(backend in ('postgresql', 'sqlite'), 'Unknown test database policy')
+    return 'not slow' if backend == 'postgresql' else ''
+
+
+def inventory(record: Record, *, backend: str = 'postgresql') -> Record:
     require(record.get('format') == 1, 'Unknown recorder format')
     require(record.get('exit_status') == 0, 'Pytest did not finish successfully')
-    require(record.get('marker') == 'not slow' and record.get('keyword') == '', 'Selection policy changed')
+    require(
+        record.get('marker') == selection_marker(backend) and record.get('keyword') == '',
+        'Selection policy changed',
+    )
     for field in ('modules', 'discovered', 'selected', 'deselected'):
         values = record[field]
         require(isinstance(values, list) and all(isinstance(item, str) for item in values), field)
@@ -63,6 +71,8 @@ def inventory(record: Record) -> Record:
         Counter(record['discovered']) == Counter([*record['selected'], *record['deselected']]),
         'Selected and deselected identities do not partition discovery',
     )
+    if backend == 'sqlite':
+        require(not record['deselected'], 'SQLite must retain every discovered test, including slow tests')
     require(record['tests_collected'] == len(record['selected']), 'Collected count differs from identities')
     files = record['modules']
     require(all(module(path) == path for path in files), 'Invalid module inventory')
@@ -215,13 +225,15 @@ def combine_xml(paths: list[Path], output: Path) -> None:
     ET.ElementTree(root).write(output, encoding='utf-8', xml_declaration=True)
 
 
-def verify_saved_session(directory: Path, receipt_digest: str) -> None:
+def verify_saved_session(directory: Path, receipt_digest: str, *, coverage: bool = False) -> None:
     require(digest(directory / 'receipt.json') == receipt_digest, 'A completed session receipt changed')
     receipt = read(directory / 'receipt.json')
     require(
         receipt['complete'] and receipt['exit_code'] == receipt['recorded_exit'] == 0, 'Incomplete receipt'
     )
     names = {'plan.json', 'record.json', 'record.events.jsonl', 'junit.xml', 'outcomes.json', 'pytest.log'}
+    if coverage:
+        names.add('coverage-data')
     require(set(receipt['evidence_sha256']) == names, 'A completed session has missing evidence hashes')
     for name, expected in receipt['evidence_sha256'].items():
         require(digest(directory / name) == expected, f'Completed evidence changed: {directory.name}/{name}')

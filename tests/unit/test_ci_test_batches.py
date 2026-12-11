@@ -30,6 +30,9 @@ def project(tmp_path: Path, files: dict[str, str]) -> Path:
         '[tool.pytest.ini_options]\ntestpaths = ["tests"]\n'
         'addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]\n'
         'xfail_strict = true\nmarkers = ["slow: intentionally excluded by the existing PG policy"]\n'
+        '\n[tool.coverage.run]\nsource = ["src/insight"]\nbranch = true\n'
+        '\n[tool.coverage.report]\nshow_missing = true\nskip_covered = false\n'
+        'exclude_also = ["if TYPE_CHECKING:", "if __name__ == .__main__.:"]\n'
     )
     for name in HELPERS:
         shutil.copyfile(ROOT / 'scripts' / name, repo / 'scripts' / name)
@@ -57,15 +60,34 @@ def project(tmp_path: Path, files: dict[str, str]) -> Path:
 
 
 def run_cli(
-    repo: Path, output: Path, *, url: str | None = PG_URL, extra: tuple[str, ...] = ()
+    repo: Path,
+    output: Path,
+    *,
+    url: str | None = PG_URL,
+    extra: tuple[str, ...] = (),
+    backend: str = 'postgresql',
 ) -> subprocess.CompletedProcess[str]:
-    env = dict(os.environ, PYTHONPATH=os.pathsep.join((str(repo / 'src'), str(repo))))
+    # These isolated projects must not collect into the outer suite's batch coverage file.
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(('COVERAGE_', 'COV_CORE_', 'PYTEST_COV_'))
+    }
+    env['PYTHONPATH'] = os.pathsep.join((str(repo / 'src'), str(repo)))
     if url is None:
         env.pop('INSIGHT_TEST_DATABASE_URL', None)
     else:
         env['INSIGHT_TEST_DATABASE_URL'] = url
     return subprocess.run(
-        [sys.executable, '-m', 'scripts.ci_test_batches', '--output', str(output), *extra],
+        [
+            sys.executable,
+            '-m',
+            'scripts.ci_test_batches',
+            '--output',
+            str(output),
+            *(['--backend', backend] if backend != 'postgresql' else []),
+            *extra,
+        ],
         cwd=repo,
         env=env,
         capture_output=True,
@@ -137,6 +159,53 @@ def test_real_cli_preserves_complete_identity_across_multiple_sessions(tmp_path:
     original = (output / 'result.json').read_bytes()
     assert run_cli(repo, output).returncode != 0
     assert (output / 'result.json').read_bytes() == original
+
+
+@pytest.mark.parametrize('backend', ['postgresql', 'sqlite'])
+def test_generated_pytest_cache_cannot_change_the_documentation_census(tmp_path: Path, backend: str) -> None:
+    """Regression: a cache README created after collection became an extra test in a later batch."""
+    documentation = """from pathlib import Path
+import pytest
+from insight.example import answer
+
+ROOT = Path(__file__).resolve().parents[1]
+MARKDOWN = sorted(ROOT.rglob('*.md'))
+
+@pytest.mark.parametrize('document', MARKDOWN, ids=lambda path: str(path.relative_to(ROOT)))
+def test_relative_links_resolve(document, cache):
+    assert document.read_text()
+    assert answer() == 42
+    cache.set('regression/dynamic_markdown', True)
+"""
+    repo = project(
+        tmp_path,
+        {
+            'README.md': '# Synthetic project\n',
+            'docs/guide.md': '# Authored guide\n',
+            'src/insight/example.py': 'def answer():\n    return 42\n',
+            **{
+                f'tests/test_a{number:02}.py': (
+                    'from insight.example import answer\ndef test_answer():\n    assert answer() == 42\n'
+                )
+                for number in range(12)
+            },
+            'tests/test_z_docs.py': documentation,
+        },
+    )
+    output = tmp_path / 'evidence'
+    completed = run_cli(repo, output, url=None if backend == 'sqlite' else PG_URL, backend=backend)
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    result = json.loads((output / 'result.json').read_text())
+    assert result['accepted'] is True
+    assert result['batches'] == 2
+    assert result['selected'] == 14
+    assert result['runtime_outcomes'] == {'passed': 14}
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['batches'][1]['selected'] == [
+        'tests/test_z_docs.py::test_relative_links_resolve[README.md]',
+        'tests/test_z_docs.py::test_relative_links_resolve[docs/guide.md]',
+    ]
+    assert not (repo / '.pytest_cache').exists()
 
 
 @pytest.mark.parametrize('url', [None, 'sqlite://'])
@@ -220,9 +289,14 @@ def test_workflow_keeps_sqlite_coverage_races_and_timeouts() -> None:
     assert postgres['timeout-minutes'] == 35
     assert any(
         step.get('run')
-        == 'pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=90 --junitxml=junit.xml'
+        == 'python -m scripts.ci_test_batches --backend sqlite --output "${RUNNER_TEMP}/sqlite-batches"'
         for step in sqlite['steps']
     )
+    sqlite_artifact = sqlite['steps'][-1]
+    assert sqlite_artifact['if'] == 'always()'
+    assert sqlite_artifact['with']['name'] == 'test-results-${{ matrix.python-version }}'
+    assert sqlite_artifact['with']['retention-days'] == 90
+    assert '${{ runner.temp }}/sqlite-batches/' in sqlite_artifact['with']['path']
     race = next(step['run'] for step in postgres['steps'] if 'race pass' in step.get('run', ''))
     assert 'set -euo pipefail' in race
     assert 'for iteration in $(seq 1 20); do' in race

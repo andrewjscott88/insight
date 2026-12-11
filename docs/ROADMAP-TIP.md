@@ -66,6 +66,10 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   mapped logs. Only direct catalog software links supply this fallback. Existing actor query selection
   still uses direct group methods and current explicit report tags; software adds no query evidence.
   [ADR 0071](adr/0071-software-derived-actor-planning.md).
+- [x] **R14** ([#142](https://github.com/andrewjscott88/insight/issues/142)):
+  [copyable reference links and fields](THREAT_HUNT.md#copyable-references-and-fields-r14) retain their
+  exact values in guide downloads. Builders mark exact reference URLs and schema identifiers;
+  a fixed HTTPS host list limits the exception. Evidence remains defanged and untrusted markup stays text.
 
 The R12 theme-guide improvement adds five source-linked ATT&CK planning methods to each of the
 six sparse theme guides (zero-day, espionage, botnets, hacktivism, cryptomining and insider).

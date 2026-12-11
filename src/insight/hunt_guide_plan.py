@@ -28,6 +28,7 @@ def planning_sections(
     techniques: list[str] = []
     data: list[str] = []
     checks: list[str] = []
+    check_urls: list[str] = []
     grouped: dict[str, list[str]] = {}
     for rank, item in enumerate(ranked[:MAX_TECHNIQUES], 1):
         tid = item.id
@@ -46,6 +47,7 @@ def planning_sections(
         for detection in context.detections[:3]:
             note = ' Uses the parent technique as a starting point.' if parent else ''
             checks.append(f'{tid}: Review {detection.name}.{note} Source: {detection.url}')
+            check_urls.append(detection.url)
             data += [lib.data_components.get(c, c) for c in detection.components[:6]]
             data += list(detection.log_sources[:6])
     for tactic, lines in grouped.items():
@@ -76,7 +78,9 @@ def planning_sections(
     return (
         GuideSection('Start the hunt', tuple(steps)),
         GuideSection(
-            'Behaviours to check', tuple(checks) or ('Choose a report with a clear behaviour to test.',)
+            'Behaviours to check',
+            tuple(checks) or ('Choose a report with a clear behaviour to test.',),
+            reference_urls=tuple(check_urls),
         ),
         GuideSection(
             'Logs and data to gather',
@@ -84,7 +88,9 @@ def planning_sections(
             or ('No log sources are mapped for this choice. Use the source report to plan what to collect.',),
         ),
         GuideSection(
-            'Techniques and sources', tuple(techniques) or ('No fixed technique mapping is available.',)
+            'Techniques and sources',
+            tuple(techniques) or ('No fixed technique mapping is available.',),
+            reference_urls=tuple(item.source_url for item in ranked[:MAX_TECHNIQUES]),
         ),
         *overflow,
     )

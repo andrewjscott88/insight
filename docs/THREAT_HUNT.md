@@ -252,6 +252,26 @@ characters of section text. A size-limit note is added if text is shortened. The
 capped. PDF uses the built-in fonts; a visible note explains any characters rendered as `?`, while Markdown
 keeps the text. Network indicators are defanged in downloads to prevent accidental opening.
 
+### Copyable references and fields (R14)
+
+Markdown and PDF keep the exact official reference URLs marked by the guide builder. Markdown renders
+these as links, so copying an ATT&CK technique URL gives its original address. Fixed field and table
+names, such as `process.command_line` and `Endpoint.Processes`, appear as Markdown code and retain their
+dots and underscores. Static query blocks keep their original syntax too.
+
+This exception requires both an explicit reference annotation and an exact HTTPS host from this list:
+`attack.mitre.org`, `cisa.gov`, `www.cisa.gov`, `learn.microsoft.com`, `www.microsoft.com`,
+`cloud.google.com`, `unit42.paloaltonetworks.com`, `blog.talosintelligence.com`, `help.splunk.com`,
+`docs.splunk.com`, `www.elastic.co` or `docs.securityonion.net`. Credentials, explicit ports, host lookalikes and markup
+characters are refused. The exception identifies a public reference; it is not a safety verdict about
+all content on that host. Unknown hosts and unmarked references remain defanged.
+
+Report titles, indicator evidence and other untrusted prose keep the existing defanging rules, even
+when they mention one of these hosts. A field name inside an untrusted URL is not treated as a schema
+identifier. User text cannot add HTML or Markdown sections. The same text caps apply, and omitted tokens
+lose their annotations. No source is opened, imported or executed by rendering a guide.
+[Design and bounds](adr/0072-copyable-guide-references.md).
+
 Saving rebuilds the guide using the evidence visible at that moment; it does not freeze the earlier preview.
 The draft stores the guidance in its hypothesis, with a 10,000-character cap and a notice if shortened. Its
 title is capped at 200 characters. Up to 12 techniques, 20 current reports and 100 eligible reviewed

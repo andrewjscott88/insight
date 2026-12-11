@@ -81,15 +81,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install --require-hashes -r requirements-dev.lock && pip install --no-deps -e .
-      - name: pytest (unit, API, UI simulation, benchmarks-as-tests)
-        run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=90 --junitxml=junit.xml
+      - name: pytest (complete SQLite suite, sequential file batches and combined coverage)
+        run: python -m scripts.ci_test_batches --backend sqlite --output "${RUNNER_TEMP}/sqlite-batches"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-results-${{ matrix.python-version }}
-          path: |
-            junit.xml
-            coverage.xml
+          path: ${{ runner.temp }}/sqlite-batches/
           retention-days: 90
 
   test-postgres:
