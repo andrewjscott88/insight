@@ -31,9 +31,9 @@ def render_guide_coverage(
         ui.label('These are planning examples. Query checks and local log coverage are not known.').classes(
             'muted prose'
         )
-        ui.label(
-            f'Outside the {summary.detail_cap}-technique detail cap: {summary.outside_detail_cap}'
-        ).mark('coverage-detail-cap')
+        ui.label(f'Outside the {summary.detail_cap}-technique detail cap: {summary.outside_detail_cap}').mark(
+            'coverage-detail-cap'
+        )
         ui.label(
             f'Left out by the {summary.playbook_cap}-playbook cap: {summary.omitted_by_playbook_cap}'
         ).mark('coverage-playbook-cap')

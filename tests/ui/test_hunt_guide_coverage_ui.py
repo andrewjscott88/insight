@@ -84,9 +84,7 @@ async def test_a_lowered_limit_clears_old_rows_and_restarts_review(
     await user.should_not_see(marker='coverage-technique-T0800')
 
 
-async def test_permission_loss_clears_the_open_page(
-    user: User, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_permission_loss_clears_the_open_page(user: User, monkeypatch: pytest.MonkeyPatch) -> None:
     """Regression: revoked access must clear the old page before a callback returns."""
     await build_actor(user)
     await user.should_see(marker='coverage-open')
