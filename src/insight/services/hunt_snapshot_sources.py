@@ -58,7 +58,8 @@ class _Sources:
 
 def _claims(db: Session, source: _Sources, guide: HuntGuide, max_tlp: str | None) -> set[str]:
     claims = analyst_claims(
-        db, max_tlp=max_tlp,
+        db,
+        max_tlp=max_tlp,
         group_ref=guide.ref if guide.kind == 'actor' else None,
         industry=guide.ref if guide.kind == 'industry' else None,
     )
@@ -100,16 +101,12 @@ def _catalog_links(
         source.add('document', document_id, 'current')
 
 
-def _industry(
-    db: Session, source: _Sources, guide: HuntGuide, max_tlp: str | None, when: datetime
-) -> None:
+def _industry(db: Session, source: _Sources, guide: HuntGuide, max_tlp: str | None, when: datetime) -> None:
     _claims(db, source, guide, max_tlp)
     candidates, _ = _candidates(db, guide.ref, max_tlp)
     for identifier in db.scalars(select(ThreatActor.id).where(ThreatActor.id.in_(candidates))):
         source.add('actor', identifier)
-    selection = _sector_reports(
-        db, guide.ref, tuple(sorted(candidates)), days=30, max_tlp=max_tlp, now=when
-    )
+    selection = _sector_reports(db, guide.ref, tuple(sorted(candidates)), days=30, max_tlp=max_tlp, now=when)
     source.documents(selection.authorization_reports, current=True)
     for identifier in selection.authorization_links:
         source.add('actor_link', identifier)
@@ -119,13 +116,16 @@ def _campaign(db: Session, source: _Sources, guide: HuntGuide, max_tlp: str | No
     source.add('campaign', guide.ref)
     visible = list_threat_links(db, 'campaign', guide.ref, max_tlp=max_tlp, limit=200)
     columns = {
-        'document': ThreatLink.document_id, 'indicator': ThreatLink.entity_id,
-        'technique': ThreatLink.technique_id, 'software': ThreatLink.software_id,
+        'document': ThreatLink.document_id,
+        'indicator': ThreatLink.entity_id,
+        'technique': ThreatLink.technique_id,
+        'software': ThreatLink.software_id,
     }
     for link in visible:
         identifier = db.scalar(
             select(ThreatLink.id).where(
-                ThreatLink.campaign_id == guide.ref, columns[link.target_kind] == link.target_id,
+                ThreatLink.campaign_id == guide.ref,
+                columns[link.target_kind] == link.target_id,
                 ThreatLink.tlp.in_(visible_levels(max_tlp)),
             )
         )
@@ -144,7 +144,8 @@ def _linked_entity_sources(db: Session, source: _Sources, entity_id: str, max_tl
         select(Observation.id, Document.id)
         .join(Document, Document.id == Observation.document_id)
         .where(
-            Observation.entity_id == entity_id, *_visible(max_tlp),
+            Observation.entity_id == entity_id,
+            *_visible(max_tlp),
         )
         .limit(MAX_GUIDE_DEPENDENCIES + 1)
     )
@@ -153,9 +154,7 @@ def _linked_entity_sources(db: Session, source: _Sources, entity_id: str, max_tl
         source.add('document', document_id)
 
 
-def _flaw_sources(
-    db: Session, source: _Sources, cves: list[str], max_tlp: str | None
-) -> None:
+def _flaw_sources(db: Session, source: _Sources, cves: list[str], max_tlp: str | None) -> None:
     if not cves:
         return
     # The CVE context can use exploit signals outside the twenty reports in the rendered guide.
@@ -202,7 +201,9 @@ def _subject(
                     Observation.review_status != 'rejected',
                     Entity.kind == 'cve',
                 )
-                .distinct().order_by(Entity.value).limit(13)
+                .distinct()
+                .order_by(Entity.value)
+                .limit(13)
             )
         )
         origins = list(db.scalars(select(Entity.id).where(Entity.kind == 'cve', Entity.value.in_(cves))))
@@ -229,9 +230,7 @@ def _subject(
     _flaw_sources(db, source, cves[:12] if guide.kind == 'document' else cves, max_tlp)
 
 
-def _observations(
-    db: Session, source: _Sources, reports: list[ReportRef], max_tlp: str | None
-) -> None:
+def _observations(db: Session, source: _Sources, reports: list[ReportRef], max_tlp: str | None) -> None:
     # Every accepted candidate is relevant: a verdict can exclude it or affect the 100-item cap.
     rows = db.execute(
         select(Observation.id, Observation.entity_id)

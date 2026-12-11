@@ -17,9 +17,14 @@ def save(client: TestClient, identifier: str) -> tuple[str, str]:
     preview = client.get(f'/api/hunt-guides/document/{identifier}')
     assert preview.status_code == 200, preview.text
     digest: str = preview.json()['content_hash']
-    response = client.post('/api/hunt-packages/from-guide', json={
-        'kind': 'document', 'ref': identifier, 'expected_hash': digest,
-    })
+    response = client.post(
+        '/api/hunt-packages/from-guide',
+        json={
+            'kind': 'document',
+            'ref': identifier,
+            'expected_hash': digest,
+        },
+    )
     assert response.status_code == 201, response.text
     return response.json()['id'], digest
 
@@ -75,8 +80,11 @@ def test_hashes_never_authorize_hidden_sources_missing_packages_or_other_package
     headers = key(app, 'read', 'GREEN')
     replies = []
     for target in (package_id, other.json()['id'], 'missing'):
-        response = client.get(f'/api/hunt-packages/{target}/guide-changes/compare', headers=headers,
-                              params={'from_hash': digest, 'to_hash': digest})
+        response = client.get(
+            f'/api/hunt-packages/{target}/guide-changes/compare',
+            headers=headers,
+            params={'from_hash': digest, 'to_hash': digest},
+        )
         assert response.status_code == 404, response.text
         assert 'PRIVATE-COMPARISON-MARKER' not in response.text
         replies.append(response.json())
@@ -98,8 +106,10 @@ def test_readers_cannot_capture_and_writers_must_meet_instance_ceiling(
     assert denied.status_code == 403
     headers = key(app, 'read-write', 'AMBER')
     app.state.settings = replace(app.state.settings, max_tlp='GREEN')
-    for path, payload in (('/api/hunt-packages/from-guide', create),
-                          (f'/api/hunt-packages/{package_id}/guide-reviews', review)):
+    for path, payload in (
+        ('/api/hunt-packages/from-guide', create),
+        (f'/api/hunt-packages/{package_id}/guide-reviews', review),
+    ):
         response = client.post(path, json=payload, headers=headers)
         assert response.status_code == 404, response.text
     assert client.get(f'/api/hunt-packages/{package_id}/guide-changes', headers=headers).status_code == 404

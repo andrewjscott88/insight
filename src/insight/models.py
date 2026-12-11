@@ -1112,9 +1112,7 @@ class HuntGuideSnapshot(Base):
         CheckConstraint('revision >= 1 AND revision <= 32', name='hunt_guide_snapshot_revision'),
     )
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
-    package_id: Mapped[str] = mapped_column(
-        ForeignKey('hunt_packages.id', ondelete='CASCADE'), index=True
-    )
+    package_id: Mapped[str] = mapped_column(ForeignKey('hunt_packages.id', ondelete='CASCADE'), index=True)
     revision: Mapped[int] = mapped_column(Integer)
     content_hash: Mapped[str] = mapped_column(String(64), index=True)
     schema_version: Mapped[str] = mapped_column(String(80))

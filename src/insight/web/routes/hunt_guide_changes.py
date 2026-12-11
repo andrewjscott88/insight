@@ -20,8 +20,9 @@ def _errors() -> Iterator[None]:
     try:
         yield
     except LookupError as exc:
-        raise HTTPException(404, 'Saved guide comparison is unavailable',
-                            headers={'Cache-Control': 'no-store'}) from exc
+        raise HTTPException(
+            404, 'Saved guide comparison is unavailable', headers={'Cache-Control': 'no-store'}
+        ) from exc
     except services.TlpNotPermitted as exc:
         raise HTTPException(403, str(exc), headers={'Cache-Control': 'no-store'}) from exc
     except services.HuntPackageConflict as exc:
@@ -56,7 +57,9 @@ def _register_hunt_guide_change_routes(
 
     @router.get('/api/hunt-packages/{package_id}/guide-changes/compare')
     def compare(
-        request: Request, response: Response, package_id: str,
+        request: Request,
+        response: Response,
+        package_id: str,
         from_hash: Annotated[str, Query(pattern=r'^[0-9a-f]{64}$')],
         to_hash: Annotated[str, Query(pattern=r'^[0-9a-f]{64}$')],
     ) -> dict[str, Any]:
@@ -68,7 +71,10 @@ def _register_hunt_guide_change_routes(
 
     @router.post('/api/hunt-packages/{package_id}/guide-reviews', status_code=201)
     def review(
-        request: Request, response: Response, package_id: str, payload: HuntGuideReviewInput,
+        request: Request,
+        response: Response,
+        package_id: str,
+        payload: HuntGuideReviewInput,
     ) -> dict[str, Any]:
         ceiling = limit(request, response)
         with _errors(), acting(sessions, request) as db:

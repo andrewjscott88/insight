@@ -27,7 +27,10 @@ def _member(kind: MemberKind, identifier: str, label: str, facts: object) -> Gui
 
 
 def _members(
-    db: Session, guide: HuntGuide, reports: list[ReportRef], sweep: tuple[SweepEntry, ...],
+    db: Session,
+    guide: HuntGuide,
+    reports: list[ReportRef],
+    sweep: tuple[SweepEntry, ...],
     max_tlp: str | None,
 ) -> tuple[GuideMember, ...]:
     members = [
@@ -42,7 +45,9 @@ def _members(
             if queries:
                 members.append(
                     _member(
-                        'hunts', playbook.template.key, playbook.template.title,
+                        'hunts',
+                        playbook.template.key,
+                        playbook.template.title,
                         {
                             'techniques': playbook.technique_ids,
                             'queries': [asdict(query) for query in queries],
@@ -67,7 +72,9 @@ def _members(
             .where(
                 tuple_(Entity.kind, Entity.value).in_(values),
                 Document.id.in_([item.document_id for item in reports[:20]]),
-                Document.is_current.is_(True), Observation.review_status == 'accepted', *_visible(max_tlp),
+                Document.is_current.is_(True),
+                Observation.review_status == 'accepted',
+                *_visible(max_tlp),
             )
             .distinct()
         )
@@ -82,7 +89,12 @@ def _members(
 
 
 def _build_capture(
-    db: Session, kind: str, ref: str, *, max_tlp: str | None, when: datetime,
+    db: Session,
+    kind: str,
+    ref: str,
+    *,
+    max_tlp: str | None,
+    when: datetime,
 ) -> tuple[HuntGuide, list[ReportRef], tuple[str, ...], tuple[SweepEntry, ...], GuideSnapshotData]:
     """One source clock, current scalar dependency checks, then a second authoritative guide digest."""
     # Fresh identity maps see the caller's flushed writes and current rows without expiring
@@ -102,10 +114,16 @@ def _build_capture(
         raise HuntPackageConflict('The guide changed. Build it again before saving a review.')
     snapshot = GuideSnapshotData.model_validate(
         {
-            'guide_id': guide.id, 'kind': guide.kind, 'ref': guide.ref,
-            'guide_schema': guide.schema_version, 'content_hash': guide.content_hash,
-            'created_at': guide.created_at, 'valid_until': guide.valid_until, 'tlp': label,
-            'members': members, 'dependencies': dependencies,
+            'guide_id': guide.id,
+            'kind': guide.kind,
+            'ref': guide.ref,
+            'guide_schema': guide.schema_version,
+            'content_hash': guide.content_hash,
+            'created_at': guide.created_at,
+            'valid_until': guide.valid_until,
+            'tlp': label,
+            'members': members,
+            'dependencies': dependencies,
         }
     )
     return guide, reports, techniques, sweep, snapshot

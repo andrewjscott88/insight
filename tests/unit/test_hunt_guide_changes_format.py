@@ -23,10 +23,17 @@ from insight.hunt_guide_changes import (
 def capture(*members: GuideMember, **changes: object) -> GuideSnapshotData:
     return GuideSnapshotData.model_validate(
         {
-            'guide_id': 'guide-1', 'kind': 'theme', 'ref': 'ransomware',
-            'guide_schema': 'insight-hunt-guide-1', 'content_hash': 'a' * 64,
-            'created_at': '2026-12-10T12:00:00+00:00', 'valid_until': '2026-12-11T12:00:00+00:00',
-            'tlp': 'GREEN', 'members': members, 'dependencies': (), **changes,
+            'guide_id': 'guide-1',
+            'kind': 'theme',
+            'ref': 'ransomware',
+            'guide_schema': 'insight-hunt-guide-1',
+            'content_hash': 'a' * 64,
+            'created_at': '2026-12-10T12:00:00+00:00',
+            'valid_until': '2026-12-11T12:00:00+00:00',
+            'tlp': 'GREEN',
+            'members': members,
+            'dependencies': (),
+            **changes,
         }
     )
 
@@ -44,8 +51,9 @@ def test_four_member_sets_have_stable_added_removed_and_changed_members() -> Non
     assert tuple(delta.kind for delta in deltas) == kinds
     assert all([item.id for item in delta.added] == ['new'] for delta in deltas)
     assert all([item.id for item in delta.removed] == ['old'] for delta in deltas)
-    changed = guide_deltas(capture(member('hunts', 'same', 'First query')),
-                           capture(member('hunts', 'same', 'Revised query')))[1]
+    changed = guide_deltas(
+        capture(member('hunts', 'same', 'First query')), capture(member('hunts', 'same', 'Revised query'))
+    )[1]
     assert changed.added[0].id == changed.removed[0].id == 'same'
     assert changed.added[0].digest != changed.removed[0].digest
 

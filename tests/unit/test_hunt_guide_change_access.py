@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from sqlalchemy import delete, select, update
@@ -89,21 +89,27 @@ def test_sources_beyond_rendered_indicator_and_report_caps_still_authorize(db: S
         )
 
 
-def test_excluded_and_unrendered_indicator_verdicts_remain_dependencies(db: Session) -> None:
+@pytest.mark.parametrize('verdict', ['benign', 'malicious'])
+def test_excluded_and_unrendered_indicator_verdicts_remain_dependencies(
+    db: Session, verdict: Literal['benign', 'malicious']
+) -> None:
     """Regression: an exclusion or the hundred-item cap must not discard its label contributor."""
     doc = report(db, 'Many indicators', ' '.join(f'cap-{n:03}-fixture.net' for n in range(101)), tlp='GREEN')
     accept_all(db, doc)
     services.link_report(db, 'G1017', ActorLinkInput(document_id=doc.id, tlp='GREEN'))
-    entity = db.scalars(select(Entity).where(Entity.value == 'cap-100-fixture.net')).one()
+    # Equal report times sort these values descending: cap-000 is last when all 101 are eligible.
+    entity = db.scalars(select(Entity).where(Entity.value == 'cap-000-fixture.net')).one()
     assessment = services.assess_entity(
-        db, entity.id, AssessmentInput(verdict='benign', reason='Excluded candidate', tlp='GREEN')
+        db, entity.id, AssessmentInput(verdict=verdict, reason='Reviewed candidate', tlp='GREEN')
     )
     assert assessment is not None
     package = services.create_hunt_package_from_guide(db, 'actor', 'G1017', max_tlp='GREEN')
     snapshot = db.scalars(select(HuntGuideSnapshot)).one()
     data = decode_snapshot(snapshot.payload, snapshot.payload_sha256)
     assert ('assessment', entity.id) in {(dep.kind, dep.id) for dep in data.dependencies}
-    assert entity.id not in {member.id for member in data.members if member.kind == 'indicators'}
+    shown_indicators = {member.id for member in data.members if member.kind == 'indicators'}
+    assert len(shown_indicators) == 100
+    assert entity.id not in shown_indicators
     db.execute(update(EntityAssessment).where(EntityAssessment.entity_id == entity.id).values(tlp='AMBER'))
     with pytest.raises(LookupError):
         services.get_hunt_guide_changes(db, package.id, max_tlp='GREEN')
@@ -157,13 +163,23 @@ def test_second_session_changes_cannot_hide_behind_cached_orm_sources(
                 # Commit through another real Session after the first materialized its ORM objects.
                 with sessions.begin() as writer:
                     if change == 'description':
-                        writer.execute(update(ThreatActor).where(ThreatActor.id == actor_id).values(
-                            description='A concurrent analyst edit changes this guide.'
-                        ))
+                        writer.execute(
+                            update(ThreatActor)
+                            .where(ThreatActor.id == actor_id)
+                            .values(description='A concurrent analyst edit changes this guide.')
+                        )
                     else:
-                        writer.execute(update(Document).where(Document.id == doc_id).values(
-                            **({'title': 'Changed guide title'} if change == 'title' else {'tlp': 'AMBER'})
-                        ))
+                        writer.execute(
+                            update(Document)
+                            .where(Document.id == doc_id)
+                            .values(
+                                **(
+                                    {'title': 'Changed guide title'}
+                                    if change == 'title'
+                                    else {'tlp': 'AMBER'}
+                                )
+                            )
+                        )
             return result
 
         monkeypatch.setattr(hunt_snapshot_build, 'hunt_guide', guide)
@@ -223,7 +239,9 @@ def test_campaign_indicator_links_capture_their_historical_label_contributors(
         doc.is_current = False
     campaign = services.create_campaign(db, CampaignInput(name='Campaign history', tlp='GREEN'))
     services.link_threat(
-        db, 'campaign', campaign.id,
+        db,
+        'campaign',
+        campaign.id,
         ThreatLinkInput(target_kind='indicator', target_id=observation.entity_id, tlp='GREEN'),
         max_tlp='AMBER',
     )
@@ -251,8 +269,15 @@ def test_join_multiplication_cannot_silently_truncate_exploit_dependencies(
     entity = db.scalars(select(Entity).where(Entity.value == cve)).one()
     db.execute(delete(Observation).where(Observation.document_id == doc.id))
     for number in range(6):
-        db.add(Observation(document_id=doc.id, entity_id=entity.id, evidence=cve,
-                           start_offset=number * 20, end_offset=number * 20 + len(cve)))
+        db.add(
+            Observation(
+                document_id=doc.id,
+                entity_id=entity.id,
+                evidence=cve,
+                start_offset=number * 20,
+                end_offset=number * 20 + len(cve),
+            )
+        )
     for signal in ('poc', 'metasploit', 'exploit-db'):
         db.add(ExploitSignal(document_id=doc.id, cve=cve, signal=signal))
     db.flush()

@@ -159,7 +159,9 @@ def test_capture_labels_survive_item_removal_and_package_lowering(db: Session) -
     for item in view.items:
         services.remove_hunt_package_item(db, package_id, item.id, max_tlp='AMBER')
     lowered = services.update_hunt_package(
-        db, package_id, HuntPackageUpdate(tlp='GREEN', hypothesis='No label in this new text'),
+        db,
+        package_id,
+        HuntPackageUpdate(tlp='GREEN', hypothesis='No label in this new text'),
         max_tlp='AMBER',
     )
     assert lowered.tlp == 'AMBER'
@@ -175,12 +177,20 @@ def test_complete_payloads_and_history_cap_are_enforced_before_any_partial_commi
     manifest = decode_snapshot(first.payload, first.payload_sha256)
     assert {'document', 'actor_link', 'observation', 'entity'} <= {d.kind for d in manifest.dependencies}
     for revision in range(2, 33):
-        db.add(HuntGuideSnapshot(
-            package_id=package_id, revision=revision, content_hash=first.content_hash,
-            schema_version=first.schema_version, tlp=first.tlp, created_at=first.created_at,
-            valid_until=first.valid_until, payload=first.payload, payload_sha256=first.payload_sha256,
-            actor='synthetic retained review',
-        ))
+        db.add(
+            HuntGuideSnapshot(
+                package_id=package_id,
+                revision=revision,
+                content_hash=first.content_hash,
+                schema_version=first.schema_version,
+                tlp=first.tlp,
+                created_at=first.created_at,
+                valid_until=first.valid_until,
+                payload=first.payload,
+                payload_sha256=first.payload_sha256,
+                actor='synthetic retained review',
+            )
+        )
     db.flush()
     payload = review_payload(db, package_id)
     before = count(db, AuditEvent)

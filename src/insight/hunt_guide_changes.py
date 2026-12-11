@@ -20,8 +20,18 @@ GuideKind = Literal[
 ]
 MemberKind = Literal['techniques', 'hunts', 'sources', 'indicators']
 SourceKind = Literal[
-    'document', 'actor', 'actor_link', 'software_link', 'claim', 'assessment', 'campaign',
-    'threat_link', 'observation', 'entity', 'technique_tag', 'exploit_signal',
+    'document',
+    'actor',
+    'actor_link',
+    'software_link',
+    'claim',
+    'assessment',
+    'campaign',
+    'threat_link',
+    'observation',
+    'entity',
+    'technique_tag',
+    'exploit_signal',
 ]
 
 
@@ -122,7 +132,10 @@ def member_digest(value: object) -> str:
 def encode_snapshot(snapshot: GuideSnapshotData) -> tuple[str, str]:
     """Canonical payload and integrity digest. Integrity does not grant access."""
     payload = json.dumps(
-        snapshot.model_dump(mode='json'), sort_keys=True, separators=(',', ':'), ensure_ascii=False,
+        snapshot.model_dump(mode='json'),
+        sort_keys=True,
+        separators=(',', ':'),
+        ensure_ascii=False,
         allow_nan=False,
     )
     if len(payload.encode()) > MAX_GUIDE_SNAPSHOT_BYTES:

@@ -84,8 +84,13 @@ def _hypothesis(guide: HuntGuide, items: list[HuntPackageItemInput]) -> str:
 
 
 def create_hunt_package_from_guide(
-    db: Session, kind: str, ref: str, *, max_tlp: str | None = None,
-    expected_hash: str | None = None, now: datetime | None = None,
+    db: Session,
+    kind: str,
+    ref: str,
+    *,
+    max_tlp: str | None = None,
+    expected_hash: str | None = None,
+    now: datetime | None = None,
 ) -> HuntPackage:
     """Rebuild and save a new draft; never publish, execute, or infer a group for another subject kind.
 
@@ -95,9 +100,7 @@ def create_hunt_package_from_guide(
     """
     with db.begin_nested():
         when = now or datetime.now(UTC)
-        guide, reports, techniques, sweep, capture = _build_capture(
-            db, kind, ref, max_tlp=max_tlp, when=when
-        )
+        guide, reports, techniques, sweep, capture = _build_capture(db, kind, ref, max_tlp=max_tlp, when=when)
         if expected_hash is not None and guide.content_hash != expected_hash:
             raise HuntPackageConflict('The guide changed. Build and review it again before saving.')
         items = _items(db, reports, techniques, sweep, max_tlp)

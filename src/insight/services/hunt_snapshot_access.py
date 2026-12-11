@@ -28,12 +28,18 @@ from .tlp import visible_levels
 
 _MISSING = 'Saved guide comparison is unavailable'
 _TABLES: dict[SourceKind, Any] = {
-    'document': Document.__table__, 'actor': ThreatActor.__table__,
-    'actor_link': ActorDocument.__table__, 'software_link': SoftwareDocument.__table__,
-    'claim': IndustryClaim.__table__, 'assessment': EntityAssessment.__table__,
-    'campaign': Campaign.__table__, 'threat_link': ThreatLink.__table__,
-    'observation': Observation.__table__, 'entity': Entity.__table__,
-    'technique_tag': DocumentTechnique.__table__, 'exploit_signal': ExploitSignal.__table__,
+    'document': Document.__table__,
+    'actor': ThreatActor.__table__,
+    'actor_link': ActorDocument.__table__,
+    'software_link': SoftwareDocument.__table__,
+    'claim': IndustryClaim.__table__,
+    'assessment': EntityAssessment.__table__,
+    'campaign': Campaign.__table__,
+    'threat_link': ThreatLink.__table__,
+    'observation': Observation.__table__,
+    'entity': Entity.__table__,
+    'technique_tag': DocumentTechnique.__table__,
+    'exploit_signal': ExploitSignal.__table__,
 }
 
 
@@ -66,12 +72,15 @@ def _source_conditions(kind: SourceKind, table: Any, levels: tuple[str, ...]) ->
     if 'tlp' in table.c:
         conditions.append(table.c.tlp.in_(levels))
     if kind in (
-        'actor_link', 'software_link', 'claim', 'threat_link',
-        'observation', 'technique_tag', 'exploit_signal',
+        'actor_link',
+        'software_link',
+        'claim',
+        'threat_link',
+        'observation',
+        'technique_tag',
+        'exploit_signal',
     ):
-        conditions.append(
-            or_(table.c.document_id.is_(None), _document_exists(table.c.document_id, levels))
-        )
+        conditions.append(or_(table.c.document_id.is_(None), _document_exists(table.c.document_id, levels)))
     if kind == 'claim':
         # A missing local actor is caught by its separately captured dependency. Catalog IDs have no row.
         actor = ThreatActor.__table__

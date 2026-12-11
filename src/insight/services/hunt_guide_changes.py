@@ -40,17 +40,17 @@ def _clock(now: datetime | None) -> datetime:
 
 def _parent(db: Session, package_id: str, max_tlp: str | None) -> Mapping[str, Any]:
     table = HuntPackage.__table__
-    row = db.execute(
-        select(table).where(table.c.id == package_id, table.c.tlp.in_(visible_levels(max_tlp)))
-    ).mappings().first()
+    row = (
+        db.execute(select(table).where(table.c.id == package_id, table.c.tlp.in_(visible_levels(max_tlp))))
+        .mappings()
+        .first()
+    )
     if row is None:
         raise LookupError(_MISSING)
     return row
 
 
-def _row(
-    db: Session, package_id: str, *, content_hash: str | None = None
-) -> Mapping[str, Any] | None:
+def _row(db: Session, package_id: str, *, content_hash: str | None = None) -> Mapping[str, Any] | None:
     table = HuntGuideSnapshot.__table__
     stmt = select(table).where(table.c.package_id == package_id)
     if content_hash is not None:
@@ -58,15 +58,14 @@ def _row(
     return db.execute(stmt.order_by(table.c.revision.desc()).limit(1)).mappings().first()
 
 
-def _read(
-    db: Session, row: Mapping[str, Any] | None, max_tlp: str | None
-) -> tuple[GuideSnapshotData, str]:
+def _read(db: Session, row: Mapping[str, Any] | None, max_tlp: str | None) -> tuple[GuideSnapshotData, str]:
     if row is None or row['tlp'] not in visible_levels(max_tlp):
         raise LookupError(_MISSING)
     try:
         data = decode_snapshot(str(row['payload']), str(row['payload_sha256']))
         if (
-            row['content_hash'] != data.content_hash or row['schema_version'] != data.guide_schema
+            row['content_hash'] != data.content_hash
+            or row['schema_version'] != data.guide_schema
             or row['tlp'] != data.tlp
             or datetime.fromisoformat(str(row['created_at'])) != datetime.fromisoformat(data.created_at)
             or datetime.fromisoformat(str(row['valid_until'])) != datetime.fromisoformat(data.valid_until)
@@ -81,27 +80,42 @@ def _info(data: GuideSnapshotData, row: Mapping[str, Any] | None = None) -> Guid
     return GuideCaptureInfo(
         snapshot_id=str(row['id']) if row else None,
         revision=int(row['revision']) if row else None,
-        guide_id=data.guide_id, kind=data.kind, ref=data.ref,
-        content_hash=data.content_hash, guide_schema=data.guide_schema,
-        created_at=data.created_at, valid_until=data.valid_until, captured_tlp=data.tlp,
+        guide_id=data.guide_id,
+        kind=data.kind,
+        ref=data.ref,
+        content_hash=data.content_hash,
+        guide_schema=data.guide_schema,
+        created_at=data.created_at,
+        valid_until=data.valid_until,
+        captured_tlp=data.tlp,
     )
 
 
 def _comparison(
-    db: Session, package_id: str, before: GuideSnapshotData, after: GuideSnapshotData,
-    before_row: Mapping[str, Any], after_row: Mapping[str, Any] | None,
-    max_tlp: str | None, when: datetime,
+    db: Session,
+    package_id: str,
+    before: GuideSnapshotData,
+    after: GuideSnapshotData,
+    before_row: Mapping[str, Any],
+    after_row: Mapping[str, Any] | None,
+    max_tlp: str | None,
+    when: datetime,
 ) -> GuideChanges:
     # Authorization is repeated after the current build and diff operands have been selected.
     label = most_restrictive(
-        str(_parent(db, package_id, max_tlp)['tlp']), before.tlp, after.tlp,
+        str(_parent(db, package_id, max_tlp)['tlp']),
+        before.tlp,
+        after.tlp,
         _authorize_dependencies(db, before.dependencies, max_tlp),
         _authorize_dependencies(db, after.dependencies, max_tlp),
     )
     return GuideChanges.model_validate(
         {
-            'package_id': package_id, 'available': True, 'tlp': label,
-            'before': _info(before, before_row), 'after': _info(after, after_row),
+            'package_id': package_id,
+            'available': True,
+            'tlp': label,
+            'before': _info(before, before_row),
+            'after': _info(after, after_row),
             'content_changed': before.content_hash != after.content_hash,
             'expired': datetime.fromisoformat(before.valid_until) <= when,
             'deltas': guide_deltas(before, after),
@@ -110,7 +124,11 @@ def _comparison(
 
 
 def get_hunt_guide_changes(
-    db: Session, package_id: str, *, max_tlp: str | None = None, now: datetime | None = None,
+    db: Session,
+    package_id: str,
+    *,
+    max_tlp: str | None = None,
+    now: datetime | None = None,
 ) -> GuideChanges:
     """Latest saved review versus a fresh guide. A legacy package has no reconstructable baseline."""
     parent = _parent(db, package_id, max_tlp)
@@ -118,7 +136,9 @@ def get_hunt_guide_changes(
     if row is None:
         return GuideChanges.model_validate(
             {
-                'package_id': package_id, 'available': False, 'tlp': parent['tlp'],
+                'package_id': package_id,
+                'available': False,
+                'tlp': parent['tlp'],
                 'notice': 'No guide comparison was saved with this package. Build and save a new guide '
                 'to start a history; its earlier contents cannot be reconstructed from a hash.',
             }
@@ -130,8 +150,13 @@ def get_hunt_guide_changes(
 
 
 def compare_hunt_guide_hashes(
-    db: Session, package_id: str, from_hash: str, to_hash: str, *,
-    max_tlp: str | None = None, now: datetime | None = None,
+    db: Session,
+    package_id: str,
+    from_hash: str,
+    to_hash: str,
+    *,
+    max_tlp: str | None = None,
+    now: datetime | None = None,
 ) -> GuideChanges:
     """From is the newest stored capture of its hash; to is a stored capture, or the matching live guide."""
     _parent(db, package_id, max_tlp)
@@ -156,7 +181,8 @@ def _lock_parent(db: Session, package_id: str, max_tlp: str | None) -> None:
     found = db.scalar(
         update(HuntPackage)
         .where(
-            HuntPackage.id == package_id, HuntPackage.tlp.in_(visible_levels(max_tlp)),
+            HuntPackage.id == package_id,
+            HuntPackage.tlp.in_(visible_levels(max_tlp)),
             HuntPackage.status != 'retired',
         )
         .values(updated_at=HuntPackage.updated_at)
@@ -168,7 +194,11 @@ def _lock_parent(db: Session, package_id: str, max_tlp: str | None) -> None:
 
 
 def _store_capture(
-    db: Session, package_id: str, data: GuideSnapshotData, *, max_tlp: str | None,
+    db: Session,
+    package_id: str,
+    data: GuideSnapshotData,
+    *,
+    max_tlp: str | None,
     previous_snapshot_id: str | None,
 ) -> GuideCaptureInfo:
     parent = _parent(db, package_id, max_tlp)
@@ -193,9 +223,17 @@ def _store_capture(
     found = db.scalar(
         insert(HuntGuideSnapshot)
         .values(
-            id=identifier, package_id=package_id, revision=revision, content_hash=data.content_hash,
-            schema_version=data.guide_schema, tlp=label, created_at=data.created_at,
-            valid_until=data.valid_until, payload=payload, payload_sha256=digest, actor=_who(db),
+            id=identifier,
+            package_id=package_id,
+            revision=revision,
+            content_hash=data.content_hash,
+            schema_version=data.guide_schema,
+            tlp=label,
+            created_at=data.created_at,
+            valid_until=data.valid_until,
+            payload=payload,
+            payload_sha256=digest,
+            actor=_who(db),
         )
         .on_conflict_do_nothing()
         .returning(HuntGuideSnapshot.id)
@@ -210,23 +248,40 @@ def _store_capture(
     updated = db.scalar(
         update(HuntPackage)
         .where(HuntPackage.id == package_id, HuntPackage.tlp.in_(visible_levels(max_tlp)))
-        .values(tlp=label, updated_at=max(datetime.fromisoformat(str(parent['updated_at'])),
-                                          datetime.fromisoformat(data.created_at)).isoformat())
+        .values(
+            tlp=label,
+            updated_at=max(
+                datetime.fromisoformat(str(parent['updated_at'])), datetime.fromisoformat(data.created_at)
+            ).isoformat(),
+        )
         .returning(HuntPackage.id)
     )
     if updated is None:
         raise LookupError(_MISSING)
     audit(
-        db, 'hunt.guide.review', package_id,
-        json.dumps({'snapshot_id': identifier, 'revision': revision, 'content_hash': data.content_hash,
-                    'tlp': label}, sort_keys=True),
+        db,
+        'hunt.guide.review',
+        package_id,
+        json.dumps(
+            {
+                'snapshot_id': identifier,
+                'revision': revision,
+                'content_hash': data.content_hash,
+                'tlp': label,
+            },
+            sort_keys=True,
+        ),
     )
     return _info(data, {'id': identifier, 'revision': revision})
 
 
 def review_hunt_guide(
-    db: Session, package_id: str, payload: HuntGuideReviewInput, *,
-    max_tlp: str | None = None, now: datetime | None = None,
+    db: Session,
+    package_id: str,
+    payload: HuntGuideReviewInput,
+    *,
+    max_tlp: str | None = None,
+    now: datetime | None = None,
 ) -> GuideCaptureInfo:
     """Append an explicit, audited review. Never rewrite package items, prior captures or query text."""
     when = _clock(now)

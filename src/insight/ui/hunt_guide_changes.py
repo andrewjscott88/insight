@@ -17,12 +17,19 @@ from .typography import heading
 from .workspace import Workspace
 
 _NAMES = {
-    'techniques': 'Techniques', 'hunts': 'Hunt examples', 'sources': 'Sources', 'indicators': 'Indicators'
+    'techniques': 'Techniques',
+    'hunts': 'Hunt examples',
+    'sources': 'Sources',
+    'indicators': 'Indicators',
 }
 
 
 def render_guide_changes(
-    ws: Workspace, package_id: str, *, editable: bool, on_review: Callable[[], None],
+    ws: Workspace,
+    package_id: str,
+    *,
+    editable: bool,
+    on_review: Callable[[], None],
 ) -> None:
     if not ws.authorized() or not ws.allowed(Permission.READ):
         return
@@ -69,9 +76,13 @@ def render_guide_changes(
                     'Open the current guide before saving a review.'
                 ).classes('prose')
             for delta in state.deltas:
-                with ui.expansion(
-                    f'{_NAMES[delta.kind]}: {len(delta.added)} added, {len(delta.removed)} removed'
-                ).classes('w-full').mark(f'hunt-guide-diff-{delta.kind}'):
+                with (
+                    ui.expansion(
+                        f'{_NAMES[delta.kind]}: {len(delta.added)} added, {len(delta.removed)} removed'
+                    )
+                    .classes('w-full')
+                    .mark(f'hunt-guide-diff-{delta.kind}')
+                ):
                     for label, members in (('Added', delta.added), ('Removed from the guide', delta.removed)):
                         for member in members:
                             ui.label(f'{label}: {member.label}').classes('prose break-value')
@@ -113,8 +124,11 @@ def render_guide_changes(
             clear_preview()
             reviewed_hash = None
             if (
-                not ws.authorized() or not ws.allowed(Permission.READ)
-                or state is None or state.before is None or state.after is None
+                not ws.authorized()
+                or not ws.allowed(Permission.READ)
+                or state is None
+                or state.before is None
+                or state.after is None
             ):
                 state, reviewed_hash = None, None
                 detail.refresh()
@@ -123,7 +137,8 @@ def render_guide_changes(
                 with ws.read() as db:
                     checked = services.get_hunt_guide_changes(db, package_id, max_tlp=ceiling())
                     if (
-                        checked.before is None or checked.after is None
+                        checked.before is None
+                        or checked.after is None
                         or checked.before.snapshot_id != state.before.snapshot_id
                         or checked.after.content_hash != state.after.content_hash
                     ):
@@ -155,8 +170,12 @@ def render_guide_changes(
             nonlocal state, reviewed_hash
             clear_preview()
             if (
-                not ws.authorized() or not ws.allowed(Permission.HUNTING) or not editable
-                or state is None or state.before is None or state.after is None
+                not ws.authorized()
+                or not ws.allowed(Permission.HUNTING)
+                or not editable
+                or state is None
+                or state.before is None
+                or state.after is None
                 or state.before.snapshot_id is None
                 or reviewed_hash != state.after.content_hash
             ):
