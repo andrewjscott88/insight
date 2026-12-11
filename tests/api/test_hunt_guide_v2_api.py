@@ -208,10 +208,7 @@ def test_local_actor_keeps_its_identity_and_canonical_catalog_mapping_provenance
     assert document['tlp'] == 'GREEN'
     group = library().groups['G0016']
     mappings = [
-        item
-        for hunt in document['hunts']
-        for item in hunt['evidence']
-        if item['kind'] == 'catalog_mapping'
+        item for hunt in document['hunts'] for item in hunt['evidence'] if item['kind'] == 'catalog_mapping'
     ]
     assert mappings
     assert all(

@@ -47,9 +47,7 @@ def v2_payload(guide: HuntGuide) -> dict[str, Any]:
     """
     guide = bounded(guide)
     derived_titles = {
-        f'Playbook {number}: {hunt.title}'
-        for number, hunt in enumerate(guide.hunts, 1)
-        if hunt.template_id
+        f'Playbook {number}: {hunt.title}' for number, hunt in enumerate(guide.hunts, 1) if hunt.template_id
     }
     context = replace(guide, sections=tuple(s for s in guide.sections if s.title not in derived_titles))
     context = bounded(context, text_budget=40_000 - hunt_narrative_characters(guide.hunts))

@@ -103,9 +103,7 @@ def _playbook_notes(playbook: ActorPlaybook, lib: Library, group: Group | None) 
     return tuple(notes)
 
 
-def _actor_hunt(
-    playbook: ActorPlaybook, guide: HuntGuide, lib: Library, group: Group | None
-) -> PlannedHunt:
+def _actor_hunt(playbook: ActorPlaybook, guide: HuntGuide, lib: Library, group: Group | None) -> PlannedHunt:
     template = playbook.template
     evidence = _playbook_evidence(playbook, guide, group)
     refs = tuple(item.id for item in evidence)
