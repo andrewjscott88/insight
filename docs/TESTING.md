@@ -52,6 +52,30 @@ directory for each census/runtime process, so generated cache files do not chang
 documentation inventory. Plain `pytest` still supports a single-process development
 run. See [ADR 0074](adr/0074-complete-sqlite-test-batches.md) for coverage and artifact requirements.
 
+### SQLite publication lock diagnostics
+
+[Issue #196](https://github.com/andrewjscott88/insight/issues/196) records one failed paired digest
+publication on Python 3.15.2; a successful retry did not establish its cause. The existing paired race
+now retains at most 256 diagnostic events and metadata for eight connections, emitted only if the test
+fails. The original failure remains a failure. The test still runs four paired publications per case,
+with its existing 10-second barrier, 15-second result deadlines, transaction boundaries and assertions.
+
+The failure section records Python/SQLite/SQLAlchemy versions, Python build/GIL flags, journal mode,
+the observed busy timeout and transaction mode, and monotonic per-worker stages around composition,
+the barrier, the upsert, and commit/rollback. SQLite failures include their numeric and symbolic codes.
+Connection settings are read once per observed connection; the observer never changes them. SQL text,
+SQL parameters, exception messages, actor values, database paths and report contents are excluded.
+Ordinary observer errors cannot change the publication result; at most 16 fixed phase labels record
+these errors without their exception type, message or data. Cancellation exceptions still propagate.
+The helper's own privacy, bounded-buffer and exception-preservation tests run on the normal test path.
+
+If this failure recurs, retain the original job/JUnit/batch log and this diagnostic section. Stop repeated
+retries. A focused reproduction must use the failing Python build, SQLite library, dependency lock and
+coverage configuration, with a fixed attempt limit agreed before starting. Compare worker stages and
+transaction state before attributing the lock to a slow writer, cursor/transaction lifecycle or runtime
+contention. Do not raise the busy timeout, serialize the writers, or weaken atomicity assertions without
+evidence identifying the mechanism. Historical issue #196 remains unresolved by diagnostics alone.
+
 ## Principles
 
 R18's [template contract](HUNT_TEMPLATES.md) has separate metadata, Sigma-draft and fixture-declaration
