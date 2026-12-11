@@ -150,6 +150,16 @@ def record_actor_alias_decision(
             .returning(ActorAliasDecision.id)
         )
     if saved_id is None:
+        # A concurrent winner may have raised the label since our first read.
+        visible_id = db.scalar(
+            select(ActorAliasDecision.id).where(
+                ActorAliasDecision.group_ref == group.id,
+                ActorAliasDecision.candidate_id == candidate_id,
+                ActorAliasDecision.tlp.in_(visible_levels(max_tlp)),
+            )
+        )
+        if visible_id is None:
+            raise LookupError('Alias candidate not found')
         raise AliasDecisionConflict('This review changed. Refresh it before saving.')
     saved = db.get(ActorAliasDecision, saved_id, populate_existing=True)
     if saved is None:

@@ -27,7 +27,13 @@ def _candidate(db: Session, ref: str = 'G1045', name: str = 'RedMike') -> str:
 def test_pending_approval_rejection_and_idempotency_keep_group_identities_separate(db: Session) -> None:
     candidate = _candidate(db)
     doc, _ = services.ingest(
-        db, DocumentInput(title='Synthetic name mention', body='RedMike was mentioned.', tlp='CLEAR')
+        db,
+        DocumentInput(
+            title='Synthetic name mention',
+            body='RedMike was mentioned.',
+            source_name='Synthetic alias review fixture',
+            tlp='CLEAR',
+        ),
     )
     before = services.resolve_group(db, 'G1045')
     assert 'RedMike' not in before.names
