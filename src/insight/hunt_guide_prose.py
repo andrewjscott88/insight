@@ -88,10 +88,14 @@ def bounded_annotations(
     """Retain only valid, complete tokens that remain after text caps, in their supplied order."""
     references = tuple(dict.fromkeys(value for value in reference_urls[:64] if reference_url(value)))
     identifiers = tuple(dict.fromkeys(value for value in code_identifiers[:64] if _identifier(value)))
+    if not references and not identifiers:
+        return (), ()
+    reference_set = set(references)
+    identifier_set = set(identifiers)
     found = {
         (value, kind)
         for line in lines[:150]
-        for _, _, value, kind in _spans(line, set(references), set(identifiers))
+        for _, _, value, kind in _spans(line, reference_set, identifier_set)
     }
     return (
         tuple(value for value in references if (value, 'url') in found),
@@ -116,6 +120,9 @@ def prose_line(
     """Defang all ordinary prose, preserving only the builder's complete approved literal tokens."""
     references = {value for value in reference_urls[:64] if reference_url(value)}
     identifiers = {value for value in code_identifiers[:64] if _identifier(value)}
+    if not references and not identifiers:
+        plain = defang(text)
+        return markdown_text(plain) if markdown else plain
     parts = []
     position = 0
     for start, end, value, kind in _spans(text, references, identifiers):
