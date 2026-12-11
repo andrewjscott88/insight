@@ -34,9 +34,12 @@ def test_sector_prevalence_ties_are_stable_and_unknown_methods_do_not_become_evi
     groups = (ids, (), ids)
     ranked = rank_techniques(ids, {}, group_techniques=groups, playbook_ids=(), sector_prevalence=True)
     assert [item.id for item in ranked] == ['T1003.001', 'T1059.001', 'T1082', 'T1059.003']
-    assert rank_techniques(
-        reversed(ids), {}, group_techniques=reversed(groups), playbook_ids=(), sector_prevalence=True
-    ) == ranked
+    assert (
+        rank_techniques(
+            reversed(ids), {}, group_techniques=reversed(groups), playbook_ids=(), sector_prevalence=True
+        )
+        == ranked
+    )
     assert rank_techniques((), {'T9999': ('hidden',)}, group_techniques=(), sector_prevalence=True) == ()
 
 
@@ -57,8 +60,6 @@ def test_finance_and_government_print_different_prevalence_lists() -> None:
             item.catalog_groups == sum(item.id in group.techniques for group in groups)
             for item in ranked[sector]
         )
-    assert {item.id for item in ranked['finance'][:12]} != {
-        item.id for item in ranked['government'][:12]
-    }
+    assert {item.id for item in ranked['finance'][:12]} != {item.id for item in ranked['government'][:12]}
     assert ranked['finance'][0].id == 'T1588.002'
     assert ranked['government'][0].id == 'T1204.002'
