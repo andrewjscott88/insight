@@ -1,0 +1,45 @@
+{
+  "format": "insight-hunt-template-fixtures-1",
+  "template_id": "dll-user-path",
+  "sigma_rule_id": "1e6f7db0-2460-5c00-a43e-a4ab5e3a2e9f",
+  "evaluation": "not_run",
+  "limitations": "Synthetic single-event field mappings describe intended candidates and counterexamples. No rule or backend has evaluated them; a candidate is not a maliciousness verdict.",
+  "cases": [
+    {
+      "id": "user-folder-library",
+      "description": "Synthetic user folder library input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\writer.exe",
+        "ImageLoaded": "C:\\Users\\Synthetic\\AppData\\Local\\synthetic.dll"
+      }
+    },
+    {
+      "id": "shared-data-library",
+      "description": "Synthetic shared data library input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\writer.exe",
+        "ImageLoaded": "C:\\ProgramData\\Synthetic\\synthetic.dll"
+      }
+    },
+    {
+      "id": "system-folder-library",
+      "description": "Synthetic system folder library input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\writer.exe",
+        "ImageLoaded": "C:\\Windows\\System32\\synthetic.dll"
+      }
+    },
+    {
+      "id": "other-file-extension",
+      "description": "Synthetic other file extension input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\writer.exe",
+        "ImageLoaded": "C:\\Users\\Synthetic\\synthetic.exe"
+      }
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "format": "insight-hunt-template-legacy-digests-1",
+  "source_commit": "bbf3054eb9c68c22d3e5b985effc625d3ce4ab75",
+  "query_key_order": [
+    "encoded-powershell",
+    "wmi-child-process",
+    "lsass-dump-command",
+    "scheduled-task",
+    "run-key",
+    "password-filter",
+    "dll-user-path",
+    "archive-utility"
+  ],
+  "templates": [
+    {
+      "id": "encoded-powershell",
+      "record_sha256": "7cfe36017f2d75a143ae96c68241fda8b70d04faad3610b5dd1b9af10f001457",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "6122a672b08873fed18ef2dc016b38609dfb498f6d3aae6ae65744db59458759"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - CIM",
+          "sha256": "c4bb442877eec5e36c9bd86877d004f9ac8e418754e96e62a712ddb33fbea289"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "129a001ce63f57cc944e077f7278ac876fa903f97b8ac578133cb63b32ee6416"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "ae456d79c287a6f096cc3bb83ab4d274a832b0cc1037d7f2aad637a7529eab56"
+        }
+      ]
+    },
+    {
+      "id": "lsass-dump-command",
+      "record_sha256": "2ad86f7f521084970788b3090971cd34ab0a957532bfb0c28d4a289f3b8077eb",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "f7c35b8316856b37eddfbb25b023691e3b1ce6fed53d6a8723907465bd01c0ec"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - CIM",
+          "sha256": "355a098d7e654ddeb9604fab569dfe791637efd8898a237113dbce863645db7f"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "345fb9077359db1ef358ebe8d1c407b7350437dbee6ea7f63794a1bb4880552b"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "0d3fc9436798f60022468f53870e4bc71439ba8b24a5e9882e6801cff15bfee4"
+        }
+      ]
+    },
+    {
+      "id": "password-filter",
+      "record_sha256": "8e3dcf4be7d43a1760285de141659cf7a23af445987d198c969054cae32ce7ca",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "69e2dc41b5dce6c6d671f3792cabba08813852acf4167ef370b0c2241d4ddaea"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - CIM",
+          "sha256": "988328a250c07755790adb9a4ebaea83bf590e9f010265119c4f3cfb7494ea15"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "80dd833a9c9861ba10682ed21ab1175900e15f45b63c98714d953a195e74a692"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "6a17c3312aa83d36dce69422429647280283e1501dc52bad51b6f9b8f24bd679"
+        }
+      ]
+    },
+    {
+      "id": "scheduled-task",
+      "record_sha256": "08a670241b1060e115fa47a9c3129a5d78ca4c9ac714993982d279d3a4cbcba1",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "2d50ad1834322fcda270d97bff159d7b3ff89fd5aa732c55634dfdba739cd9ff"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - CIM",
+          "sha256": "96ef0e9fbcf0a25bd19edf4b3bd7a8b982cc92f862a6a1fbb1fec10f09d3633f"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "d7bed9d0ee872ea43b828c911d9b901bc52236fda6f1537fe03984c4fb93ca7d"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "074dc130891e74fe78d58e0582f58f6fb1490c06fadf5a7a66203fe545308a7a"
+        }
+      ]
+    },
+    {
+      "id": "run-key",
+      "record_sha256": "34fca7e24d3367d7b88659c65b676a8c4a5522f6236d68f4707eebc7b984c339",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "5aa03f8d35907d1e70f483e86bcbf3184680eca7908298116ff526e2bac74a64"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - CIM",
+          "sha256": "5e544a027dc9da1d8722b3fb2be92481c40643075328a23f3b85a3b952e66fa1"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "a3a3b6e67fb2d5f01e6ddba5953aed5a0102e1a73a949f10ea8ba1404bd4edb5"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "cfb8d375558f7ebd234d95b741a76d7fa27d799c452625c0c426736ca9792f30"
+        }
+      ]
+    },
+    {
+      "id": "wmi-child-process",
+      "record_sha256": "2434c44ea73c24028e145b0b3efc25e4f7ac99c34a3d446e5fba4f178702782a",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "14209fdcfc3800b1e31d6e1d93cc0466e1e647d7f4d091b25b4d6e982c79b70b"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - CIM",
+          "sha256": "f06d6ce8f0a4454accee58e1395a85a00e029024a4a9f355ab2b8b680daacd83"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "6ccca0113e8cf7b29169ee3cee9127031f926ef0e789d0cd175f4120dbd53086"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "33bd9e6ac0b804677fb1b48c03dbc4fda86e8da7042e7e3fc9949eb154fed2b6"
+        }
+      ]
+    },
+    {
+      "id": "dll-user-path",
+      "record_sha256": "4b4316f901483ff6d0fd8b3ecf25539e08d17cd8a8ee91611a8a7caf4b6d4403",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "c4ae59e986027435bbb5fc9413618156e322bad227149ddf714458eb79d68d1a"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - Sysmon",
+          "sha256": "ce1253e06db7c82542c537800f6d73b892fd77eda7e320c1a5f43caa9da5450d"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "f6b3addc2e374ca71076f4cf26a093fd41ed5df5525aa869089984f63b55fdab"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "e4c8e0646b7913321ff4328e156e659122460c67fe7d8153f8f7ae9e3904b231"
+        }
+      ]
+    },
+    {
+      "id": "archive-utility",
+      "record_sha256": "b564ad29ff430d068ac1fb011553146d86c10b2060fd60e6d412949b996811a8",
+      "queries": [
+        {
+          "language": "kql",
+          "title": "Microsoft Defender KQL",
+          "sha256": "706de701f085f8dc0e52391f0dfaff99b034dad25d118ceb40ed47b7826d3588"
+        },
+        {
+          "language": "spl",
+          "title": "Splunk SPL - CIM",
+          "sha256": "469bf4873b39d88cf24befe6ae84d73c497c3bc08ed1c091ff2ee95b5e55201b"
+        },
+        {
+          "language": "elastic-eql",
+          "title": "Elastic EQL - ECS",
+          "sha256": "3c6d2c2908c3473d2cd6489f6ebacd76a6b8cf346b3004b352c01ab08766731f"
+        },
+        {
+          "language": "security-onion",
+          "title": "Security Onion Hunt - OQL",
+          "sha256": "2d8c9cee5d34a6d6fd80f2d9ae0aa80a884d0a671b23b94d90e261bd7813eb59"
+        }
+      ]
+    }
+  ]
+}

@@ -554,6 +554,25 @@ class HuntPackageItemInput(BaseModel):
     target_id: DocumentId
 
 
+class HuntGuideReviewInput(BaseModel):
+    """Explicitly accept the currently previewed guide; both optimistic preconditions are required."""
+
+    model_config = ConfigDict(frozen=True, extra='forbid')
+    expected_hash: str = Field(pattern=r'^[0-9a-f]{64}$')
+    previous_snapshot_id: DocumentId
+
+
+class HuntGuideSaveInput(BaseModel):
+    """Save a new package from the exact guide the caller reviewed."""
+
+    model_config = ConfigDict(frozen=True, extra='forbid')
+    kind: Literal[
+        'theme', 'actor', 'software', 'cve', 'document', 'exploit', 'indicator', 'campaign', 'industry'
+    ]
+    ref: str = Field(min_length=1, max_length=120)
+    expected_hash: str = Field(pattern=r'^[0-9a-f]{64}$')
+
+
 class HuntPackageInput(BaseModel):
     """``POST /api/hunt-packages``: a draft hunt package. TLP markings in the text, the group and any items
     raise the label."""
@@ -852,6 +871,16 @@ class ActorCampaignInput(BaseModel):
     campaign_id: DocumentId
     note: str = Field(default='', max_length=2_000)
     tlp: TLP = 'CLEAR'
+
+
+class ActorAliasDecisionInput(BaseModel):
+    """Review an exact catalog candidate; a stale revision cannot overwrite another review."""
+
+    model_config = ConfigDict(frozen=True, extra='forbid')
+    decision: Literal['approved', 'rejected']
+    expected_revision: int = Field(ge=0)
+    reason: str = Field(default='', max_length=2_000)
+    tlp: TLP = DEFAULT_TLP
 
 
 class IndustryClaimInput(BaseModel):

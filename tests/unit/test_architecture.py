@@ -29,8 +29,9 @@ SQL_BUILDERS = {'select', 'insert', 'update', 'delete', 'func', 'or_', 'and_', '
 ORM_CLASSES = {'Document', 'Entity', 'Observation', 'Note', 'AuditEvent', 'KEVRecord', 'WatchTerm'}
 ORM_CLASSES |= {'SourceRating', 'HuntPackage', 'HuntPackageItem', 'Sighting', 'CaseJudgement'}
 ORM_CLASSES |= {'CaseJudgementItem', 'CaseGap', 'CaseVersion'}
-ORM_CLASSES |= {'SoftwareDocument'}
+ORM_CLASSES |= {'SoftwareDocument', 'HuntGuideSnapshot'}
 ORM_CLASSES |= {'ActorCampaign'}
+ORM_CLASSES |= {'ActorAliasDecision'}
 ORM_CLASSES |= {'OperatorSource'}
 ORM_CLASSES |= {'SourceRun', 'Enrichment', 'ApiKey', 'Job', 'Schedule', 'FetchState', 'EntityAssessment'}
 ORM_CLASSES |= {'DocumentTechnique', 'SourceSwitch', 'LookupFailure'}
@@ -133,10 +134,15 @@ def test_ui_does_not_depend_on_the_api_module(path: Path) -> None:
 #: Service functions that read or change reports. Every call from the API must pass the caller's TLP limit
 #: (``max_tlp=``), or a TLP-limited API key could see reports above its limit (ADR 0014).
 TLP_AWARE_SERVICES = {
+    'actor_alias_candidates',
+    'record_actor_alias_decision', 'search_catalog_groups',
     'digest_preview', 'preview_digest_edition', 'publish_digest_edition',
     'get_digest_edition', 'list_digest_editions', 'withdraw_digest_edition', 'digest_archive_page',
     'cached_censys_context', 'eligible_censys_ip', 'store_censys_context',
-    'hunt_guide', 'hunt_guide_choices', 'hunt_guide_source_choices', 'link_hunt_guide_source',
+    'hunt_guide', 'hunt_guide_coverage', 'hunt_guide_choices',
+    'hunt_guide_source_choices', 'link_hunt_guide_source',
+    'create_hunt_package_from_guide', 'get_hunt_guide_changes', 'compare_hunt_guide_hashes',
+    'review_hunt_guide',
     'actor_timeline', 'actor_campaigns', 'link_actor_campaign', 'unlink_actor_campaign',
     'mcp_read',
     'cached_pivots', 'eligible_pivot', 'store_pivot',
@@ -177,6 +183,7 @@ def test_api_routes_pass_the_callers_tlp_limit_to_services() -> None:
         PACKAGE / 'ui' / 'digests.py',
         PACKAGE / 'services' / 'digest_editions.py',
         PACKAGE / 'ui' / 'hunt_guide_sources.py',
+        PACKAGE / 'ui' / 'hunt_guide_changes.py',
     ]
     tree = ast.Module(
         body=[

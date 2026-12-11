@@ -43,6 +43,27 @@
       "then": {"required": ["entry", "matched_name"]},
       "additionalProperties": false
     },
+    "aliasCitation": {
+      "type": "object",
+      "required": ["name", "url"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "url": {"type": "string", "pattern": "^https://", "maxLength": 2000}
+      },
+      "additionalProperties": false
+    },
+    "aliasCandidate": {
+      "type": "object",
+      "required": ["id", "name", "relation", "evidence", "sources"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "name": {"type": "string", "minLength": 1},
+        "relation": {"enum": ["same-cluster", "partial-overlap"]},
+        "evidence": {"type": "string", "minLength": 1},
+        "sources": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/aliasCitation"}}
+      },
+      "additionalProperties": false
+    },
     "group": {
       "type": "object",
       "required": ["id", "name", "aliases", "alias_sources", "alias_references"],
@@ -55,7 +76,13 @@
           "description": "Each alias references one or more entries in this group's alias_references array.",
           "additionalProperties": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 0}}
         },
-        "alias_references": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/aliasSource"}}
+        "alias_references": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/aliasSource"}},
+        "alias_candidates": {
+          "type": "array",
+          "description": "Source-bound review candidates, never active aliases without a separate analyst approval.",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/aliasCandidate"}
+        }
       }
     },
     "software": {

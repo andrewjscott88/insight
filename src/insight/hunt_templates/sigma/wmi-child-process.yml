@@ -1,0 +1,48 @@
+{
+  "title": "Trace unusual WMI child processes",
+  "id": "61ed8b4e-37f5-5838-b4fd-ec1a80a0a2d4",
+  "status": "experimental",
+  "description": "A management process may be launching a shell or script host outside approved management work. Source-only planning draft; no backend conversion, fixture evaluation or operational verification has run.",
+  "license": "MIT",
+  "references": [
+    "https://github.com/andrewjscott88/insight/blob/bbf3054eb9c68c22d3e5b985effc625d3ce4ab75/src/insight/hunt_queries.py",
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1047/",
+    "https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/create-method-in-class-win32-process"
+  ],
+  "author": "Insight contributors",
+  "date": "2026-12-10",
+  "tags": [
+    "attack.execution",
+    "attack.t1047"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows",
+    "definition": "Synthetic source contract uses canonical Sigma Windows fields. Review product mapping before conversion or use."
+  },
+  "detection": {
+    "selection_child": {
+      "ParentImage|endswith": "\\wmiprvse.exe",
+      "Image|endswith": [
+        "\\cmd.exe",
+        "\\powershell.exe",
+        "\\pwsh.exe",
+        "\\wscript.exe",
+        "\\cscript.exe",
+        "\\rundll32.exe"
+      ]
+    },
+    "condition": "selection_child"
+  },
+  "fields": [
+    "Image",
+    "CommandLine",
+    "ParentImage"
+  ],
+  "falsepositives": [
+    "Inventory agents, monitoring, configuration management and authorized remote administration."
+  ],
+  "level": "informational"
+}

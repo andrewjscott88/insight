@@ -1,0 +1,39 @@
+{
+  "format": "insight-hunt-template-fixtures-1",
+  "template_id": "wmi-child-process",
+  "sigma_rule_id": "61ed8b4e-37f5-5838-b4fd-ec1a80a0a2d4",
+  "evaluation": "not_run",
+  "limitations": "Synthetic single-event field mappings describe intended candidates and counterexamples. No rule or backend has evaluated them; a candidate is not a maliciousness verdict.",
+  "cases": [
+    {
+      "id": "shell-child",
+      "description": "Synthetic shell child input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\cmd.exe",
+        "CommandLine": "cmd.exe /c echo synthetic",
+        "ParentImage": "C:\\Windows\\System32\\wbem\\WmiPrvSE.exe"
+      }
+    },
+    {
+      "id": "other-parent",
+      "description": "Synthetic other parent input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\cmd.exe",
+        "CommandLine": "cmd.exe /c echo synthetic",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "other-child",
+      "description": "Synthetic other child input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\msiexec.exe",
+        "CommandLine": "msiexec.exe /?",
+        "ParentImage": "C:\\Windows\\System32\\wbem\\WmiPrvSE.exe"
+      }
+    }
+  ]
+}

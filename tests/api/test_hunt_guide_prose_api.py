@@ -19,7 +19,7 @@ def test_regression_api_reference_metadata_and_markdown_preserve_copyable_fields
         for report_id in (doc, hidden):
             services.link_report(db, 'G0069', ActorLinkInput(document_id=report_id))
     reader = key(app, access='read', max_tlp='GREEN')
-    response = client.get('/api/hunt-guides/actor/G0069', headers=reader)
+    response = client.get('/api/hunt-guides/actor/G0069', params={'version': 1}, headers=reader)
     assert response.status_code == 200
     payload = response.json()
     assert payload['tlp'] == 'GREEN'
@@ -28,6 +28,17 @@ def test_regression_api_reference_metadata_and_markdown_preserve_copyable_fields
         'https://attack.mitre.org/techniques/T1059/001/' in section['reference_urls']
         for section in payload['sections']
     )
+    typed = client.get('/api/hunt-guides/actor/G0069', headers=reader)
+    assert typed.status_code == 200
+    assert typed.json()['schema_version'] == 'insight-hunt-guide-2'
+    assert typed.json()['tlp'] == 'GREEN'
+    assert any(
+        'process.command_line' in item['description']
+        for hunt in typed.json()['hunts']
+        for item in hunt['data_requirements']
+    )
+    assert doc in typed.text
+    assert hidden not in typed.text
     markdown = client.get('/api/hunt-guides/actor/G0069?format=md', headers=reader)
     assert markdown.status_code == 200
     assert '<https://attack.mitre.org/techniques/T1059/001/>' in markdown.text
@@ -35,5 +46,5 @@ def test_regression_api_reference_metadata_and_markdown_preserve_copyable_fields
     assert 'bad-hunt-domain\\[.\\]net' in markdown.text
     assert doc in markdown.text
     assert hidden not in markdown.text
-    assert 'HIDDEN' not in response.text + markdown.text
+    assert 'HIDDEN' not in response.text + typed.text + markdown.text
     assert markdown.headers['cache-control'] == 'no-store'

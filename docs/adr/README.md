@@ -74,3 +74,10 @@ superseded ones are marked, never deleted.
 | [0072](0072-copyable-guide-references.md) | Explicit copyable references and identifiers in hunt-guide exports | Accepted |
 | [0073](0073-guide-identity-and-checked-downloads.md) | Stable guide identity and current-access checks before preview-matched downloads | Accepted |
 | [0074](0074-complete-sqlite-test-batches.md) | Complete SQLite file batches with reconciled branch coverage | Accepted |
+| [0075](0075-sector-evidence-and-method-prevalence.md) | Sector group evidence order and technique prevalence across every eligible group | Accepted |
+| [0076](0076-reviewed-actor-aliases.md) | Source-bound alias candidates with explicit relations, review and TLP-aware matching | Accepted |
+| [0077](0077-typed-hunt-guide-contract.md) | Typed hunt guide documents, pure renders and representation-specific compatibility hashes | Accepted |
+| [0078](0078-data-driven-hunt-templates.md) | Closed data-driven hunt templates with source drafts and unevaluated fixtures | Accepted |
+| [0079](0079-guide-coverage-projection.md) | Current-guide coverage, exact query provenance and paged cap reasons | Accepted |
+| [0080](0080-saved-guide-comparisons.md) | Explicit saved-guide captures and currently authorized comparisons | Accepted |
+| [0081](0081-nicegui-json-security-backport.md) | Narrow NiceGUI JSON security backport with verified package provenance | Accepted |

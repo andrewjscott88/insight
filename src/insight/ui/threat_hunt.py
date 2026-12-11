@@ -116,7 +116,11 @@ def _guide_builder(ws: Workspace, open_saved: Callable[[str], None]) -> None:
         try:
             with ws.write(Permission.HUNTING) as db:
                 package_id = services.create_hunt_package_from_guide(
-                    db, guide.kind, guide.ref, max_tlp=ws.app.state.settings.max_tlp
+                    db,
+                    guide.kind,
+                    guide.ref,
+                    expected_hash=guide.content_hash,
+                    max_tlp=services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp),
                 ).id
         except (LookupError, ValueError):
             tell('This guide could not be saved. Build it again from the current intelligence.', 'error')
