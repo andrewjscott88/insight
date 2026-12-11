@@ -1,0 +1,101 @@
+{
+  "format": "insight-hunt-template-1",
+  "id": "lsass-dump-command",
+  "order": 2,
+  "title": "Investigate possible credential dump commands",
+  "technique_ids": [
+    "T1003.001"
+  ],
+  "data_components": [
+    {
+      "id": "DC0032",
+      "name": "Process Creation"
+    }
+  ],
+  "telemetry_family": "endpoint-process",
+  "platforms": [
+    "Windows"
+  ],
+  "attack_source": {
+    "version": "20.1",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "family": "credential-access",
+  "priority": 20,
+  "hypothesis": "A process may be trying to collect memory from the Windows credential service.",
+  "prerequisites": [
+    "Windows process creation with full command lines, parent process, account, host and time.",
+    "Defender: DeviceProcessEvents. Splunk: mapped CIM Endpoint.Processes; process is the command line.",
+    "Elastic and Security Onion: ECS process start events, with process.name, process.command_line, process.parent.name and process.args as separate argument values. Check these fields in a known event.",
+    "For confirmation, process-access events and file-creation events are useful."
+  ],
+  "steps": [
+    "Search for the command-line candidates, keeping host, time, account and parent process.",
+    "Resolve any target process ID at that time. The comsvcs candidate may target a different process.",
+    "Look for process-access events and a new dump file in the same process tree and time range.",
+    "Check whether a diagnostics or incident-response team approved the collection."
+  ],
+  "false_positives": [
+    "Authorized diagnostics, crash collection and incident-response work."
+  ],
+  "triage": [
+    "Preserve the process timeline and file metadata. Handle any memory dump as sensitive evidence; have the response team assess credential exposure."
+  ],
+  "limits": "A command does not prove a successful dump or credential theft. Numeric-ID ProcDump targeting, renamed tools and other dump methods are outside this starter.",
+  "sources": [
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1003/001/",
+    "https://learn.microsoft.com/en-us/sysinternals/downloads/procdump"
+  ],
+  "sigma_source": {
+    "status": "source_only",
+    "path": "sigma/lsass-dump-command.yml",
+    "sha256": "2383d89a96ecad0c4dcce1c05668309135214848d87a401cda24c642bba026c9",
+    "rule_id": "50ed30e5-77c7-5194-af27-2906fa6755dd",
+    "derivation": "Authored from the existing reviewed starter intent and its cited schema/technique references.",
+    "limitations": "This is an unverified Sigma draft. Per-backend field mapping, conversion equivalence, false-positive rates and operational correctness are not established."
+  },
+  "backend_overrides": [
+    {
+      "language": "kql",
+      "title": "Microsoft Defender KQL",
+      "schema_profile": "defender-device-events",
+      "text": "DeviceProcessEvents\n| where Timestamp >= ago(7d)\n| where (FileName in~ (\"procdump.exe\", \"procdump64.exe\", \"procdump64a.exe\")\n    and ProcessCommandLine contains \"lsass\")\nor (FileName =~ \"rundll32.exe\"\n    and ProcessCommandLine contains \"comsvcs\"\n    and ProcessCommandLine contains \"minidump\")\n| project Timestamp, DeviceId, DeviceName, AccountName, FileName, FolderPath,\n    ProcessCommandLine, ProcessId, ProcessCreationTime,\n    InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId\n| top 200 by Timestamp desc",
+      "sha256": "f7c35b8316856b37eddfbb25b023691e3b1ce6fed53d6a8723907465bd01c0ec",
+      "reason": "Legacy Defender table predicates are retained. Sigma Image and CommandLine need a reviewed field pipeline; no conversion equivalence is established."
+    },
+    {
+      "language": "spl",
+      "title": "Splunk SPL - CIM",
+      "schema_profile": "splunk-cim",
+      "text": "| tstats summariesonly=false fillnull_value=\"unknown\"\n    count min(_time) as first_seen max(_time) as last_seen\n    from datamodel=Endpoint.Processes\n    where earliest=-7d latest=now Processes.process_name IN\n        (\"procdump.exe\",\"procdump64.exe\",\"procdump64a.exe\",\"rundll32.exe\")\n    by Processes.dest Processes.user Processes.process_name Processes.process\n       Processes.parent_process_name Processes.process_guid\n| rename Processes.* AS *\n| where (in(lower(process_name),\"procdump.exe\",\"procdump64.exe\",\"procdump64a.exe\")\n    AND like(lower(process),\"%lsass%\"))\nOR (lower(process_name)=\"rundll32.exe\"\n    AND like(lower(process),\"%comsvcs%\")\n    AND like(lower(process),\"%minidump%\"))\n| sort 200 - last_seen\n| convert ctime(first_seen) ctime(last_seen)",
+      "sha256": "355a098d7e654ddeb9604fab569dfe791637efd8898a237113dbce863645db7f",
+      "reason": "Legacy CIM aggregation or the documented Sysmon exception is retained. Sigma event predicates do not establish equivalent aggregation, fields or time bounds."
+    },
+    {
+      "language": "elastic-eql",
+      "title": "Elastic EQL - ECS",
+      "schema_profile": "ecs",
+      "text": "process where event.type == \"start\" and\n  ((process.name : (\"procdump.exe\", \"procdump64.exe\", \"procdump64a.exe\")\n    and process.command_line : \"*lsass*\")\n  or (process.name : \"rundll32.exe\"\n    and process.command_line : \"*comsvcs*\"\n    and process.command_line : \"*minidump*\"))",
+      "sha256": "345fb9077359db1ef358ebe8d1c407b7350437dbee6ea7f63794a1bb4880552b",
+      "reason": "Legacy ECS predicates are retained. Image paths, parsed process.args and command-line regular expressions have different field and matching semantics."
+    },
+    {
+      "language": "security-onion",
+      "title": "Security Onion Hunt - OQL",
+      "schema_profile": "ecs",
+      "text": "event.category:process\nAND event.type:start\nAND (\n(process.name:(\n    /[Pp][Rr][Oo][Cc][Dd][Uu][Mm][Pp]\\.[Ee][Xx][Ee]/\n    OR /[Pp][Rr][Oo][Cc][Dd][Uu][Mm][Pp]64\\.[Ee][Xx][Ee]/\n    OR /[Pp][Rr][Oo][Cc][Dd][Uu][Mm][Pp]64[Aa]\\.[Ee][Xx][Ee]/\n  )\n  AND process.command_line:/.*[Ll][Ss][Aa][Ss][Ss].*/)\nOR (process.name:/[Rr][Uu][Nn][Dd][Ll][Ll]32\\.[Ee][Xx][Ee]/\n  AND process.command_line:/.*[Cc][Oo][Mm][Ss][Vv][Cc][Ss].*/\n  AND process.command_line:/.*[Mm][Ii][Nn][Ii][Dd][Uu][Mm][Pp].*/)\n)\n| sortby @timestamp",
+      "sha256": "0d3fc9436798f60022468f53870e4bc71439ba8b24a5e9882e6801cff15bfee4",
+      "reason": "Legacy OQL and Lucene expressions are retained. Sigma regular expressions do not establish equivalent Lucene escaping, case handling or field mappings."
+    }
+  ],
+  "fixtures": {
+    "status": "unverified_expectations",
+    "path": "fixtures/lsass-dump-command.json",
+    "sha256": "aa8f8e6291aadbee5bc2d2147b87aa500b61276177b06c42b94f9b447b6e0704",
+    "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
+  },
+  "tier": "unverified"
+}

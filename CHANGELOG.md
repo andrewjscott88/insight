@@ -4,6 +4,15 @@
 
 ### Added
 
+- **R18:** eight hunt templates now load from bounded, closed YAML 1.2 JSON-subset package resources.
+  Stable IDs, pinned ATT&CK techniques/data components, telemetry families, platforms, explicit backend
+  overrides, eight authored Sigma source drafts and 27 synthetic fixture expectations are documented by
+  published schemas. All eight legacy playbook records and 32 query texts are preserved. Sources and
+  fixtures remain unverified and unevaluated; no conversion, rule execution or tier promotion occurs.
+  CI checks installed-wheel resources, source hashes, schema agreement and legacy compatibility.
+  [Authoring contract](docs/HUNT_TEMPLATES.md); [ADR 0078](docs/adr/0078-data-driven-hunt-templates.md).
+  No migration or dependency change is needed. Public `HuntTemplate` and `GuideQuery` contracts are unchanged.
+
 - **R17:** `insight-hunt-guide-2` is the default guide contract, with typed hypotheses, data requirements,
   exact static examples, result criteria, pivots, guardrails and local evidence references. Markdown/PDF
   derive their playbook display from the validated document; typed-only changes invalidate previews.

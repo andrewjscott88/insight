@@ -1,0 +1,43 @@
+{
+  "title": "Check new scheduled-task commands",
+  "id": "d13bc867-3861-5753-9027-d90c576b1dc9",
+  "status": "experimental",
+  "description": "A new task may launch an unapproved command on a schedule or at sign-in. Source-only planning draft; no backend conversion, fixture evaluation or operational verification has run.",
+  "license": "MIT",
+  "references": [
+    "https://github.com/andrewjscott88/insight/blob/bbf3054eb9c68c22d3e5b985effc625d3ce4ab75/src/insight/hunt_queries.py",
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1053/005/",
+    "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-create"
+  ],
+  "author": "Insight contributors",
+  "date": "2026-12-10",
+  "tags": [
+    "attack.execution",
+    "attack.persistence",
+    "attack.privilege_escalation",
+    "attack.t1053.005"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows",
+    "definition": "Synthetic source contract uses canonical Sigma Windows fields. Review product mapping before conversion or use."
+  },
+  "detection": {
+    "selection_create": {
+      "Image|endswith": "\\schtasks.exe",
+      "CommandLine|re|i": "(^|[ \\t])/create([ \\t]|$)"
+    },
+    "condition": "selection_create"
+  },
+  "fields": [
+    "Image",
+    "CommandLine",
+    "ParentImage"
+  ],
+  "falsepositives": [
+    "Application installers, update agents and scheduled administration."
+  ],
+  "level": "informational"
+}

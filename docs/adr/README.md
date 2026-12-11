@@ -77,4 +77,5 @@ superseded ones are marked, never deleted.
 | [0075](0075-sector-evidence-and-method-prevalence.md) | Sector group evidence order and technique prevalence across every eligible group | Accepted |
 | [0076](0076-reviewed-actor-aliases.md) | Source-bound alias candidates with explicit relations, review and TLP-aware matching | Accepted |
 | [0077](0077-typed-hunt-guide-contract.md) | Typed hunt guide documents, pure renders and representation-specific compatibility hashes | Accepted |
+| [0078](0078-data-driven-hunt-templates.md) | Closed data-driven hunt templates with source drafts and unevaluated fixtures | Accepted |
 | [0081](0081-nicegui-json-security-backport.md) | Narrow NiceGUI JSON security backport with verified package provenance | Accepted |

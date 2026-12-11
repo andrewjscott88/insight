@@ -324,8 +324,15 @@ rows omitted by the context cap. Private reasons and report bodies never enter t
 ([ADR 0064](adr/0064-sourced-hunt-guide-context.md)).
 For actors, pure `hunt_playbooks.py` selects exact technique matches from `hunt_queries.py` before the
 12-technique reference cap. Current linked-report matches precede catalog-only matches; at most four
-distinct behavior families are selected. Static `hunt_query_text.py` and `hunt_query_elastic.py` provide
-four platform examples per playbook without interpolating evidence. Structured `GuideQuery` blocks keep
+distinct behavior families are selected. `hunt_template_catalog.py` validates packaged JSON-subset YAML
+records, pinned ATT&CK component/platform links, authored Sigma drafts and unevaluated synthetic fixtures.
+Closed schemas, bounded reads and exact source hashes fail explicitly before exposing the catalog.
+The `hunt_queries.py`, `hunt_query_text.py` and `hunt_query_elastic.py` compatibility projections preserve
+the existing `HuntTemplate` and `GuideQuery` contracts and all legacy text. Four platform overrides per
+playbook remain literal data; no Sigma conversion, rule evaluation or evidence interpolation occurs.
+Telemetry-family metadata does not change behavior-family selection. See the
+[authoring contract](HUNT_TEMPLATES.md) and [ADR 0078](adr/0078-data-driven-hunt-templates.md).
+Structured `GuideQuery` blocks keep
 code separate from escaped/defanged prose. Whole-query bounds, raw Markdown fences and preformatted
 Courier PDF blocks preserve syntax; the shared writer's ordinary paragraph behavior stays in place.
 Pure `hunt_guide_prose.py` preserves only exact reference URLs and schema identifiers explicitly marked

@@ -1,0 +1,101 @@
+{
+  "format": "insight-hunt-template-1",
+  "id": "wmi-child-process",
+  "order": 1,
+  "title": "Trace unusual WMI child processes",
+  "technique_ids": [
+    "T1047"
+  ],
+  "data_components": [
+    {
+      "id": "DC0032",
+      "name": "Process Creation"
+    }
+  ],
+  "telemetry_family": "endpoint-process",
+  "platforms": [
+    "Windows"
+  ],
+  "attack_source": {
+    "version": "20.1",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "family": "execution",
+  "priority": 40,
+  "hypothesis": "A management process may be launching a shell or script host outside approved management work.",
+  "prerequisites": [
+    "Windows process creation with full command lines, parent process, account, host and time.",
+    "Defender: DeviceProcessEvents. Splunk: mapped CIM Endpoint.Processes; process is the command line.",
+    "Elastic and Security Onion: ECS process start events, with process.name, process.command_line, process.parent.name and process.args as separate argument values. Check these fields in a known event.",
+    "Authentication and WMI activity logs help identify the request origin."
+  ],
+  "steps": [
+    "Search for shell and script processes whose parent is wmiprvse.exe.",
+    "Inspect the child command line, account, host and exact time; build its process tree.",
+    "Correlate WMI activity and authentication events to identify the caller and source system.",
+    "Compare the caller, command and schedule with your approved management tools."
+  ],
+  "false_positives": [
+    "Inventory agents, monitoring, configuration management and authorized remote administration."
+  ],
+  "triage": [
+    "Keep the caller identity and process timeline. Pivot to nearby file and network events; escalate unexplained commands or a source system outside approved management paths."
+  ],
+  "limits": "A WMI child process does not prove remote execution. Local requests and legitimate management produce the same parent; missing origin logs leave that question open.",
+  "sources": [
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1047/",
+    "https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/create-method-in-class-win32-process"
+  ],
+  "sigma_source": {
+    "status": "source_only",
+    "path": "sigma/wmi-child-process.yml",
+    "sha256": "19ac9606fea51b5ceb46505d76078092c241acd35c170c00096d115dfc0c883f",
+    "rule_id": "61ed8b4e-37f5-5838-b4fd-ec1a80a0a2d4",
+    "derivation": "Authored from the existing reviewed starter intent and its cited schema/technique references.",
+    "limitations": "This is an unverified Sigma draft. Per-backend field mapping, conversion equivalence, false-positive rates and operational correctness are not established."
+  },
+  "backend_overrides": [
+    {
+      "language": "kql",
+      "title": "Microsoft Defender KQL",
+      "schema_profile": "defender-device-events",
+      "text": "DeviceProcessEvents\n| where Timestamp >= ago(7d)\n| where InitiatingProcessFileName =~ \"wmiprvse.exe\"\nand FileName in~ (\"cmd.exe\", \"powershell.exe\", \"pwsh.exe\",\n    \"wscript.exe\", \"cscript.exe\", \"rundll32.exe\")\n| project Timestamp, DeviceId, DeviceName, AccountName, FileName, FolderPath,\n    ProcessCommandLine, ProcessId, ProcessCreationTime,\n    InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId\n| top 200 by Timestamp desc",
+      "sha256": "14209fdcfc3800b1e31d6e1d93cc0466e1e647d7f4d091b25b4d6e982c79b70b",
+      "reason": "Legacy Defender table predicates are retained. Sigma Image and CommandLine need a reviewed field pipeline; no conversion equivalence is established."
+    },
+    {
+      "language": "spl",
+      "title": "Splunk SPL - CIM",
+      "schema_profile": "splunk-cim",
+      "text": "| tstats summariesonly=false fillnull_value=\"unknown\"\n    count min(_time) as first_seen max(_time) as last_seen\n    from datamodel=Endpoint.Processes\n    where earliest=-7d latest=now Processes.parent_process_name=\"wmiprvse.exe\"\n    by Processes.dest Processes.user Processes.process_name Processes.process\n       Processes.parent_process_name Processes.process_guid\n| rename Processes.* AS *\n| where lower(parent_process_name)=\"wmiprvse.exe\"\nAND in(lower(process_name),\"cmd.exe\",\"powershell.exe\",\"pwsh.exe\",\n    \"wscript.exe\",\"cscript.exe\",\"rundll32.exe\")\n| sort 200 - last_seen\n| convert ctime(first_seen) ctime(last_seen)",
+      "sha256": "f06d6ce8f0a4454accee58e1395a85a00e029024a4a9f355ab2b8b680daacd83",
+      "reason": "Legacy CIM aggregation or the documented Sysmon exception is retained. Sigma event predicates do not establish equivalent aggregation, fields or time bounds."
+    },
+    {
+      "language": "elastic-eql",
+      "title": "Elastic EQL - ECS",
+      "schema_profile": "ecs",
+      "text": "process where event.type == \"start\" and\n  process.parent.name : \"wmiprvse.exe\"\n  and process.name : (\"cmd.exe\", \"powershell.exe\", \"pwsh.exe\",\n    \"wscript.exe\", \"cscript.exe\", \"rundll32.exe\")",
+      "sha256": "6ccca0113e8cf7b29169ee3cee9127031f926ef0e789d0cd175f4120dbd53086",
+      "reason": "Legacy ECS predicates are retained. Image paths, parsed process.args and command-line regular expressions have different field and matching semantics."
+    },
+    {
+      "language": "security-onion",
+      "title": "Security Onion Hunt - OQL",
+      "schema_profile": "ecs",
+      "text": "event.category:process\nAND event.type:start\nAND (\nprocess.parent.name:/[Ww][Mm][Ii][Pp][Rr][Vv][Ss][Ee]\\.[Ee][Xx][Ee]/\nAND process.name:(\n    /[Cc][Mm][Dd]\\.[Ee][Xx][Ee]/\n    OR /[Pp][Oo][Ww][Ee][Rr][Ss][Hh][Ee][Ll][Ll]\\.[Ee][Xx][Ee]/\n    OR /[Pp][Ww][Ss][Hh]\\.[Ee][Xx][Ee]/\n    OR /[Ww][Ss][Cc][Rr][Ii][Pp][Tt]\\.[Ee][Xx][Ee]/\n    OR /[Cc][Ss][Cc][Rr][Ii][Pp][Tt]\\.[Ee][Xx][Ee]/\n    OR /[Rr][Uu][Nn][Dd][Ll][Ll]32\\.[Ee][Xx][Ee]/\n  )\n)\n| sortby @timestamp",
+      "sha256": "33bd9e6ac0b804677fb1b48c03dbc4fda86e8da7042e7e3fc9949eb154fed2b6",
+      "reason": "Legacy OQL and Lucene expressions are retained. Sigma regular expressions do not establish equivalent Lucene escaping, case handling or field mappings."
+    }
+  ],
+  "fixtures": {
+    "status": "unverified_expectations",
+    "path": "fixtures/wmi-child-process.json",
+    "sha256": "89da8bd0faab9128b200cc89080c0ede0db0c371ee6e0e3f90ec12c56987b3a0",
+    "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
+  },
+  "tier": "unverified"
+}
