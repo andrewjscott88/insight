@@ -51,6 +51,7 @@ async def test_generic_guide_has_the_panel_and_no_claim_of_runnable_queries(user
     await user.should_see(marker='hunt-guide-build')
     user.find(marker='hunt-guide-build').click()
     await user.should_see('Your guide is ready.')
+    await user.should_see(marker='hunt-guide-coverage')
     with user.scope(marker='hunt-guide-coverage'):
         await user.should_see('With a shown playbook: 0')
         await user.should_see('Runnable here: Not assessed')

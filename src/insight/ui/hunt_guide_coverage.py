@@ -56,7 +56,7 @@ def render_guide_coverage(
             content = ui.column().classes('w-full gap-3 min-w-0').mark('coverage-techniques')
             ui.button('Close', on_click=dialog.close).props('flat')
 
-        def show_page(offset: int) -> None:
+        def read_page(offset: int) -> None:
             content.clear()
             if not ws.authorized() or (not ws.public and not ws.allowed(Permission.READ)):
                 dialog.close()
@@ -107,6 +107,12 @@ def render_guide_coverage(
                     following = ui.button('Next', on_click=lambda: show_page(offset + _PAGE_SIZE))
                     following.mark('coverage-next').set_enabled(page.next_offset is not None)
             dialog.open()
+
+        def show_page(offset: int) -> None:
+            # Clearing rows or rebuilding the preview can delete the clicked button's parent slot.
+            # Keep permission warnings and refreshed notifications in the surviving page context.
+            with content.client:
+                read_page(offset)
 
         all_techniques = ui.button('See all techniques', icon='list', on_click=lambda: show_page(0))
         all_techniques.props('outline').mark('coverage-open').set_enabled(summary.techniques_in_scope > 0)
