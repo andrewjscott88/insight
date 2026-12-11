@@ -1,4 +1,4 @@
-# HTTP API (1.1.0)
+# HTTP API (1.2.0)
 
 ## Start-up self-check
 

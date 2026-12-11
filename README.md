@@ -11,7 +11,7 @@ sightings and requests for information. It never writes anything with a language
 publish it behind a TLS reverse proxy. Application logic and the interactive GUI are authored in **Python**,
 using **NiceGUI + FastAPI + SQLAlchemy**; no separate React/Node build is required.
 
-**Version 1.1.0 adds people and roles:** an operator, plus viewers, analysts and admins who sign in through your organisation's identity provider, and an optional read-only public view. You choose where to deploy it and which sources to connect.
+**Version 1.2.0 adds daily and weekly intelligence digests, one Investigate workspace and much richer Threat Hunt guides** (typed, source-backed and comparable between reviews), plus a strict Content-Security-Policy, secure-by-default start-up and named, scoped API keys. Version 1.1.0 added people and roles: an operator, plus viewers, analysts and admins who sign in through your organisation's identity provider, and an optional read-only public view. You choose where to deploy it and which sources to connect.
 For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). For scripts, see the
 [API guide with `curl` examples](docs/API_GUIDE.md). Browse the [documentation index](docs/README.md).
 

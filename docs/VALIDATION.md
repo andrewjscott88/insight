@@ -1,7 +1,38 @@
-# Validation report · 1.1.0
+# Validation report · 1.2.0
 
 What was verified for each release, what was not, and how. Update this file for every release (see
 [RELEASING.md](RELEASING.md)).
+
+## 1.2.0
+
+Intelligence digests and the unified Investigate workspace (#137), the first improvement-program items
+(RM-03 CSP, RM-04 secure by default, RM-05, RM-07 extraction corpus, RM-08 scoped API keys), hunt-guide
+roadmap v2 items R05 to R18, R37 and R40 with partial R01, R02 and R04 foundations, and the NiceGUI JSON
+security backport that removes orjson (#215, ADR 0081). Migrations `0034` to `0038`. The previous release,
+1.1.0, passed its tagged release workflow and was published.
+[1.1.0 release run](https://github.com/andrewjscott88/insight/actions/runs/46056659726)
+
+- Pull requests merged before 11 December carry their own CI, milestone gate and CodeQL results on GitHub.
+- The final stack (#215, #208, #207, #206, #212, #211, #213, also containing #214 and #216) was merged on
+  11 December with no new commits on `main` in between: the merged `main` tree is identical to the tree of
+  #213's head (`1ea5c294`), which passed [CI](https://github.com/andrewjscott88/insight/actions/runs/48822152095),
+  the [milestone gate](https://github.com/andrewjscott88/insight/actions/runs/48822152124) and
+  [CodeQL](https://github.com/andrewjscott88/insight/actions/runs/48822152180), including the browser/SSO/CSP
+  matrix, signed-in ZAP, dependency audit and SBOM.
+- **Dependency audit:** with the NiceGUI `3.19.0+insight.1` backport, the strict runtime audit reports no known
+  vulnerabilities and orjson is no longer installed. The backport wheel is hash-pinned to a fixed commit of
+  this repository; ADR 0081 requires returning to a supported upstream NiceGUI release before 31 May 2027.
+- **Released image:** the 1.1.0 image fails the nightly re-scan (HIGH libc/OpenSSL findings in OS packages).
+  Freshly built images from this code pass the configured HIGH/CRITICAL scan; 1.2.0 replaces the 1.1.0 image.
+
+**Not validated**
+
+- **Weekly mutation testing:** the first complete sharded run (6 December) scored 74.3% against the 86% ratchet.
+  This release does not meet the ratchet; issue #91 stays open until the maintainer raises tests or lowers it.
+- **Hunt guides remain unverified planning content.** No hunt is tiered silver or gold until R21; R01, R02 and
+  R04 are partial foundations, and R18's Sigma drafts and synthetic fixtures are not converted or evaluated.
+- **TIP 0.1** (verifying the public deployment on its host) is an operational check outside this repository.
+- `INSIGHT_CSP` defaults to `report`; enforcement was validated in the gate but is opt-in for this release.
 
 ## 1.1.0
 
