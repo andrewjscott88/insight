@@ -244,3 +244,20 @@ def test_software_fallback_keeps_source_copies_and_derived_provenance_together(r
     text = '\n'.join(page.extract_text() for page in PdfReader(BytesIO(to_pdf(result))).pages)
     assert all(item.url in text for item in software)
     assert 'Software-derived methods are planning ideas' in text
+
+
+def test_regression_unmarked_long_catalog_lines_skip_annotation_scanning(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression: unmarked catalog text must not enter the costly token scanner."""
+    import insight.hunt_guide_prose as module
+
+    def unexpected_scan(*_args: object) -> None:
+        raise AssertionError('unmarked prose should not scan for annotated tokens')
+
+    monkeypatch.setattr(module, '_spans', unexpected_scan)
+    line = 'not-a-url-' * 5_000
+    section = GuideSection('Catalog names', (line,))
+    assert section.reference_urls == section.code_identifiers == ()
+    assert module.prose_line(line, (), (), defang=defang_text) == defang_text(line)
+    assert module.prose_line(line, (), (), defang=defang_text, markdown=True) == module.markdown_text(
+        defang_text(line)
+    )
