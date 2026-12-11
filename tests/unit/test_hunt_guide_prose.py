@@ -244,3 +244,62 @@ def test_software_fallback_keeps_source_copies_and_derived_provenance_together(r
     text = '\n'.join(page.extract_text() for page in PdfReader(BytesIO(to_pdf(result))).pages)
     assert all(item.url in text for item in software)
     assert 'Software-derived methods are planning ideas' in text
+
+
+def test_regression_unmarked_long_catalog_lines_skip_annotation_scanning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression: unmarked catalog text must not enter the costly token scanner."""
+    import insight.hunt_guide_prose as module
+
+    def unexpected_scan(*_args: object) -> None:
+        raise AssertionError('unmarked prose should not scan for annotated tokens')
+
+    monkeypatch.setattr(module, '_spans', unexpected_scan)
+    line = 'not-a-url-' * 5_000
+    section = GuideSection('Catalog names', (line,))
+    assert section.reference_urls == section.code_identifiers == ()
+    assert module.prose_line(line, (), (), defang=defang_text) == defang_text(line)
+    assert module.prose_line(line, (), (), defang=defang_text, markdown=True) == module.markdown_text(
+        defang_text(line)
+    )
+
+
+@pytest.mark.parametrize('repeat', [40, 400, 4_000])
+@pytest.mark.parametrize('part', ['not-a-url-', 'not+a+url+', 'name.with..gaps-'])
+def test_regression_marked_catalog_runs_are_consumed_once(part: str, repeat: int) -> None:
+    """Regression: a failed URL scheme rescanned overlapping suffixes before later annotations."""
+    import insight.hunt_guide_prose as module
+
+    catalog_name = part * repeat
+    line = f'{catalog_name} {FIELD} {TECHNIQUE}'
+    # Token count is independent of input length: the failed scheme is one complete token. This
+    # catches overlapping suffix scans without a runner-dependent wall-clock threshold.
+    assert [match.group() for match in module._TOKENS.finditer(line)] == [catalog_name, FIELD, TECHNIQUE]
+    section = GuideSection('Catalog names', (line,), reference_urls=(TECHNIQUE,), code_identifiers=(FIELD,))
+    assert section.reference_urls == (TECHNIQUE,)
+    assert section.code_identifiers == (FIELD,)
+    assert prose_line(line, (TECHNIQUE,), (FIELD,), defang=defang_text) == (
+        f'{defang_text(catalog_name)} {FIELD} {TECHNIQUE}'
+    )
+
+
+@pytest.mark.parametrize('field', [FIELD, 'source.ip'])
+@pytest.mark.parametrize('suffix', ['', '.', ', next', ')', '\nnext'])
+def test_regression_complete_identifier_keeps_sentence_punctuation(field: str, suffix: str) -> None:
+    """Regression: consuming whole token runs must retain a complete identifier before punctuation."""
+    line = f'Check {field}{suffix}'
+    assert prose_line(line, (), (field,), defang=defang_text) == line
+    assert copies(prose_line(line, (), (field,), defang=defang_text, markdown=True)) == ([], [field])
+
+
+@pytest.mark.parametrize(
+    'prefix',
+    ['not-a-url-' * 4_000, '1https', '_https', 'name_https'],
+    ids=['long', 'numeric', 'leading_underscore', 'embedded_underscore'],
+)
+def test_regression_whole_url_keeps_embedded_identifiers_defanged(prefix: str) -> None:
+    """Regression: consuming failed schemes must not expose a marked identifier inside a URL."""
+    line = f'{prefix}://example.net/({FIELD})'
+    assert prose_line(line, (TECHNIQUE,), (FIELD,), defang=defang_text) == defang_text(line)
+    assert copies(prose_line(line, (TECHNIQUE,), (FIELD,), defang=defang_text, markdown=True)) == ([], [])
