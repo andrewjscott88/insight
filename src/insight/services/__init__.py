@@ -189,6 +189,7 @@ from .exports import (
 )
 from .focused_briefs import focused_brief
 from .graph import Graph, GraphEdge, GraphNode, build_graph
+from .hunt_guide_changes import compare_hunt_guide_hashes, get_hunt_guide_changes, review_hunt_guide
 from .hunt_guide_packages import create_hunt_package_from_guide
 from .hunt_guide_sources import hunt_guide_source_choices, link_hunt_guide_source
 from .hunt_guide_subjects import hunt_guide_subject, hunt_guide_subject_choices
@@ -587,6 +588,7 @@ __all__ = [
     'claim_job',
     'clear_lookup_failure',
     'close_case',
+    'compare_hunt_guide_hashes',
     'content_hash',
     'count_documents_above',
     'count_entity_documents',
@@ -658,6 +660,7 @@ __all__ = [
     'get_entity',
     'get_fetch_state',
     'get_hunt',
+    'get_hunt_guide_changes',
     'get_hunt_package',
     'get_operator_source',
     'get_requirement',
@@ -760,6 +763,7 @@ __all__ = [
     'resolve_group',
     'retire_hunt_package',
     'retire_requirement',
+    'review_hunt_guide',
     'revisions',
     'revoke_api_key',
     'rotate_api_key',

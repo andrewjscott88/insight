@@ -14,8 +14,10 @@ from ..models import Document, Entity, HuntPackage, Observation
 from ..schemas import MAX_HUNT_PACKAGE_INPUT_ITEMS, HuntPackageInput, HuntPackageItemInput
 from .actor_reports import ReportRef
 from .audit import audit
-from .hunt_guides import _MAX_REPORTS, _guide_parts
-from .hunt_packages import add_hunt_package_item, create_hunt_package
+from .hunt_guide_changes import _store_capture
+from .hunt_guides import _MAX_REPORTS
+from .hunt_packages import HuntPackageConflict, add_hunt_package_item, create_hunt_package
+from .hunt_snapshot_build import _build_capture
 from .threat_guides import SweepEntry
 from .tlp import _visible
 
@@ -82,7 +84,8 @@ def _hypothesis(guide: HuntGuide, items: list[HuntPackageItemInput]) -> str:
 
 
 def create_hunt_package_from_guide(
-    db: Session, kind: str, ref: str, *, max_tlp: str | None = None
+    db: Session, kind: str, ref: str, *, max_tlp: str | None = None,
+    expected_hash: str | None = None, now: datetime | None = None,
 ) -> HuntPackage:
     """Rebuild and save a new draft; never publish, execute, or infer a group for another subject kind.
 
@@ -91,22 +94,26 @@ def create_hunt_package_from_guide(
     The savepoint makes the package, all items and their audit records atomic within the caller's write.
     """
     with db.begin_nested():
-        guide, reports, techniques, sweep = _guide_parts(
-            db, kind, ref, max_tlp=max_tlp, now=datetime.now(UTC)
+        when = now or datetime.now(UTC)
+        guide, reports, techniques, sweep, capture = _build_capture(
+            db, kind, ref, max_tlp=max_tlp, when=when
         )
+        if expected_hash is not None and guide.content_hash != expected_hash:
+            raise HuntPackageConflict('The guide changed. Build and review it again before saving.')
         items = _items(db, reports, techniques, sweep, max_tlp)
         payload = HuntPackageInput.model_validate(
             {
                 'title': guide.title[:200],
                 'hypothesis': _hypothesis(guide, items),
                 'group': guide.ref if guide.kind == 'actor' else None,
-                'tlp': guide.tlp,
+                'tlp': capture.tlp,
                 'items': items[:MAX_HUNT_PACKAGE_INPUT_ITEMS],
             }
         )
         package = create_hunt_package(db, payload, max_tlp=max_tlp)
         for item in items[MAX_HUNT_PACKAGE_INPUT_ITEMS:]:
             add_hunt_package_item(db, package.id, item, max_tlp=max_tlp)
+        _store_capture(db, package.id, capture, max_tlp=max_tlp, previous_snapshot_id=None)
         audit(
             db,
             'hunt_package.from_guide',

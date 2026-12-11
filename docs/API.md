@@ -712,6 +712,28 @@ is audited on the package.
 | `POST /api/hunt-packages/{id}/retire` | - | The retired package (served as revoked). Audited as `hunt_package.retire` |
 | `GET /api/hunt-packages/{id}/stix` | - | The package as a validated STIX 2.1 bundle attachment, in any status (check a draft before publishing it): a `grouping` (context `suspicious-activity`, description the hypothesis), an `attack-pattern` per technique, an `indicator` or `vulnerability` per indicator, an `indicator` per rule (`pattern_type` `sigma`, `yara`, `suricata` or `snort`, the rule text as `pattern`), `indicates` relationships from rules to the package techniques they are linked to, and the TLP marking. The group and the reports are external references; report text is never included. `422` with nothing huntable in it. Audited as `hunt_package.export` |
 
+### Saved guide comparisons
+
+[Full contract and bounds](GUIDE_CHANGES.md), [ADR 0080](adr/0080-saved-guide-comparisons.md).
+These routes require current authentication, `READ` for GET and `HUNTING` for POST, the existing scoped
+key grants, and the stricter caller/instance TLP ceiling. Browser writes require CSRF.
+
+| Route | Input | Returns |
+| --- | --- | --- |
+| `POST /api/hunt-packages/from-guide` | `{kind, ref, expected_hash}` (one of the nine guide kinds; lowercase 64-digit hash) | `201`, package metadata with its first explicit capture; stale hash `409` |
+| `GET /api/hunt-packages/{id}/guide-changes` | - | `{package_id, available, tlp, before, after, content_changed, expired, deltas, notice}`; legacy packages return `available: false` and no baseline |
+| `GET /api/hunt-packages/{id}/guide-changes/compare` | `from_hash`, `to_hash` | Same comparison, package-scoped; newest matching stored captures, or a matching live `to_hash` |
+| `POST /api/hunt-packages/{id}/guide-reviews` | `{expected_hash, previous_snapshot_id}` | `201`, capture metadata `{snapshot_id, revision, guide_id, kind, ref, content_hash, guide_schema, created_at, valid_until, captured_tlp}`; audited as `hunt.guide.review` |
+
+Each delta is `{kind, added, removed}` for techniques/hunts/sources/indicators; members are
+`{kind, id, label, digest}`. `before`/`after` are capture metadata; live operands have null snapshot ID and
+revision. Hash changes outside these lists remain explicit. Removed indicators are historical membership,
+not active IOC recommendations. Current authorization covers both complete dependency sets, including
+source contributors beyond display caps. Hidden/missing/deleted/corrupt evidence has one sanitized `404`.
+Changed baselines, retired packages or a full 32-review history return `409`; malformed/over-bound captures
+return `422`. Responses use `no-store`. Reads never create snapshots. Same-hash re-reviews append new IDs;
+hash lookups select the newest matching revision. A hash alone never grants access.
+
 ## Sightings
 
 [ADR 0035](adr/0035-sightings.md). A hunt tool saw a known indicator in its own data. Sightings are the

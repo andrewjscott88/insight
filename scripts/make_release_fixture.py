@@ -274,6 +274,8 @@ def build(path: Path) -> None:
                 ),
             )
             services.publish_hunt_package(db, hunt_package.id)
+            # Explicit reviewed guide history is forward-only (migration 0037).
+            services.create_hunt_package_from_guide(db, 'document', manual.id, max_tlp='AMBER')
             # Public snapshots and durable collection prerequisites (migration 0034).
             services.publish_digest_edition(db, 'daily', max_tlp='CLEAR', now=when, timezone='UTC')
             services.set_digest_schedule(db, 'daily', enabled=True, at=when - timedelta(seconds=1))

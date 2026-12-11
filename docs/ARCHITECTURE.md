@@ -55,6 +55,16 @@ continues to apply.
   `threat_library.py` loads the bundled `data/actors.json` or the synced full edition; `threat_library_sync.py`
   fetches the pinned releases (`insight threat-library-sync`). `threat_guide.py` and `threat_guide_markdown.py`
   compose a guide and its exports (JSON, Markdown, Navigator layer, sweep CSV/JSON). Pure functions, no SQL.
+- `hunt_guide_changes.py`: strict immutable semantic manifests and deterministic four-category diffs.
+  `services/hunt_snapshot_sources.py` records complete bounded authorization contributors;
+  `hunt_snapshot_access.py` checks current scalar source/relationship visibility;
+  `hunt_snapshot_build.py` uses fresh authoritative guide builds; `services/hunt_guide_changes.py`
+  owns package locks, expected snapshot/hash checks, append-only writes and no-write comparison reads.
+  `HuntGuideSnapshot` (`hunt_guide_snapshots`, migration 0037) stores at most 32 captures per package with
+  canonical payload integrity and immutable provenance. History labels join package lowering floors.
+  `ui/hunt_guide_changes.py` reauthorizes historical operands before each preview/review callback.
+  [ADR 0080](adr/0080-saved-guide-comparisons.md) explains retained eligibility versus current access,
+  legacy packages and the independent R16 migration-number collision.
 - `ioc_export.py`: the cross-report IOC export format (`insight-ioc-v1`): grouping, TLP labelling and defanging. Pure functions, no SQL.
 - `connectors.py`: curated feed/KEV/CSAF/NVD/EPSS integration, one source at a time or all in turn (`sync_all`).
   Conditional fetching (`ETag` / `Last-Modified`, then a payload hash) skips unchanged feeds.

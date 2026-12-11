@@ -88,6 +88,11 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   review prompts, not verified hunts or proof that a report belongs to a threat type.
   [Starter methods and limits](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
 
+- **Saved guide changes:** packages saved from a guide retain an explicit review history. Compare
+  techniques, hunt examples, sources and indicators after evidence changes or a review expires, then open
+  the current guide before saving another review. Every read checks current source access; older packages
+  clearly say when no comparison baseline exists. [Workflow and API](docs/GUIDE_CHANGES.md).
+
 - **Read-only MCP for agents:** Search reports and indicators, read report summaries, check indicator verdicts
   and confidence, and retrieve open requirements, hunt packages, group profiles and the threat landscape.
   Uses bearer API keys, TLP ceilings, publisher reuse rules and audited reads. Supports protocols

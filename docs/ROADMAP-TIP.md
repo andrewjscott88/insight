@@ -81,6 +81,12 @@ These starters do not change narrow report-to-theme matching and are not verifie
   and evidence, retain unchanged preview metadata, and refresh changed or expired previews for review.
   API `expected_hash` guards the same content revision. [ADR 0073](adr/0073-guide-identity-and-checked-downloads.md).
 
+- [x] **R40** ([#182](https://github.com/andrewjscott88/insight/issues/182)):
+  [Saved-guide comparisons](GUIDE_CHANGES.md) retain explicit reviewed baselines and show added/removed
+  techniques, hunt examples, sources and indicators. Expired or moved evidence prompts another review;
+  current authorization covers both complete dependency sets. No hash reconstructs a legacy preimage.
+  [ADR 0080](adr/0080-saved-guide-comparisons.md).
+
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
 plans from nine starting kinds. It also makes Intel Brief's meaning and next steps clearer, explains TLP

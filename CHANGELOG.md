@@ -4,6 +4,17 @@
 
 ### Added
 
+- **R40 / migration 0037:** explicit package saves and guide reviews retain bounded, immutable semantic
+  snapshots. Saved packages compare added/removed techniques, selected hunt examples, sources and
+  indicators with current evidence or another captured hash. Expired or changed guides require another
+  review; unchanged hashes can have new review clocks. Every comparison reauthorizes the package and
+  complete retained source dependencies under the current caller/instance TLP ceiling. Legacy packages
+  explicitly have no recoverable baseline. Four authenticated routes and the package review flow preserve
+  current scopes, roles and CSRF; no preview creates history and no query is run.
+  Back up before migration. Downgrade removes captures while keeping packages/items. R16 independently also
+  proposes migration 0037; whichever branch lands second must renumber/rechain before merge.
+  [Contract, bounds and upgrade notes](docs/GUIDE_CHANGES.md); [ADR 0080](docs/adr/0080-saved-guide-comparisons.md).
+
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.

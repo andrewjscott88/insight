@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from .. import services
 from ..permissions import Permission
 from ..schemas import HuntPackageItemInput, HuntPackageItemKind, HuntPackageUpdate
+from .hunt_guide_changes import render_guide_changes
 from .messages import problem_area, tell
 from .theme import tlp_badge
 from .typography import download_link, heading
@@ -90,6 +91,7 @@ def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callabl
                 if view.group_name:
                     ui.label(f'Threat group: {view.group_name}').classes('muted')
             ui.label(STATUS_HELP[view.status]).classes('muted prose')
+            render_guide_changes(ws, package_id, editable=editable, on_review=body.refresh)
             if editable:
                 title = ui.input('Title', value=view.title).props('outlined maxlength=200')
                 hypothesis = ui.textarea('Hypothesis', value=view.hypothesis).props(

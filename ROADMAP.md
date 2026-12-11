@@ -116,7 +116,10 @@ telemetry execution inside Insight.
 - [ ] [#179](https://github.com/andrewjscott88/insight/issues/179) **R37** (S) Coverage panel. Depends on: R08.
 - [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
 - [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
-- [ ] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.
+- [x] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.
+  [Explicit saved-guide history](docs/GUIDE_CHANGES.md) compares four semantic member sets, with current
+  source authorization, expiry prompts and audited review. Legacy packages have no fabricated baseline;
+  captures are bounded and never created by a preview or GET. [ADR 0080](docs/adr/0080-saved-guide-comparisons.md).
 
 **P6 Exchange**
 
