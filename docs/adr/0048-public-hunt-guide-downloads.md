@@ -2,6 +2,10 @@
 
 Status: Accepted
 
+R15 refines preview/download identity in [ADR 0073](0073-guide-identity-and-checked-downloads.md).
+Current authorization and evidence rebuilding remain mandatory. Matching content can preserve only the
+preview's creation/deadline metadata; changed or expired previews must be reviewed before download.
+
 ## Context
 
 Public readers can build TLP:CLEAR hunt guides, but the save/download section was hidden because it

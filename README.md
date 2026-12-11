@@ -78,6 +78,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   indicators stay defanged. [Export handling](docs/THREAT_HUNT.md#copyable-references-and-fields-r14)
   Every built guide offers both file formats. Public visitors can download TLP:CLEAR guides directly
   from the page; saving packages still requires sign-in. Downloads recheck current evidence and access.
+  Each guide has a stable content hash and a one-hour review window. A changed or expired preview is
+  refreshed before downloading; unchanged files keep the preview's version and original dates.
+  [Guide identity and downloads](docs/THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
   hold the existing workflows.
   [Workflow and limits](docs/THREAT_HUNT.md)

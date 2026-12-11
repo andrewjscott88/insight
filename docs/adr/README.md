@@ -72,4 +72,5 @@ superseded ones are marked, never deleted.
 | [0070](0070-complete-postgres-test-batches.md) | Complete PostgreSQL test inventory with sequential file batches and reconciled evidence | Accepted |
 | [0071](0071-software-derived-actor-planning.md) | Explicit empty actor catalogs and software-derived planning without extra query evidence | Accepted |
 | [0072](0072-copyable-guide-references.md) | Explicit copyable references and identifiers in hunt-guide exports | Accepted |
+| [0073](0073-guide-identity-and-checked-downloads.md) | Stable guide identity and current-access checks before preview-matched downloads | Accepted |
 | [0074](0074-complete-sqlite-test-batches.md) | Complete SQLite file batches with reconciled branch coverage | Accepted |

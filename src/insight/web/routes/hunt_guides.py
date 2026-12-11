@@ -34,9 +34,11 @@ def _register_hunt_guide_routes(app: FastAPI, sessions: SessionFactory, require_
     @router.get('/api/hunt-guides/{kind}/{ref}', response_model=None)
     def guide(
         request: Request,
+        response: Response,
         kind: Annotated[str, Path(max_length=20)],
         ref: Annotated[str, Path(max_length=128)],
         format: Literal['json', 'md', 'pdf'] = 'json',
+        expected_hash: Annotated[str | None, Query(pattern=r'^[0-9a-f]{64}$')] = None,
     ) -> dict[str, Any] | Response:
         limit = services.stricter_limit(reader_limit(request), app.state.settings.max_tlp)
         with acting(sessions, request) as db:
@@ -44,8 +46,19 @@ def _register_hunt_guide_routes(app: FastAPI, sessions: SessionFactory, require_
                 found = services.hunt_guide(db, kind, ref, max_tlp=limit)
             except LookupError as exc:
                 raise HTTPException(404, 'Hunt guide choice not found') from exc
+            if expected_hash is not None and expected_hash != found.content_hash:
+                raise HTTPException(
+                    409,
+                    {
+                        'message': 'The guide changed. Review its current JSON before downloading.',
+                        'current_hash': found.content_hash,
+                    },
+                    headers={'Cache-Control': 'no-store'},
+                )
             services.audit(db, 'hunt.guide', found.ref, f'{found.kind}; {format}; TLP:{found.tlp}')
         if format == 'json':
+            response.headers['Cache-Control'] = 'no-store'
+            response.headers['X-Insight-Guide-Hash'] = found.content_hash
             return asdict(found)
         filename = re.sub(r'[^a-zA-Z0-9_-]', '-', f'hunt-guide-{found.kind}-{found.ref}')
         return Response(
@@ -54,6 +67,7 @@ def _register_hunt_guide_routes(app: FastAPI, sessions: SessionFactory, require_
             headers={
                 'Content-Disposition': f'attachment; filename="{filename}.{format}"',
                 'Cache-Control': 'no-store',
+                'X-Insight-Guide-Hash': found.content_hash,
             },
         )
 

@@ -4,6 +4,13 @@
 
 ### Added
 
+- **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
+  release and review deadline. Workspace downloads preserve the reviewed version when current content
+  still matches. Changed or expired previews refresh with a warning and require another click.
+  API readers can supply `expected_hash`; changed content returns `409`. JSON and files use `no-store`.
+  Official builds embed their source revision; unstamped development installs explicitly say `unknown`.
+  Upgrade note: clients using `expected_hash` must handle `409` by reviewing fresh JSON before retrying.
+  [ADR 0073](docs/adr/0073-guide-identity-and-checked-downloads.md). No migration is needed.
 - **R13:** actor guides begin with an explicit notice when their catalog group has no direct technique
   mappings. Directly linked catalog software supplies separately labelled planning methods, log
   guidance and source links. Additive `techniques[].software_ids` preserves the software basis in JSON.

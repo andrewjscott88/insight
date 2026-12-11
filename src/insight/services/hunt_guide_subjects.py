@@ -8,6 +8,7 @@ from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from ..hunt_guide import GuideSection, HuntGuide
+from ..hunt_guide_identity import identify
 from ..hunt_guide_limits import evidence_sections
 from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
@@ -282,4 +283,5 @@ def hunt_guide_subject(
     db: Session, kind: str, ref: str, *, max_tlp: str | None = None, now: datetime
 ) -> HuntGuide:
     """Build from a reader-visible subject. Hidden, rejected-only and missing subjects look the same."""
-    return _subject_parts(db, kind, ref, max_tlp=max_tlp, now=now)[0]
+    guide = _subject_parts(db, kind, ref, max_tlp=max_tlp, now=now)[0]
+    return identify(guide, attack_release=library().attack_version)

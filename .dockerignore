@@ -17,7 +17,8 @@ tests
 docs
 requirements-dev.lock
 requirements-e2e.lock
-scripts
+scripts/*
+!scripts/stamp_build.py
 benchmarks
 backups
 exports

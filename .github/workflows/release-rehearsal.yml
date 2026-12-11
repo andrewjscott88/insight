@@ -60,6 +60,7 @@ jobs:
       - name: Build the wheel (same procedure as the release)
         run: |
           python -m venv /tmp/build && /tmp/build/bin/pip install --require-hashes -r requirements-build.lock
+          python scripts/stamp_build.py --commit "${GITHUB_SHA}"
           /tmp/build/bin/pip wheel --no-deps --no-build-isolation --wheel-dir dist .
       - name: Throwaway local registry (a test fixture; nothing leaves the runner)
         # Pinned by digest like every third-party image in a workflow (code review L7). Tag: 3.

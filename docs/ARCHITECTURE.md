@@ -330,6 +330,13 @@ It rechecks current permission, catalog identity, report revision and TLP, prese
 existing audited association services. [ADR 0065](adr/0065-catalog-sources-and-explicit-links.md).
 
 Signed-in previews and downloads audit `hunt.guide` with the actor but save no guide, package or finding.
+Pure `hunt_guide_identity.py` gives both public guide services a stable subject ID and canonical content
+digest after bounding. Edition/build metadata participates in the hash; generation/deadline timestamps
+do not. UI downloads rebuild at the current clock, compare the reviewed content, and recheck evidence
+after rendering plus current browser scope before delivery. Changed or expired previews send no file and
+refresh for review; matching fresh DTOs retain only the preview's creation/deadline metadata. No stored
+snapshot can bypass current access. The API offers an `expected_hash` precondition and `no-store` for
+every format. [ADR 0073](adr/0073-guide-identity-and-checked-downloads.md) records the change to ADR 0048.
 The public workspace can preview and download TLP:CLEAR hunt guides without writes or audit events
 ([ADR 0048](adr/0048-public-hunt-guide-downloads.md)). Download callbacks rebuild with current access and
 the stricter caller/instance limit, then send bounded bytes to that browser. They expose no new route,

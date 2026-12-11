@@ -173,6 +173,7 @@ jobs:
           python-version: '3.13'
       - name: Build the wheel exactly like the Dockerfile does
         run: |
+          python scripts/stamp_build.py --commit "${GITHUB_SHA}"
           python -m venv /tmp/build && /tmp/build/bin/pip install --require-hashes -r requirements-build.lock
           /tmp/build/bin/pip wheel --no-deps --no-build-isolation --wheel-dir dist .
       - name: Install into a clean runtime environment

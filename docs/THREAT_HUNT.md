@@ -11,6 +11,33 @@ focus, review the plan, then download Markdown or PDF or save it as a draft hunt
 the full panel width. Insight does not search your systems, run an exploit or execute detection rules.
 It does not use AI to write the guide.
 
+## Guide identity and checked downloads (R15)
+
+Every guide carries a stable subject ID and a SHA-256 content hash. The hash covers the bounded plan,
+its sharing label, selected evidence, catalog-source link state, schema version, build commit and
+ATT&CK release. The creation time does not change that content version by itself. JSON includes the
+full fields; Markdown and PDF include the identity and dates alongside the plan.
+
+The review deadline is one hour after the guide was built. It is a prompt to review again, not a promise
+that evidence stays valid until then. Each download checks current access and evidence using the current
+clock. An unchanged guide keeps the preview's content and original dates. If evidence changes or the
+review window ends, no file is sent: the preview refreshes and says which parts changed. Read it and
+choose the download again. Removed private text is never repeated in the warning.
+
+Changing focus while a file renders cancels delivery for the old preview. Changes to session, public
+access or sharing ceilings are checked again before delivery. Public downloads still use only CLEAR
+data and write no audit events. Saving a hunt package continues to create a fresh draft; it is not a
+frozen guide archive.
+
+API clients can read JSON, retain `content_hash`, then request a file with `expected_hash` to require that
+same content revision. A mismatch returns `409` with the current visible hash; fetch and review JSON
+again before retrying. All successful guide responses use `Cache-Control: no-store` and the dedicated
+`X-Insight-Guide-Hash` header. This semantic hash is neither a download credential nor a signature.
+
+Official wheels and images embed their build commit. Unstamped development installs say `unknown`.
+Developers may run `python scripts/stamp_build.py --commit COMMIT` before packaging, using the full
+lowercase source commit ID. [Design and limits](adr/0073-guide-identity-and-checked-downloads.md).
+
 ## Choose a starting point
 
 | Start from | API `kind` | What it uses |
@@ -34,7 +61,8 @@ It does not use AI to write the guide.
 5. Choose **Download Markdown** to edit the plan outside Insight, or **Download PDF** to read and share it.
    Both buttons are available for every built guide, including TLP:CLEAR guides in the public view.
    Files download from this page without opening a new tab. Each click rechecks access and rebuilds the
-   guide from the evidence visible at that time. Sign in to save a hunt package.
+   guide from the evidence visible at that time. If it changed, review the refreshed preview and click
+   again. An unchanged download keeps the preview's version and dates. Sign in to save a hunt package.
 6. Set the scope and dates in your hunt tool. Check that you have the right logs before running any checks.
 
 From **Investigate → Threat groups**, open a group's guide and choose **Start a hunt**. Threat Hunt opens
