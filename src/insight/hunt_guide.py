@@ -33,6 +33,16 @@ class GuideSection:
 
 
 @dataclass(frozen=True, slots=True)
+class PlaybookSection(GuideSection):
+    """Internal provenance for a generated template section; exported fields stay unchanged."""
+
+
+@dataclass(frozen=True, slots=True)
+class LegacyPlaybookSection(PlaybookSection):
+    """A compatibility copy whose authoritative facts have moved to typed hunts."""
+
+
+@dataclass(frozen=True, slots=True)
 class GuideTechnique:
     """One ranked exact technique, with its visible evidence and reproducible selection inputs."""
 
@@ -139,7 +149,14 @@ def bounded(guide: HuntGuide, *, text_budget: int = 40_000) -> HuntGuide:
             tuple(lines), section.reference_urls, section.code_identifiers
         )
         sections.append(
-            GuideSection(section.title[:120], tuple(lines), tuple(queries), references, identifiers)
+            replace(
+                section,
+                title=section.title[:120],
+                lines=tuple(lines),
+                queries=tuple(queries),
+                reference_urls=references,
+                code_identifiers=identifiers,
+            )
         )
     shortened |= len(source_sections) > 24 or len(guide.title) > 300 or len(guide.summary) > 1_200
     if shortened:

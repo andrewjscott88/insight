@@ -7,7 +7,7 @@ import json
 from dataclasses import asdict, replace
 from typing import Any
 
-from .hunt_guide import HuntGuide, bounded
+from .hunt_guide import HuntGuide, LegacyPlaybookSection, bounded
 from .hunt_guide_hunts import hunt_narrative_characters
 from .hunt_guide_schema import HuntGuideV2, validate_document
 
@@ -46,10 +46,9 @@ def v2_payload(guide: HuntGuide) -> dict[str, Any]:
     independently authored hypothesis in the printed guide.
     """
     guide = bounded(guide)
-    derived_titles = {
-        f'Playbook {number}: {hunt.title}' for number, hunt in enumerate(guide.hunts, 1) if hunt.template_id
-    }
-    context = replace(guide, sections=tuple(s for s in guide.sections if s.title not in derived_titles))
+    context = replace(
+        guide, sections=tuple(s for s in guide.sections if not isinstance(s, LegacyPlaybookSection))
+    )
     context = bounded(context, text_budget=40_000 - hunt_narrative_characters(guide.hunts))
     return asdict(context)
 

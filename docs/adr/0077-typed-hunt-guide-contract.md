@@ -29,6 +29,11 @@ prose, and pure Markdown/PDF functions derive its display from the validated typ
 does not read the database, load a catalog, fetch a source or call a model. Existing defanging, explicit
 reference annotations, query preservation and TLP rendering remain.
 
+Generated template sections carry internal provenance through bounding. Once typed facts are attached,
+their old sections are marked as compatibility copies; this adds no serialized fields. Version 2 removes
+only those copies, even after a hunt is renamed, reordered or removed. Independent narrative sections are
+retained regardless of matching titles or query text. Version 1 retains the original section values.
+
 Publish the generated schema at `docs/schemas/insight-hunt-guide-2.schema.json` and authenticated
 `GET /api/hunt-guides/schema`. The route uses READ and the ordinary `read-intel` key scope, performs no
 intelligence read or audit write, and introduces no anonymous API or import capability.

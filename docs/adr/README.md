@@ -75,3 +75,4 @@ superseded ones are marked, never deleted.
 | [0073](0073-guide-identity-and-checked-downloads.md) | Stable guide identity and current-access checks before preview-matched downloads | Accepted |
 | [0074](0074-complete-sqlite-test-batches.md) | Complete SQLite file batches with reconciled branch coverage | Accepted |
 | [0077](0077-typed-hunt-guide-contract.md) | Typed hunt guide documents, pure renders and representation-specific compatibility hashes | Accepted |
+| [0081](0081-nicegui-json-security-backport.md) | Narrow NiceGUI JSON security backport with verified package provenance | Accepted |

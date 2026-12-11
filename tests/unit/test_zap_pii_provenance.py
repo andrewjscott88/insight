@@ -24,10 +24,12 @@ NONCE = 'a' * 43
 PRIVATE = 'private-response-cookie-and-exception-marker'
 
 
-def _bootstrap(*, client: str = CLIENT, elements: str = '{}', preamble: str = '') -> str:
+def _bootstrap(
+    *, client: str = CLIENT, elements: str = '{}', preamble: str = '', version: str = '3.19.0'
+) -> str:
     return (
         f'{preamble}\nconst app = createApp(parseElements(String.raw`{elements}`), {{\n'
-        f'  version: "3.19.0", prefix: "", query: {{"client_id": "{client}", '
+        f'  version: "{version}", prefix: "", query: {{"client_id": "{client}", '
         '"next_message_id": 0, "implicit_handshake": true},\n'
         '  extraHeaders: {}, transports: ["websocket", "polling"],\n});\n'
         'app.mount("#app");'
@@ -55,6 +57,15 @@ def test_exact_bootstrap_tail_is_only_a_context_candidate() -> None:
     assert result['occurrences'] == result['bootstrap_uuid_occurrences'] == 1
     assert result['other_occurrences'] == 0
     assert TAIL not in json.dumps(result)
+    assert 'false_positive' not in json.dumps(result)
+
+
+@pytest.mark.parametrize('version', ['3.19.0', '3.19.0+insight.1'])
+def test_regression_reviewed_backport_preserves_bootstrap_provenance(version: str) -> None:
+    """Regression: the explicit security build has the identical reviewed framework template."""
+    result = provenance.classify(_page(_module(_bootstrap(version=version))), TAIL)
+    assert result['context'] == 'candidate_nicegui_uuid4_tail_only'
+    assert result['other_occurrences'] == 0
     assert 'false_positive' not in json.dumps(result)
 
 
@@ -182,6 +193,10 @@ def test_html_comment_and_fake_client_id_fields_are_unknown() -> None:
     'content',
     [
         _module(_bootstrap()) * 2,
+        _module(_bootstrap(version='3.19.0+insight.2')),
+        _module(_bootstrap(version='3.19.0+unreviewed.1')),
+        _module(_bootstrap(version='3.19.1')),
+        _module(_bootstrap(version='4.1.0')),
         _module(_bootstrap(client=CLIENT.replace('-4000-', '-1000-'))),
         _module(_bootstrap(client=CLIENT.replace('-8000-', '-7000-'))),
         _module(_bootstrap(), attrs='type="module"'),

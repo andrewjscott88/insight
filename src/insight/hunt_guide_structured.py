@@ -8,7 +8,7 @@ from dataclasses import replace
 from itertools import chain, islice
 from typing import cast
 
-from .hunt_guide import GuideTechnique, HuntGuide
+from .hunt_guide import GuideTechnique, HuntGuide, LegacyPlaybookSection, PlaybookSection
 from .hunt_guide_hunts import (
     TLP,
     CatalogMappingEvidence,
@@ -247,4 +247,12 @@ def structured_hunts(
                 selection_notes=notes,
             ),
         )
-    return replace(guide, hunts=hunts)
+    sections = tuple(
+        LegacyPlaybookSection(
+            section.title, section.lines, section.queries, section.reference_urls, section.code_identifiers
+        )
+        if isinstance(section, PlaybookSection)
+        else section
+        for section in guide.sections
+    )
+    return replace(guide, sections=sections, hunts=hunts)
