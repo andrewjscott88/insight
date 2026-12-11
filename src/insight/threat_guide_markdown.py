@@ -53,6 +53,11 @@ def _header(guide: ThreatGuide) -> list[str]:
     ]
     if subject.aliases:
         out.append(f'- Also called: {", ".join(escape(a) for a in subject.aliases)}')
+    for alias in subject.alias_relations:
+        relation = 'same cluster' if alias.relation == 'same-cluster' else 'partial overlap'
+        out.append(f'- Approved name match: {escape(alias.name)} ({relation}; TLP:{alias.tlp}).')
+        out.append(f'  Source basis: {escape(alias.evidence)}')
+        out.extend(f'  - {link(source.name, source.url)}' for source in alias.sources)
     if group is not None:
         out.append(f'- In MITRE ATT&CK: {link(f"{group.id} {group.name}", group.url)}')
     out += ['', escape(subject.description) or 'No description.', '']

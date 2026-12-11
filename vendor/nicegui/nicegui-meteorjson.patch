@@ -1,0 +1,60 @@
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -42,7 +42,7 @@
+     "python-socketio[asyncio-client]>=5.16.2",  # https://github.com/zauberzeug/nicegui/security/dependabot/322
+     "jinja2>=3.1.6,<4",
+     "python-multipart>=0.0.31",  # https://github.com/zauberzeug/nicegui/security/dependabot/290
+-    "orjson>=3.11.5 ; platform_machine != 'i386' and platform_machine != 'i686' and platform_python_implementation != 'PyPy'",  # https://github.com/zauberzeug/nicegui/security/dependabot/83
++    "meteorjson>=3.13.0 ; platform_machine != 'i386' and platform_machine != 'i686' and platform_python_implementation != 'PyPy'",  # https://github.com/zauberzeug/nicegui/security/dependabot/83
+     "itsdangerous>=2.1.2,<3",
+     "aiofiles>=23.1.0",
+     "httpx>=0.24.0",
+--- a/nicegui/json/__init__.py
++++ b/nicegui/json/__init__.py
+@@ -1,6 +1,6 @@
+ """
+ Custom json module. Provides dumps and loads implementations
+-wrapping the orjson package. If the orjson package is not available,
++wrapping the meteorjson package, a fork of orjson. If the meteorjson package is not available,
+ the standard Python json module is used.
+ 
+ This custom module is required in order to override the json-module used
+--- a/nicegui/json/orjson_wrapper.py
++++ b/nicegui/json/orjson_wrapper.py
+@@ -3,7 +3,8 @@
+ from typing import Any
+ 
+ # pylint: disable=no-member
+-import orjson
++# Backport of upstream NiceGUI PR 6587: preserve the JSON API using the fixed fork.
++import meteorjson as orjson
+ from fastapi.responses import JSONResponse
+ 
+ from .registry import find_converter
+@@ -24,7 +25,7 @@
+ 
+     By default, this function supports serializing NumPy arrays, which Python's json module does not.
+ 
+-    Uses package `orjson` internally.
++    Uses package `meteorjson` (a fork of `orjson`) internally.
+     """
+     # note that parameters `sort_keys` and `separators` are required by AsyncServer's
+     # internal calls, which match Python's default `json.dumps` API.
+@@ -48,7 +49,7 @@
+ def loads(value: str) -> Any:
+     """Deserialize a JSON-encoded string to a corresponding Python object/value.
+ 
+-    Uses package `orjson` internally.
++    Uses package `meteorjson` (a fork of `orjson`) internally.
+     """
+     return orjson.loads(value)
+ 
+@@ -69,7 +70,7 @@
+ class NiceGUIJSONResponse(JSONResponse):
+     """FastAPI response class to support our custom json serializer implementation.
+ 
+-    Uses package `orjson` internally.
++    Uses package `meteorjson` (a fork of `orjson`) internally.
+     """
+ 
+     def render(self, content: Any) -> bytes:

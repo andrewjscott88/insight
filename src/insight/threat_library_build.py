@@ -22,9 +22,11 @@ from __future__ import annotations
 import hashlib
 from collections import defaultdict
 from collections.abc import Iterable
+from dataclasses import asdict
 from typing import Any, Final
 from urllib.parse import urlsplit
 
+from .actor_alias_candidates import seed_alias_candidates
 from .industries import industries_in, industry_for_label, plain, sentences
 from .threat_library_aliases import add_aliases, misp_index, misp_matches
 
@@ -336,6 +338,15 @@ def build(
         if regions := _misp_regions(entry):
             group['regions'] = [{'source': 'misp-galaxy', 'field': 'cfr-suspected-victims', 'names': regions}]
     add_aliases(groups, index)
+    for group in groups:
+        candidates = seed_alias_candidates(
+            group['id'],
+            group['description'],
+            ((ref['name'], ref['url']) for ref in group['references']),
+            (group['name'], *group['aliases']),
+        )
+        if candidates:
+            group['alias_candidates'] = [asdict(candidate) for candidate in candidates]
     software = _software(atk, groups, full)
     used_techniques.update(t for item in software.values() for t in item['techniques'])
     techniques_out: dict[str, Any] = {}

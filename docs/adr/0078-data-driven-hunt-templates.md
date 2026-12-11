@@ -10,8 +10,9 @@ playbooks provide 32 query examples through public `HuntTemplate` and `GuideQuer
 these examples must preserve selection and literal query bytes. Their current checks do not establish
 Sigma conversion equivalence or operational verification, and the project never executes detection rules.
 
-R17 is the roadmap's intended structured-guide consumer, but its implementation is a separate change.
-R18 can preserve the existing DTO boundary without copying or depending on unmerged R17 modules.
+R17's typed guide contract consumes the same `HuntTemplate` and `GuideQuery` boundary. The catalog
+loader preserves that boundary without depending on structured-guide internals. Typed examples retain
+exact query bytes and visible source links; catalog fixtures do not become verification evidence.
 
 ## Decision
 

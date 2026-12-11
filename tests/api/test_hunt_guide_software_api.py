@@ -50,7 +50,10 @@ def test_fallback_exports_keep_software_provenance_and_reader_ceiling(
         guide = response.json()
         assert guide['summary'].startswith(EMPTY_CATALOG)
         assert guide['tlp'] == 'GREEN'
+        assert guide['schema_version'] == 'insight-hunt-guide-2'
         assert not any(section['queries'] for section in guide['sections'])
+        assert guide['hunts']
+        assert not any(hunt['detections'] for hunt in guide['hunts'])
         assert guide['techniques'][0]['id'] == 'T1059.008'
         assert guide['techniques'][0]['report_ids'] == [visible]
         assert guide['techniques'][0]['software_ids'] == []

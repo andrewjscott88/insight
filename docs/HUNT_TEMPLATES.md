@@ -163,7 +163,9 @@ query against hashes captured from main commit `bbf3054eb9c68c22d3e5b985effc625d
 Do not update that baseline merely to make a changed query pass: such a change needs its own intentional
 behavior review. Resource validation is separate from the full application/API/UI acceptance suite.
 
-R18's roadmap dependency on R17 describes the intended structured-guide consumer. The implementation
-retains the pre-existing DTO boundary and can be reviewed independently of R17; it does not copy or require
-R17 source. Selection, rendering, TLP handling and publication behavior remain with their existing modules.
+R17's structured-guide builder consumes the catalog through the preserved `HuntTemplate` and
+`GuideQuery` boundary. Its typed examples retain these exact query bytes, selected technique IDs and
+visible source links; version 1 JSON retains the previous nested shapes and its own content hash.
+Catalog source drafts and fixture expectations do not supply verification evidence to either contract.
+Selection, rendering, TLP handling and publication behavior remain with their existing modules.
 The design decision is [ADR 0078](adr/0078-data-driven-hunt-templates.md).

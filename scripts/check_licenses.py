@@ -138,7 +138,13 @@ def verdict(package: str, meta: metadata.PackageMetadata) -> Verdict:
 
 
 def locked_packages(lock: Path) -> list[str]:
-    return sorted({line.split('==')[0].strip() for line in lock.read_text().splitlines() if '==' in line})
+    return sorted(
+        {
+            match[1].lower()
+            for line in lock.read_text().splitlines()
+            if (match := re.match(r'^([A-Za-z0-9_.-]+)(?:==|\s+@\s+)', line))
+        }
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:

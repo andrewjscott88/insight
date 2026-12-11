@@ -32,8 +32,8 @@ dependencies = [
     "python-multipart>=0.0.20,<1",
     "itsdangerous>=2.2,<3",
     "cryptography>=50.0.2,<51",
-    # NiceGUI 4.x does not exist (the previous pin made the project uninstallable).
-    "nicegui==3.19.0",  # CSP assets are reviewed against this exact framework version (ADR 0054).
+    # Reviewed upstream JSON security backport; browser assets remain pinned (ADR 0081).
+    "nicegui @ https://raw.githubusercontent.com/andrewjscott88/insight/9dd7e6adedd7315c17fc0aef4202032f43790146/vendor/nicegui/nicegui-3.19.0+insight.1-py3-none-any.whl#sha256=a3a67a327a37157a22fe42aadcec6ebd11592fec43d9a3cad0efe653cf828437",
     "httpx>=0.28,<1",
     "defusedxml>=0.7,<1",
     "python-dotenv>=1,<2",
@@ -189,6 +189,7 @@ also_copy = [
     "src/insight", "scripts", "benchmarks", "docs", ".github", "CHANGELOG.md", "Dockerfile",
     "compose.yaml", ".env.example",  # checked together by the alert settings test
     "requirements.lock", "requirements-dev.lock", "requirements-e2e.lock", "requirements-build.lock",
+    "requirements-nicegui-build.in", "requirements-nicegui-build.lock", "vendor/nicegui",
 ]
 pytest_add_cli_args_test_selection = ["tests/unit", "tests/api"]
 pytest_add_cli_args = [

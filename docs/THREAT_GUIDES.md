@@ -280,3 +280,11 @@ techniques, source attribution and TLP:CLEAR. Legacy libraries with no software 
 empty layer. The actor layer keeps every existing direct-group/report score. Techniques available only through
 catalog group/software links or visible explicit analyst software links have score zero and an explanatory
 comment. They never become direct group techniques, change hunt hypotheses or infer attribution.
+
+## Source-backed actor name review
+
+Actor guides now offer **Name candidates** when reviewed catalog evidence supplies an additional name.
+Read the exact source clause and its same-cluster or partial-overlap relation before approving it. Only a
+current approval visible under your sharing limit enables the name in search and report mentions. Reject
+an approved name to stop using it. Group IDs, explicit report links, query evidence and indicator sweeps
+keep their existing meaning. [Full workflow, source coverage and API examples](ACTOR_ALIAS_REVIEW.md).

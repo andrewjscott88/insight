@@ -1,7 +1,8 @@
 """Versioned documentation-coverage policy for bounded hunt-guide JSON (partial roadmap R02).
 
-No score here proves efficacy, query verification or environment readiness. The current guide export
-has no structured query/evidence binding or verification events, so those components earn no credit.
+No score here proves efficacy, query verification or environment readiness. This policy continues to
+measure the legacy planning sections. Version 2's typed evidence links earn no extra credit under this
+policy, and no verification events exist. The remaining R02 and R21 work stays separate.
 """
 
 from __future__ import annotations

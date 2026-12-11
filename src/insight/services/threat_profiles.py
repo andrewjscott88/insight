@@ -197,8 +197,8 @@ def _candidates(
         decision = decisions.get(group.id)
         if decision is not None and decision.decision == 'removed':
             continue
-        subject = resolve_group(db, group.id)
-        out[group.id] = (subject, list(group.claims_for(industry)), 'CLEAR')
+        subject = resolve_group(db, group.id, max_tlp=max_tlp)
+        out[group.id] = (subject, list(group.claims_for(industry)), subject.tlp)
     actors = {a.id for a in list_actors(db, max_tlp=max_tlp)}
     for ref, row in decisions.items():
         if row.decision != 'added' or (ref not in actors and library().group(ref) is None):

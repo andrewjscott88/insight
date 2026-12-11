@@ -679,10 +679,11 @@ curl -fsS -X DELETE "$INSIGHT_URL/api/hunt-packages/$PKG_ID" -H "Authorization: 
 ### Hunt guide previews and downloads
 
 Every guide includes `id`, `schema_version`, `content_hash`, `build_commit`, `attack_release` and
-`valid_until`. To require the version you reviewed, first obtain JSON, then send its hash on the file read:
+`valid_until`. Default JSON uses `insight-hunt-guide-2`, with typed `hunts`. To require the content you
+reviewed, first obtain version 2 JSON, then send its hash on the file read:
 
 ```bash
-curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware?format=json" \
+curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware?format=json&version=2" \
   -H "Authorization: Bearer $INSIGHT_API_KEY" -o hunt-preview.json
 guide_hash=$(python -c 'import json; print(json.load(open("hunt-preview.json"))["content_hash"])')
 curl -fsS --get "$INSIGHT_URL/api/hunt-guides/theme/ransomware" \
@@ -695,13 +696,41 @@ fetch and review JSON again. Hidden or missing subjects remain `404`. Successful
 are `no-store` and carry `X-Insight-Guide-Hash`. The hash identifies semantic content, not identical bytes
 across formats or a right to access an older version. [Review window and workspace behavior](THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
 
+Read the schema with the same authenticated READ permission and a key carrying `read-intel`. This request
+returns the contract; it reads no intelligence, writes no audit event and imports nothing:
+
+```bash
+curl -fsS "$INSIGHT_URL/api/hunt-guides/schema" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o insight-hunt-guide-2.schema.json
+```
+
+For one transition release, clients expecting the old JSON fields can request version 1 explicitly:
+
+```bash
+curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware?format=json&version=1" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o hunt-guide-v1.json
+legacy_hash=$(python -c 'import json; print(json.load(open("hunt-guide-v1.json"))["content_hash"])')
+curl -fsS --get "$INSIGHT_URL/api/hunt-guides/theme/ransomware" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  --data-urlencode 'format=json' --data-urlencode 'version=1' \
+  --data-urlencode "expected_hash=$legacy_hash" -o hunt-guide-v1-checked.json
+```
+
+Version 1 retains its old nested shapes and has no `hunts` field. It uses a separate hash, so do not use
+`legacy_hash` for a version 2 JSON or file request. Version 1 with Markdown/PDF returns `422`. A change to
+only a typed criterion, requirement or guardrail changes the version 2 hash and requires a new review.
+[Field reference, offline rendering and compatibility](HUNT_GUIDE_SCHEMA.md).
+
 Actor/software responses also include `catalog_sources`, separate from imported report evidence.
 Items contain `{source_id, title, url, publisher, published_at, linked}`; unknown publisher/date fields
 are empty strings. Link state reflects only current reports and associations within your TLP limit.
 Other kinds return an empty array. [Full field semantics and workspace linking](HUNT_GUIDE_SOURCES.md).
 
 Actor guides include up to four evidence-backed playbooks and static Defender KQL, Splunk SPL, Elastic EQL
-and Security Onion Hunt examples. JSON sections add a `queries` array; both file formats preserve the code.
+and Security Onion Hunt examples. Version 2 puts their exact text in `hunts[].detections`; both file
+formats derive their playbook display from the same typed records. Legacy JSON keeps `sections[].queries`.
+Every hunt is `unverified_planning`, every example is `unverified`, and required-data availability is
+`not_assessed`. No schema or template membership claims silver/gold verification.
 Choose dates, indexes and required log mappings in your own tool before using an example. For a catalog
 actor, use a returned reference such as `actor/G1054` with the same `format=json`, `md` or `pdf` routes below.
 
@@ -710,7 +739,7 @@ catalog counts to see why a method ranked where it did. It includes methods beyo
 entries in the preview. A `has_playbook` flag describes starter availability, not verification or execution.
 The examples below request the same array without any extra parameter.
 
-These reads work with a session or any valid key that has read access. They respect both the key and instance
+These reads work with a session carrying READ or a key with `read-intel`. They respect both the key and instance
 sharing ceilings. The guide uses saved metadata and fixed advice; it neither contacts a source nor runs a
 hunt. It is not saved as a product or package. Each successful generation records `hunt.guide` in the audit.
 
@@ -726,6 +755,9 @@ curl -fsS -o sector-hunt.md "$INSIGHT_URL/api/hunt-guides/industry/finance?forma
   -H "Authorization: Bearer $INSIGHT_API_KEY"
 curl -fsS -o sector-hunt.pdf "$INSIGHT_URL/api/hunt-guides/industry/finance?format=pdf" \
   -H "Authorization: Bearer $INSIGHT_API_KEY"
+curl -fsS "$INSIGHT_URL/api/hunt-guides/industry/finance" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  | jq '.techniques[:12] | .[] | {id, catalog_groups, catalog_group_total, report_ids, reason}'
 curl -fsS --get "$INSIGHT_URL/api/hunt-guides" \
   -H "Authorization: Bearer $INSIGHT_API_KEY" \
   --data-urlencode 'kind=theme' --data-urlencode 'q=ransom'
@@ -752,6 +784,12 @@ It combines cited group background with related current reports added in the las
 whether each report mentions the sector or has an explicit group link. The guide does not claim every
 listed technique or report describes an attack on that sector. Save it as a draft package from the workspace
 with **Save as hunt package**; publishing remains a separate action.
+
+Industry group order uses catalog source, latest visible linked-report date and catalog update date.
+Technique counts include every eligible sector group, including those outside the five displayed groups;
+analyst records matched to the same ATT&CK group count once. Report tags retain priority, followed by the
+most common exact catalog methods for that sector. Counts describe saved associations, not attack rates
+or query verification. [Ordering, missing dates and privacy](THREAT_HUNT.md#sector-evidence-order-r11)
 
 ### Products (cases)
 
@@ -1219,3 +1257,29 @@ curl -sS -OJ "$INSIGHT_URL/api/software/S0154/navigator" -H "Authorization: Bear
 
 The guide JSON and Markdown downloads include the same timeline. Software layers are catalog context;
 actor software-only techniques have zero score, leaving existing group/report scores unchanged.
+
+## Review actor name candidates
+
+Inspect a catalog group's candidates before approving one. This example selects the exact current RedMike
+candidate for Salt Typhoon; it retains the catalog's partial-overlap relation. Use the current `revision`
+from the response, including `0` for an unreviewed candidate.
+
+```sh
+curl -fsS "$INSIGHT_URL/api/actors/G1045/alias-candidates" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" | jq .
+
+# Replace CANDIDATE_ID with the candidate.id you just reviewed.
+# This example assumes its current revision is 0.
+curl -fsS -X POST "$INSIGHT_URL/api/actors/G1045/alias-candidates/CANDIDATE_ID" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"decision":"approved","expected_revision":0,"tlp":"GREEN","reason":"Reviewed the catalog sources"}'
+
+# Read the current revision first; reject to stop using an approved name.
+curl -fsS -X POST "$INSIGHT_URL/api/actors/G1045/alias-candidates/CANDIDATE_ID" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"decision":"rejected","expected_revision":1,"tlp":"GREEN","reason":"Do not use this overlap in our matching"}'
+```
+
+A stale revision returns `409`; reload the review and read it before submitting a new decision. A hidden
+review or removed source candidate returns `404`. The decision does not merge identities, create report
+links or add query evidence. [Details and sharing rules](ACTOR_ALIAS_REVIEW.md).
