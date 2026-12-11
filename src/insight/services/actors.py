@@ -36,6 +36,7 @@ from ..models import (
 )
 from ..schemas import ActorInput, ActorLinkInput, IndustryClaimInput, most_restrictive, tlp_markings
 from ..threat_library import Group, library
+from .actor_aliases import AliasApproval, approved_actor_aliases
 from .audit import DEFAULT_ACTOR, audit
 from .tlp import TlpNotPermitted, _visible, tlp_permitted, visible_levels
 
@@ -52,15 +53,17 @@ class GroupSubject:
     name: str
     aliases: tuple[str, ...]
     description: str
-    tlp: str  # CLEAR for catalog data; the actor's own label otherwise
+    tlp: str  # The actor/catalog label, raised by every contributing visible name approval.
     catalog: Group | None
     created_by: str = ''
+    alias_relations: tuple[AliasApproval, ...] = ()
 
     @property
     def names(self) -> tuple[str, ...]:
         names = [self.name, *self.aliases]
         if self.catalog is not None:
             names += [*self.catalog.names]
+        names += [alias.name for alias in self.alias_relations]
         return tuple(dict.fromkeys(n for n in names if n.strip()))
 
 
@@ -95,21 +98,51 @@ def resolve_group(db: Session, ref: str, *, max_tlp: str | None = None) -> Group
         group = library().group(ref)
         if group is None:
             raise LookupError('No such group in the threat library')
-        return GroupSubject(group.id, 'catalog', group.name, group.aliases, group.description, 'CLEAR', group)
+        approved = approved_actor_aliases(db, group.id, max_tlp=max_tlp)
+        same = tuple(alias.name for alias in approved if alias.relation == 'same-cluster')
+        return GroupSubject(
+            group.id,
+            'catalog',
+            group.name,
+            (*group.aliases, *same),
+            group.description,
+            most_restrictive('CLEAR', *(alias.tlp for alias in approved)),
+            group,
+            alias_relations=approved,
+        )
     actor = _visible_actor(db, ref, max_tlp)
     if actor is None:
         raise LookupError('No such actor')
     linked = library().group(actor.attack_group_id) if actor.attack_group_id else None
+    approved = approved_actor_aliases(db, linked.id, max_tlp=max_tlp) if linked is not None else ()
     return GroupSubject(
         actor.id,
         'analyst',
         actor.name,
         actor_aliases(actor),
         actor.description,
-        actor.tlp,
+        most_restrictive(actor.tlp, *(alias.tlp for alias in approved)),
         linked,
         actor.actor,
+        approved,
     )
+
+
+def search_catalog_groups(
+    db: Session, query: str, *, max_tlp: str | None = None, limit: int = 50
+) -> list[GroupSubject]:
+    """Search catalog names and visible approved candidates, retaining every distinct group identity."""
+    needle = query.strip().casefold()
+    found = []
+    for group in sorted(library().groups.values(), key=lambda item: (item.name.casefold(), item.id)):
+        subject = resolve_group(db, group.id, max_tlp=max_tlp)
+        if not needle or group.id.casefold().startswith(needle) or any(
+            needle in name.casefold() for name in subject.names
+        ):
+            found.append(subject)
+            if len(found) >= max(1, min(limit, 200)):
+                break
+    return found
 
 
 def create_actor(db: Session, payload: ActorInput, *, max_tlp: str | None = None) -> ThreatActor:

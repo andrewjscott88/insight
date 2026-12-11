@@ -81,6 +81,12 @@ These starters do not change narrow report-to-theme matching and are not verifie
   and evidence, retain unchanged preview metadata, and refresh changed or expired previews for review.
   API `expected_hash` guards the same content revision. [ADR 0073](adr/0073-guide-identity-and-checked-downloads.md).
 
+- [x] **R16** ([#144](https://github.com/andrewjscott88/insight/issues/144)):
+  [reviewed name candidates](ACTOR_ALIAS_REVIEW.md) retain source clauses, references and explicit
+  same-cluster/partial-overlap relations. Seven candidates cover three previously alias-empty groups.
+  No pending name affects matching. Current analyst approval, handling labels and source identity are
+  checked before use; rejection removes a name from matching without merging groups or changing reports.
+
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
 plans from nine starting kinds. It also makes Intel Brief's meaning and next steps clearer, explains TLP

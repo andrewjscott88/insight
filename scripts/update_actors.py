@@ -68,10 +68,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     args.output.write_text(render(library), encoding='utf-8')
     claims = sum(len(c['industries']) for g in library['groups'] for c in g['industries'])
+    candidates = sum(len(group.get('alias_candidates', [])) for group in library['groups'])
+    uncovered = sum(
+        not group['aliases'] and not group.get('alias_candidates') for group in library['groups']
+    )
     print(
         f'wrote {args.output}: {library["edition"]} edition, '
         f'ATT&CK {library["sources"]["attack"]["version"]}, '
-        f'{len(library["groups"])} groups, {claims} industry claims, {len(library["techniques"])} techniques'
+        f'{len(library["groups"])} groups, {claims} industry claims, '
+        f'{len(library["techniques"])} techniques; '
+        f'{candidates} alias candidates await review, {uncovered} groups lack aliases or candidates'
     )
     return 0
 

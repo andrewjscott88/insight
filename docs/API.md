@@ -661,15 +661,15 @@ which is not attribution.
 | Route | Parameters | Result |
 | --- | --- | --- |
 | `GET /api/industries` | - | `{library: {edition, attack, sources}, industries: [{key, name, covers, groups}]}`; `groups` counts groups a cited source names for the industry, including your own decisions you can see |
-| `GET /api/industries/{key}/actors` | `days` (90, 1-3650), `top` (10, at most 10) | `{industry, tlp, days, candidates, reports_read, reports_capped, ranking, actors: [{rank, ref, kind, name, aliases, tlp, reports_naming_it, last_named_at, latest_public_activity, attack_techniques, evidence: [{industries, source, evidence, url, citations, match}], reasons}], removed_by_you}`. Ranked by reports naming the group in the period, then latest public campaign activity, then number of ATT&CK techniques. `tlp` is the most restrictive label used. `reports_capped`: more than 5,000 reports in the period; only the newest were read. `404` for an unknown industry |
+| `GET /api/industries/{key}/actors` | `days` (90, 1-3650), `top` (10, at most 10) | `{industry, tlp, days, candidates, reports_read, reports_capped, ranking, actors: [{rank, ref, kind, name, aliases, alias_relations, tlp, reports_naming_it, last_named_at, latest_public_activity, attack_techniques, evidence: [{industries, source, evidence, url, citations, match}], reasons}], removed_by_you}`. Ranked by reports naming the group in the period, then latest public campaign activity, then number of ATT&CK techniques. `tlp` is the most restrictive label used. `reports_capped`: more than 5,000 reports in the period; only the newest were read. `404` for an unknown industry |
 | `POST /api/campaigns` | `name`, optional `aliases`, `description`, `tlp` | Creates an analyst campaign and returns its `id` |
 | `GET /api/campaigns` or `GET /api/campaigns/{id}` | List accepts `offset` and `limit` (1–200) | Visible campaigns or the selected campaign |
 | `GET /api/actors/{id}/links` or `/api/campaigns/{id}/links` | Optional `offset` and `limit` (1–200) | `links` with target kind, target ID, name, and effective TLP |
 | `POST /api/actors/{id}/links` or `/api/campaigns/{id}/links` | `target_kind` (`document`, `indicator`, `technique`), `target_id`, optional `tlp` (default AMBER) | Links the report UUID, indicator entity UUID or ATT&CK technique ID to a local record. Saving the same link can raise its label. |
 | `DELETE /api/actors/{id}/links/{target_kind}/{target_id}` or `/api/campaigns/{id}/links/{target_kind}/{target_id}` | Both ends and the link must be visible | Removes the analyst’s link |
-| `GET /api/actors` | `q` (ID, name or alias, up to 100 characters), `limit` (50, at most 200) | `{library, groups: [{ref, kind, name, aliases, url, industries, techniques}], actors: [{ref, kind, name, aliases, description, attack_group_id, tlp, created_at, created_by}]}` |
+| `GET /api/actors` | `q` (ID, name or approved name, up to 100 characters), `limit` (50, at most 200) | `{library, groups: [{ref, kind, name, aliases, alias_relations, tlp, url, industries, techniques}], actors: [{ref, kind, name, aliases, description, attack_group_id, tlp, created_at, created_by}]}`. Only current, visible name approvals affect catalog matching; overlapping groups keep distinct IDs |
 | `POST /api/actors` | JSON `{name, aliases, description, attack_group_id, tlp}` (`aliases` up to 20; `attack_group_id` optional, `G` and four digits) | The actor (`201`). Audited as `actor.create`. `422` for an `attack_group_id` not in the library; `403` for a label above your limit or the instance limit |
-| `GET /api/actors/{ref}` | - | `{ref, kind, name, aliases, description, tlp, attack_group, industry_claims, your_industry_decisions, linked_reports}`; `404` if unknown or above your limit |
+| `GET /api/actors/{ref}` | - | `{ref, kind, name, aliases, alias_relations, description, tlp, attack_group, industry_claims, your_industry_decisions, linked_reports}`; `404` if unknown or above your limit |
 | `POST /api/actors/{ref}/documents` | JSON `{document_id, note}` | `{ref, document_id, note}` (`201`). Links a report to the group: your decision. Linking twice returns the same link. Audited as `actor.link`. `404` if you cannot see the group or the report |
 | `DELETE /api/actors/{ref}/documents/{doc_id}` | - | `{unlinked}`. Audited as `actor.unlink` |
 | `POST /api/actors/{ref}/industries` | JSON `{industry, decision, citation_url, document_id, reason, tlp}`. `added` needs an HTTPS `citation_url` or a `document_id` you can see; `removed` needs a `reason` | `{ref, industry, decision, tlp}`. One decision per group and industry; a new one replaces it. Audited as `actor.industry`. `422` without a citation or reason, `403` above your limit (also for replacing a decision labelled above it) |
@@ -1043,3 +1043,26 @@ Kinds include campaign first/last seen, campaign linked, report added, hunt publ
 first/last seen. The date meaning is explicit; a name match or indicator sighting is not actor attribution.
 Guide format `insight-threat-guide-1` gains an additive `timeline` field; existing fields remain unchanged.
 See [collection limits and historical coverage](THREAT_GUIDES.md#activity-timeline-and-software-layers-tip-47-part-3).
+
+## Actor alias review (R16)
+
+Catalog group candidates have source-bound IDs. An approval authorizes literal name matching for visible
+readers; it never merges groups or links reports. Partial overlap is separate from a same-cluster alias.
+The relation and sources are immutable through these routes.
+
+| Route | Input | Result |
+| --- | --- | --- |
+| `GET /api/actors/{ref}/alias-candidates` | Catalog group ID | `{candidates: [{candidate: {id, name, relation, evidence, sources: [{name, url}]}, decision, revision, tlp, reason, reviewed_by, reviewed_at}]}`. `decision` is `pending`, `approved` or `rejected`; a pending review has revision `0`. Hidden reviews return the same pending shape as no review. Unknown catalog groups return `404` |
+| `POST /api/actors/{ref}/alias-candidates/{candidate_id}` | JSON `{decision, expected_revision, reason?, tlp?}`; decision is `approved` or `rejected`; revision is a nonnegative integer; note at most 2,000 characters; label defaults to AMBER | The saved review (`200`), audited as `actor.alias.review`. Requires notes-and-links permission and write access. `404` for an unknown/stale candidate or a hidden existing review; `409` when the reviewed revision changed; `403` for a label above the current limit; `422` for invalid or extra fields |
+
+A review's label can only become more restrictive. Markings in the note raise it. An identical decision,
+note and label at the current revision is idempotent; an earlier revision always requires a refresh.
+The sources displayed with each candidate come only from the local catalog; these routes fetch
+nothing. Missing or changed candidate source identity stops any earlier approval from contributing names.
+
+`GET /api/actors`, `GET /api/actors/{ref}`, industry-profile entries, and actor-guide JSON add
+`alias_relations` for visible approvals.
+Each relation contains `candidate_id`, `name`, `relation`, `evidence`, `sources`, `tlp`, `reviewed_by` and
+`reviewed_at`. Only same-cluster approvals join the unqualified `aliases` list; both kinds may participate in
+literal name matching after approval. Derived actor/industry guide labels include the reviews used.
+See [the operator workflow](ACTOR_ALIAS_REVIEW.md) and [curl examples](API_GUIDE.md#review-actor-name-candidates).

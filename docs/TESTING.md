@@ -323,3 +323,23 @@ pytest tests/unit/test_hunt_guide_sources.py tests/api/test_hunt_guide_sources_a
 
 The full repository checks still apply. Printing citations does not satisfy R21 verification or
 R02's missing query-provenance requirements. [Source contract](HUNT_GUIDE_SOURCES.md).
+
+## Reviewed actor alias candidates (R16)
+
+`test_actor_alias_candidates.py` checks the exact reviewed catalog recipes, seven-candidate coverage,
+explicit same-cluster/partial-overlap relations, changed source IDs, unsafe references and unchanged raw
+catalog aliases. `test_actor_alias_decisions.py` exercises pending/approved/rejected matching, audit
+idempotency, stale source and revision rejection, distinct groups sharing a name, propagated sharing
+labels and two-writer insert/update races on either supported backend.
+
+API tests pass through authentication, scope/role checks, CSRF, strict payload validation and the central
+GREEN-key hidden-data sweep. The workspace test approves and rejects a sourced overlap name. The migration
+and release-fixture suites include the new `0037` table.
+
+```sh
+pytest tests/unit/test_actor_alias_candidates.py tests/unit/test_actor_alias_decisions.py \
+  tests/api/test_actor_alias_candidates_api.py tests/ui/test_actor_alias_candidates_ui.py
+```
+
+Run the same service tests against PostgreSQL with `INSIGHT_TEST_DATABASE_URL` set as described above.
+Source or snapshot checks alone do not replace the required installed application and database gates.

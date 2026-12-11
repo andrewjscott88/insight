@@ -112,6 +112,15 @@ continues to apply.
   `guide_archetypes.py` groups R01 actor/item coverage counts and R02 macro-means by explicit, overlapping
   static tags, with separate datasets and an unmapped bucket ([ADR 0060](adr/0060-sourced-actor-archetypes.md)).
 
+## Actor name review
+
+`actor_alias_candidates.py` derives a small, reviewed candidate set from exact catalog clauses and references.
+`services/actor_aliases.py` owns labelled, audited approval/rejection rows and revision-checked writes;
+`services/actors.py` resolves only current, visible approvals into matching names. A candidate's source hash
+is its review identity, so a changed source cannot inherit approval. Same-cluster names and partial-overlap
+relations remain distinct, and no identities or report links merge. Migration `0037` stores review decisions;
+[ADR 0076](adr/0076-reviewed-actor-aliases.md) records the boundary.
+
 ## Evidence and deduplication
 
 Bodies remain exact text. Observations keep start/end character offsets and evidence excerpts. Canonical entities allow cross-document lookup; accepting an observation is not a maliciousness verdict. SHA-256 is a content integrity reference, not a signature.

@@ -1219,3 +1219,29 @@ curl -sS -OJ "$INSIGHT_URL/api/software/S0154/navigator" -H "Authorization: Bear
 
 The guide JSON and Markdown downloads include the same timeline. Software layers are catalog context;
 actor software-only techniques have zero score, leaving existing group/report scores unchanged.
+
+## Review actor name candidates
+
+Inspect a catalog group's candidates before approving one. This example selects the exact current RedMike
+candidate for Salt Typhoon; it retains the catalog's partial-overlap relation. Use the current `revision`
+from the response, including `0` for an unreviewed candidate.
+
+```sh
+curl -fsS "$INSIGHT_URL/api/actors/G1045/alias-candidates" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" | jq .
+
+# Replace CANDIDATE_ID with the candidate.id you just reviewed.
+# This example assumes its current revision is 0.
+curl -fsS -X POST "$INSIGHT_URL/api/actors/G1045/alias-candidates/CANDIDATE_ID" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"decision":"approved","expected_revision":0,"tlp":"GREEN","reason":"Reviewed the catalog sources"}'
+
+# Read the current revision first; reject to stop using an approved name.
+curl -fsS -X POST "$INSIGHT_URL/api/actors/G1045/alias-candidates/CANDIDATE_ID" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"decision":"rejected","expected_revision":1,"tlp":"GREEN","reason":"Do not use this overlap in our matching"}'
+```
+
+A stale revision returns `409`; reload the review and read it before submitting a new decision. A hidden
+review or removed source candidate returns `404`. The decision does not merge identities, create report
+links or add query evidence. [Details and sharing rules](ACTOR_ALIAS_REVIEW.md).

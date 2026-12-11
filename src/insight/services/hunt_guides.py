@@ -22,7 +22,7 @@ from ..schemas import most_restrictive
 from ..themes import HUNT_THEME_TECHNIQUES, THEMES, THEMES_BY_KEY, Theme
 from ..threat_library import library
 from .actor_reports import ReportRef
-from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group
+from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group, search_catalog_groups
 from .assessments import visible_assessments
 from .common import fold, like_pattern
 from .hunt_guide_ranking import _report_techniques
@@ -62,9 +62,8 @@ def _choices(db: Session, kind: str, q: str, max_tlp: str | None) -> list[tuple[
         ][:50]
     if kind == 'actor':
         groups = [
-            (g.id, _label(g.name, g.id, g.aliases))
-            for g in lib.groups.values()
-            if any(query in name.casefold() for name in (g.id, *g.names))
+            (group.ref, _label(group.name, group.ref, group.aliases))
+            for group in search_catalog_groups(db, q, max_tlp=max_tlp, limit=50)
         ]
         pattern = like_pattern(q)
         stmt = (

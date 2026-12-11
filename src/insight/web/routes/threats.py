@@ -8,6 +8,7 @@ audited, like every other export.
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
@@ -85,6 +86,7 @@ def entry_view(rank: int, entry: services.ProfileEntry) -> dict[str, Any]:
         'kind': subject.kind,
         'name': subject.name,
         'aliases': list(subject.aliases),
+        'alias_relations': [asdict(alias) for alias in subject.alias_relations],
         'tlp': subject.tlp,
         'reports_naming_it': entry.mentions,
         'last_named_at': entry.last_mention,
@@ -156,11 +158,23 @@ def _register_threat_routes(app: FastAPI, sessions: SessionFactory, require_auth
         """Groups in the threat library (searched by ID or name) and the actors you created."""
         with sessions() as db:
             own = services.list_actors(db, max_tlp=reader_limit(request))
+            groups = services.search_catalog_groups(
+                db, q, max_tlp=reader_limit(request), limit=min(max(1, limit), 200)
+            )
         needle = q.strip().casefold()
         mine = [actor_view(a) for a in own if not needle or needle in f'{a.name}\n{a.aliases}'.casefold()]
         return {
             'library': {'edition': library().edition, 'attack': library().attack_version},
-            'groups': [group_summary(g) for g in library().search(q, limit=min(max(1, limit), 200))],
+            'groups': [
+                {
+                    **group_summary(subject.catalog),
+                    'aliases': list(subject.aliases),
+                    'alias_relations': [asdict(alias) for alias in subject.alias_relations],
+                    'tlp': subject.tlp,
+                }
+                for subject in groups
+                if subject.catalog is not None
+            ],
             'actors': mine,
         }
 
@@ -192,6 +206,7 @@ def _register_threat_routes(app: FastAPI, sessions: SessionFactory, require_auth
                 'kind': subject.kind,
                 'name': subject.name,
                 'aliases': list(subject.aliases),
+                'alias_relations': [asdict(alias) for alias in subject.alias_relations],
                 'description': subject.description,
                 'tlp': subject.tlp,
                 'attack_group': None if group is None else group_summary(group),
