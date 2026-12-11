@@ -17,5 +17,6 @@
   "upstream_wheel_sha256": "f0d0ed7485805051d7d039372615a18f08122aeaa30cf030e01471cb9e63725f",
   "version": "3.19.0+insight.1",
   "wheel": "nicegui-3.19.0+insight.1-py3-none-any.whl",
-  "wheel_sha256": "a3a67a327a37157a22fe42aadcec6ebd11592fec43d9a3cad0efe653cf828437"
+  "wheel_sha256": "a3a67a327a37157a22fe42aadcec6ebd11592fec43d9a3cad0efe653cf828437",
+  "wheel_url": "https://raw.githubusercontent.com/andrewjscott88/insight/9dd7e6adedd7315c17fc0aef4202032f43790146/vendor/nicegui/nicegui-3.19.0+insight.1-py3-none-any.whl"
 }

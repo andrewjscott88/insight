@@ -19,5 +19,5 @@
     "static/vue.esm-browser.prod.js": "f1dfbe4ca6bdc0f8eac639eea8652654a073433018be9bfd1cc55e75574b78f0",
     "templates/index.html": "819a8c1ad030b339ca3023c5f095851d7dee848e3952f2977c87382ae61e5629"
   },
-  "nicegui": "3.19.0"
+  "nicegui": "3.19.0+insight.1"
 }

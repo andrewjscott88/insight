@@ -115,8 +115,8 @@ def _metadata(wheel: ZipFile) -> tuple[str, set[str], dict[str, tuple[str, ...]]
     if len(paths) != 1:
         raise ValueError('Wheel must have exactly one distribution metadata file')
     meta = BytesParser().parsebytes(wheel.read(paths[0]))
-    if meta.get('Name') != 'nicegui':
-        raise ValueError('Unexpected wheel distribution name')
+    if meta.get_all('Name') != ['nicegui'] or len(meta.get_all('Version', [])) != 1:
+        raise ValueError('Unexpected or ambiguous wheel distribution identity')
     # Poetry may change harmless spaces around markers between backend releases.
     requirements = {re.sub(r'\s+', '', str(item)) for item in meta.get_all('Requires-Dist', [])}
     headers = {
