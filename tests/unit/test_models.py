@@ -56,6 +56,19 @@ def test_file_database_is_migrated_to_head(tmp_path: Path) -> None:
         engine.dispose()
 
 
+def test_fresh_in_memory_database_is_migrated_to_head() -> None:
+    """Regression: cloning test templates must not hide production in-memory migration failures."""
+    engine, _ = database('sqlite://')
+    try:
+        assert set(inspect(engine).get_table_names()) == {*Base.metadata.tables, 'alembic_version'}
+        assert migrations.current_revision(engine) == migrations.head_revision()
+        with engine.connect() as connection:
+            assert connection.exec_driver_sql('PRAGMA foreign_keys').scalar_one() == 1
+            assert connection.exec_driver_sql('PRAGMA foreign_key_check').fetchall() == []
+    finally:
+        engine.dispose()
+
+
 def test_database_can_skip_migrations(tmp_path: Path) -> None:
     engine, _ = database(f'sqlite:///{tmp_path / "raw.db"}', migrate=False)
     try:
