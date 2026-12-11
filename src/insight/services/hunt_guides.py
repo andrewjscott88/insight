@@ -15,12 +15,13 @@ from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
 from ..hunt_guide_software import EMPTY_CATALOG, SOFTWARE_LIMIT, fallback_software, software_ranking
 from ..hunt_guide_sources import sources_section
+from ..hunt_guide_structured import structured_hunts
 from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
 from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
 from ..schemas import most_restrictive
 from ..themes import HUNT_THEME_TECHNIQUES, THEMES, THEMES_BY_KEY, Theme
-from ..threat_library import library
+from ..threat_library import Group, library
 from .actor_reports import ReportRef
 from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group
 from .assessments import visible_assessments
@@ -212,7 +213,7 @@ def _evidence(
 
 def _actor(
     db: Session, ref: str, max_tlp: str | None
-) -> tuple[str, str, str, list[str], list[ReportRef], ActorPlan]:
+) -> tuple[str, str, str, list[str], list[ReportRef], ActorPlan, Group | None]:
     # Compose the established actor plan with only current, explicit links. Named reports and unrelated
     # trends do not become attribution, evidence or labels in this focused product.
     subject = resolve_group(db, ref, max_tlp=max_tlp)
@@ -256,6 +257,7 @@ def _actor(
         list(context),
         reports,
         plan,
+        group,
     )
 
 
@@ -269,9 +271,12 @@ def _guide_parts(
         from .hunt_guide_industries import _industry_parts
 
         guide, reports, techniques, sweep = _industry_parts(db, ref, max_tlp=max_tlp, now=when)
-        return bounded(guide), reports, techniques, sweep
+        guide = structured_hunts(
+            bounded(guide), library(), report_ids=tuple(r.document_id for r in reports[:_MAX_REPORTS])
+        )
+        return guide, reports, techniques, sweep
     if kind == 'actor':
-        ref, name, label, why, reports, plan = _actor(db, ref, max_tlp)
+        ref, name, label, why, reports, plan, group = _actor(db, ref, max_tlp)
         techniques = plan.techniques
         planning = plan.sections
         if plan.empty_catalog:
@@ -300,7 +305,10 @@ def _guide_parts(
         from .hunt_guide_subjects import _subject_parts
 
         guide, reports, techniques, sweep = _subject_parts(db, kind, ref, max_tlp=max_tlp, now=when)
-        return bounded(guide), reports, techniques, sweep
+        guide = structured_hunts(
+            bounded(guide), library(), report_ids=tuple(r.document_id for r in reports[:_MAX_REPORTS])
+        )
+        return guide, reports, techniques, sweep
     else:
         raise LookupError('Hunt guide choice not found')
     ranking = rank_techniques(
@@ -338,6 +346,13 @@ def _guide_parts(
             ranking,
             catalog_sources=sources,
         )
+    )
+    guide = structured_hunts(
+        guide,
+        library(),
+        plan=plan if kind == 'actor' else None,
+        catalog_group=group if kind == 'actor' else None,
+        report_ids=tuple(r.document_id for r in reports[:_MAX_REPORTS]),
     )
     return guide, reports, techniques, sweep
 

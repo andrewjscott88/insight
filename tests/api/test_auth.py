@@ -40,6 +40,7 @@ def csrf_from(html: str) -> str:
 PROTECTED = [
     ('GET', '/settings/self-check'),
     ('GET', '/api/hunt-guides'),
+    ('GET', '/api/hunt-guides/schema'),
     ('GET', '/api/hunt-guides/actor/G0016'),
     ('GET', '/api/software'),
     ('GET', '/api/software/x'),

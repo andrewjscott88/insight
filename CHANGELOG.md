@@ -4,6 +4,16 @@
 
 ### Added
 
+- **R17:** `insight-hunt-guide-2` is the default guide contract, with typed hypotheses, data requirements,
+  exact static examples, result criteria, pivots, guardrails and local evidence references. Markdown/PDF
+  derive their playbook display from the validated document; typed-only changes invalidate previews.
+  The generated [JSON Schema](docs/schemas/insight-hunt-guide-2.schema.json) is also available through
+  authenticated `GET /api/hunt-guides/schema`, using READ permission without a stored write.
+  **Client transition:** `?format=json&version=1` retains the previous JSON fields for one transition
+  release. It has its own hash; version 1 Markdown/PDF requests return `422`. Use a version 2 hash for
+  file preconditions. Every hunt remains unverified planning; R02 scoring and R21 verification are
+  unchanged. No dependency or migration is added. [Contract and migration guide](docs/HUNT_GUIDE_SCHEMA.md).
+
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.
