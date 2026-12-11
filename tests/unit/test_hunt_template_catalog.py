@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
+from scripts import check_hunt_templates
 
 from insight import hunt_template_catalog as templates
 from insight.hunt_queries import QUERY_PAIRS, TEMPLATES
@@ -22,7 +23,6 @@ from insight.hunt_query_elastic import QUERY_PAIRS as ELASTIC
 from insight.hunt_query_text import QUERY_PAIRS as DEFENDER_SPLUNK
 from insight.hunt_template_schema import template_schema
 from insight.hunt_template_sources import fixture_schema, source_schema
-from scripts import check_hunt_templates
 
 ROOT = Path(__file__).resolve().parents[1]
 RESOURCE = files('insight')
@@ -235,7 +235,7 @@ def test_invalid_template_edits_fail_explicitly(case: str) -> None:
         raw['attack_source']['sha256'] = 'unknown'
     else:
         raw['unknown'] = 'field'
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         templates.parse_template(_bytes(raw))
 
 
@@ -256,7 +256,15 @@ def test_catalog_checks_primary_source_and_component_platform_relationships(case
         raw['data_components'] = [{'id': 'DC0063', 'name': 'Windows Registry Key Modification'}]
     else:
         raw['platforms'] = ['Linux']
-    with pytest.raises(ValueError):
+    message = {
+        'source': 'source does not match the bundled snapshot',
+        'component_id': 'Unknown or misnamed hunt template data component',
+        'component_name': 'Unknown or misnamed hunt template data component',
+        'technique': 'Unknown hunt template technique',
+        'witness': 'lacks a bundled detection witness',
+        'platform': 'lacks a bundled detection witness',
+    }[case]
+    with pytest.raises(ValueError, match=message):
         templates.parse_catalog([(raw['id'] + '.yml', _bytes(raw))])
 
 
@@ -274,7 +282,7 @@ def test_catalog_checks_primary_source_and_component_platform_relationships(case
     ],
 )
 def test_non_json_yaml_duplicate_keys_and_nonfinite_values_are_rejected(content: bytes) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='Duplicate keys|Non-finite|UTF-8|validation error|Expecting value'):
         templates.parse_template(content)
 
 

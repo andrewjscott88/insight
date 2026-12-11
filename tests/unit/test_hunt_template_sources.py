@@ -135,7 +135,16 @@ def test_invalid_sources_and_fixture_claims_fail_closed(
         fixtures['cases'][0]['event']['Image'] = 'synthetic\x00image'
     parsed = _write(tmp_path, record, source, fixtures)
     monkeypatch.setattr(templates, 'files', lambda _: tmp_path)
-    with pytest.raises(ValueError):
+    message = {
+        'source_id': 'Sigma identities do not agree',
+        'fixture_rule_id': 'Sigma identities do not agree',
+        'fixture_template_id': 'fixture template identity does not agree',
+        'missing_technique_tag': 'Sigma technique tags do not agree',
+        'extra_technique_tag': 'Sigma technique tags do not agree',
+        'undeclared_selection_field': 'Sigma fields omit a selection field',
+        'undeclared_event_field': 'fixture uses an undeclared Sigma field',
+    }.get(case, 'validation error')
+    with pytest.raises(ValueError, match=message):
         templates.source_material(parsed)
 
 

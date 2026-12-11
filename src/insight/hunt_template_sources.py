@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import AfterValidator, Field, StrictStr, model_validator
 
-from .hunt_template_schema import Key, RuleId, SourceUrl, Text, Title, _Record, _plain
+from .hunt_template_schema import Key, RuleId, SourceUrl, Text, Title, _plain, _Record
 
 
 def _date(value: str) -> str:
