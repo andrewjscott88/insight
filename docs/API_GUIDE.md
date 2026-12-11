@@ -678,6 +678,24 @@ curl -fsS -X DELETE "$INSIGHT_URL/api/hunt-packages/$PKG_ID" -H "Authorization: 
 
 ### Hunt guide previews and downloads
 
+Coverage is a separate read-only projection; it does not change the guide JSON or file formats.
+Its counts describe shown static examples and cap reasons, with local readiness explicitly unassessed.
+Read the full ranked list in pages, retaining the first page's content hash to detect changed evidence:
+
+```bash
+curl -fsS --get "$INSIGHT_URL/api/hunt-guides/actor/G0016/coverage" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  --data-urlencode 'limit=25' -o guide-coverage.json
+coverage_hash=$(python -c 'import json; print(json.load(open("guide-coverage.json"))["content_hash"])')
+curl -fsS --get "$INSIGHT_URL/api/hunt-guides/actor/G0016/coverage" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  --data-urlencode 'offset=25' --data-urlencode 'limit=25' \
+  --data-urlencode "expected_hash=$coverage_hash"
+```
+
+Follow `next_offset` until it is null. A `409` means restart with the current first page. Every read checks
+current access; hidden and missing subjects both return `404`. [Complete coverage contract](HUNT_GUIDE_COVERAGE.md).
+
 Every guide includes `id`, `schema_version`, `content_hash`, `build_commit`, `attack_release` and
 `valid_until`. To require the version you reviewed, first obtain JSON, then send its hash on the file read:
 

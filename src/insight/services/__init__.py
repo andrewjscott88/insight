@@ -189,6 +189,7 @@ from .exports import (
 )
 from .focused_briefs import focused_brief
 from .graph import Graph, GraphEdge, GraphNode, build_graph
+from .hunt_guide_coverage import hunt_guide_coverage
 from .hunt_guide_packages import create_hunt_package_from_guide
 from .hunt_guide_sources import hunt_guide_source_choices, link_hunt_guide_source
 from .hunt_guide_subjects import hunt_guide_subject, hunt_guide_subject_choices
@@ -665,6 +666,7 @@ __all__ = [
     'guide_data',
     'hunt_checks',
     'hunt_guide',
+    'hunt_guide_coverage',
     'hunt_guide_choices',
     'hunt_guide_source_choices',
     'hunt_guide_subject',

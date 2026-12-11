@@ -4,6 +4,11 @@
 
 ### Added
 
+- **R37:** every guide preview shows technique scope, actual static-playbook coverage and separate
+  reference/family/playbook cap reasons. The full ranked list is paged with current access checks.
+  Local readiness remains explicitly unassessed. A separate authenticated coverage endpoint preserves
+  existing guide/export contracts and supports current-hash pagination. No migration or dependency.
+  [Coverage contract and limits](docs/HUNT_GUIDE_COVERAGE.md).
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.

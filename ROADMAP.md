@@ -113,7 +113,9 @@ telemetry execution inside Insight.
 **P5 Analyst UX**
 
 - [ ] [#178](https://github.com/andrewjscott88/insight/issues/178) **R36** (M) Environment-aware builder. Depends on: R31. Also covers RM-70: a readiness panel (ready, partial or missing with the reason, a score, a "what to enable" list, a "show only hunts I can run" filter).
-- [ ] [#179](https://github.com/andrewjscott88/insight/issues/179) **R37** (S) Coverage panel. Depends on: R08.
+- [x] [#179](https://github.com/andrewjscott88/insight/issues/179) **R37** (S) Coverage panel. Scope, exact
+  shown-playbook counts, distinct cap reasons and a current-access full list for every guide kind.
+  Local readiness stays explicitly unassessed pending R21/R30/R36. [Contract](docs/HUNT_GUIDE_COVERAGE.md).
 - [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
 - [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
 - [ ] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.
