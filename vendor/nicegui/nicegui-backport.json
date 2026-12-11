@@ -1,0 +1,21 @@
+{
+  "build_backend_versions": {
+    "poetry-core": "2.5.0",
+    "poetry-dynamic-versioning": "1.10.2"
+  },
+  "changed_runtime_files": {
+    "nicegui/json/__init__.py": "e162a36fb1d678c02e60c3b68d9256beffd3a91dd2e176dd8c2efa7b507b9108",
+    "nicegui/json/orjson_wrapper.py": "94bbf0d7e405cdd6c8fbc602cb08f91a30283b75ffa2490ff337b0d12d6f2916"
+  },
+  "package": "nicegui",
+  "python": "3.12.16",
+  "source_commit": "824bb9a77b7b6162a5b32661bfcd1faf4f95b806",
+  "source_date_epoch": "315532800",
+  "source_sha256": "d19c7eb181610fa9c8e3ee8e452261fcbcd9c495c9d66467c99d05f9d3229484",
+  "unchanged_runtime_files": "Every other nicegui/ file matches the upstream wheel byte for byte.",
+  "upstream_fix_commit": "21be93be69517a839b48fbd261fe7b3453521788",
+  "upstream_wheel_sha256": "f0d0ed7485805051d7d039372615a18f08122aeaa30cf030e01471cb9e63725f",
+  "version": "3.19.0+insight.1",
+  "wheel": "nicegui-3.19.0+insight.1-py3-none-any.whl",
+  "wheel_sha256": "a3a67a327a37157a22fe42aadcec6ebd11592fec43d9a3cad0efe653cf828437"
+}
