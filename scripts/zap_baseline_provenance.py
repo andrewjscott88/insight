@@ -58,7 +58,10 @@ def append_observer(plan: dict[str, Any], source: Path) -> dict[str, Any]:
                     'source': str(source),
                 },
             },
-            {'type': 'script', 'parameters': {'action': 'run', 'name': SCRIPT_NAME}},
+            {
+                'type': 'script',
+                'parameters': {'action': 'run', 'type': 'standalone', 'name': SCRIPT_NAME},
+            },
         ]
     )
     if {**observed, 'jobs': observed['jobs'][:-2]} != plan:

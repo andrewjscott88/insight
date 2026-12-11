@@ -14,7 +14,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from threading import Thread
 
-TAIL = '501000000009'
+# Synthetic Maestro-shaped UUID tail with a valid Luhn checksum for ZAP rule 10062.
+TAIL = '501000000007'
 CLIENT = f'00000000-0000-4000-8000-{TAIL}'
 PAGE = (
     '<!doctype html><html><head><title>Observer fixture</title></head><body>'
@@ -37,6 +38,27 @@ class _Fixture(BaseHTTPRequestHandler):
 
     def log_message(self, _format: str, *_args: object) -> None:
         return  # The fixture needs no request log, and never receives an application session.
+
+
+def _observer_stage(output: str) -> str:
+    if 'Script type is required, but not specified' in output:
+        return 'missing_script_type'
+    stages = re.findall(
+        r'Insight baseline original-response observer unavailable at '
+        r'(report|transport|history|acknowledgement)\.',
+        output,
+    )
+    return stages[-1] if stages else 'script_not_observed'
+
+
+def _diagnostics(result: subprocess.CompletedProcess[str]) -> None:
+    """Print fixed categories and an exit number, never replay raw scanner output or response text."""
+    stage = _observer_stage(result.stdout + '\n' + result.stderr)
+    observed = 'Using the Automation Framework' in result.stdout
+    print(
+        'Pinned baseline observer diagnostics: '
+        f'exit={result.returncode}; automation_framework={observed}; stage={stage}.'
+    )
 
 
 def main() -> int:
@@ -70,17 +92,13 @@ def main() -> int:
     # No raw scanner output is replayed, even if the fixture or framework unexpectedly changes.
     if result.returncode != 0 or 'Using the Automation Framework' not in result.stdout:
         print('Pinned baseline observer compatibility failed: scanner engine or exit result.')
+        _diagnostics(result)
         return 1
     checked = subprocess.run(
         [sys.executable, str(root / 'zap_baseline_provenance.py'), '--check'], check=False
     )
     if checked.returncode:
-        stages = re.findall(
-            r'Insight baseline original-response observer unavailable at '
-            r'(report|transport|history|acknowledgement)\.',
-            result.stdout,
-        )
-        print('Pinned baseline observer stage: ' + (stages[-1] if stages else 'script_not_observed'))
+        _diagnostics(result)
         return 1
     evidence = json.loads(Path('/zap/wrk/zap-pii-provenance.json').read_text())
     if evidence['observed_alerts'] < 1 or not any(

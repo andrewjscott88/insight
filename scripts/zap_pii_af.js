@@ -12,8 +12,8 @@
     const OutputStreamWriter = Java.type("java.io.OutputStreamWriter");
     const StandardCharsets = Java.type("java.nio.charset.StandardCharsets");
     const System = Java.type("java.lang.System");
-    const Control = Java.type("org.parosproxy.paros.control.Control");
-    const ExtensionAlert = Java.type("org.zaproxy.zap.extension.alert.ExtensionAlert");
+    const Model = Java.type("org.parosproxy.paros.model.Model");
+    const Alert = Java.type("org.parosproxy.paros.core.scanner.Alert");
     let channel = null;
     let stage = "report";
     try {
@@ -58,7 +58,7 @@
             writer.flush();
         };
         send({type: "start", observed_alerts: instances.length});
-        const extension = Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+        const alerts = Model.getSingleton().getDb().getTableAlert();
         const began = System.nanoTime();
         stage = "history";
         for (let i = 0; i < Math.min(instances.length, 10); i++) {
@@ -72,11 +72,14 @@
                 if (!/^[0-9]{1,9}$/.test(id)) {
                     throw new Error("invalid alert id");
                 }
-                const alert = extension.getAlert(Number(id));
-                if (alert === null || alert.getPluginId() !== 10062 ||
-                        String(alert.getEvidence()) !== String(instance.evidence)) {
+                // ZAP 2.17 AlertAPI uses this exact-ID path. ExtensionAlert.getAlert requires 2.18.
+                // Check the record before Alert(RecordAlert) resolves its original history reference.
+                const record = alerts.read(Number(id));
+                if (record === null || record.getAlertId() !== Number(id) || record.getPluginId() !== 10062 ||
+                        String(record.getEvidence()) !== String(instance.evidence)) {
                     throw new Error("alert mismatch");
                 }
+                const alert = new Alert(record);
                 const uri = alert.getUri();
                 row.route = /^https?:\/\/[^/?#]+\/(?:[?#]|$)/.test(String(uri)) ? "root_path" : "other";
                 const evidence = String(alert.getEvidence());

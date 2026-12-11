@@ -210,6 +210,11 @@
   bodies travel over a private in-memory socket and are never written by the observer. A pinned-image
   synthetic compatibility check and a separate availability gate detect missing diagnostics. Existing
   scanner rules, authentication, reports, exit policy and browser-header checks remain in force.
+  Both observer actions declare their required script type; failed compatibility checks report safe
+  stage labels and the scanner exit code without replaying scanner output.
+  Exact alert/history lookup uses the pinned ZAP 2.17 interface and verifies each alert ID, rule and
+  evidence before resolving its original response. The synthetic positive control satisfies rule
+  10062's number pattern and checksum.
   Historical findings without their original response remain unclassified. See [CI/CD](docs/CI_CD.md).
 - Remove the unpatched orjson runtime dependency through a narrow, source-built backport of NiceGUI's
   upstream meteorjson change. The framework is identified as `3.19.0+insight.1`; browser assets and the

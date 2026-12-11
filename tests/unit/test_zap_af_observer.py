@@ -6,6 +6,7 @@ import copy
 import io
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -72,7 +73,25 @@ def test_original_report_and_scan_jobs_are_retained_exactly() -> None:
     assert added['parameters']['type'] == 'standalone'
     assert added['parameters']['action'] == 'add'
     assert run['parameters']['action'] == 'run'
+    # AF validates run separately; the earlier add action does not supply its required script type.
+    assert run['parameters']['type'] == 'standalone'
     assert 'hook' not in json.dumps(updated)
+
+
+def test_positive_fixture_satisfies_zap_pii_rule_number_and_checksum_contract() -> None:
+    """Regression: the original synthetic tail failed Luhn and could never trigger the positive control."""
+    # pscanrules-v78 PiiScanRule requires a Maestro-shaped number and commonlib PiiUtils.isValidLuhn.
+    # https://github.com/zaproxy/zap-extensions/blob/pscanrules-v78/addOns/pscanrules/src/main/java/org/zaproxy/zap/extension/pscanrules/PiiScanRule.java
+    # https://github.com/zaproxy/zap-extensions/blob/pscanrules-v78/addOns/commonlib/src/main/java/org/zaproxy/addon/commonlib/PiiUtils.java
+    assert re.fullmatch(r'(?:5[0678]\d\d|6304|6390|67\d\d)\d{8,15}', fixture.TAIL)
+    candidates = re.findall(r'(?:\d{3,}\s*)+', fixture.PAGE.decode())
+    assert fixture.TAIL in candidates
+    digits = [int(character) for character in fixture.TAIL]
+    weighted = [digit * 2 if index % 2 == len(digits) % 2 else digit for index, digit in enumerate(digits)]
+    assert sum(digit - 9 if digit > 9 else digit for digit in weighted) % 10 == 0
+    assert provenance.classify(fixture.PAGE.decode(), fixture.TAIL)['context'] == (
+        'candidate_nicegui_uuid4_tail_only'
+    )
 
 
 @pytest.mark.parametrize('extra', [['--hook=x'], ['--autooff'], ['--plan-only'], ['-n', 'context']])
@@ -88,6 +107,37 @@ def test_unsupported_engine_switches_are_refused(extra: list[str]) -> None:
 def test_missing_original_reports_cannot_count_as_compatible(plan: dict[str, Any]) -> None:
     with pytest.raises(ValueError, match='baseline plan has no'):
         baseline.append_observer(plan, Path('/zap/observer/zap_pii_af.js'))
+
+
+@pytest.mark.parametrize(
+    ('message', 'expected'),
+    [
+        ('Job: script Script type is required, but not specified', 'missing_script_type'),
+        ('Insight baseline original-response observer unavailable at report.', 'report'),
+        ('Insight baseline original-response observer unavailable at transport.', 'transport'),
+        ('Insight baseline original-response observer unavailable at history.', 'history'),
+        ('Insight baseline original-response observer unavailable at acknowledgement.', 'acknowledgement'),
+        ('Unexpected output ' + PRIVATE, 'script_not_observed'),
+    ],
+)
+@pytest.mark.parametrize('observed', [False, True])
+def test_failed_fixture_diagnostics_do_not_replay_scanner_output(
+    capsys: pytest.CaptureFixture[str], message: str, expected: str, observed: bool
+) -> None:
+    """Regression: an early AF failure needs a useful fixed stage without replaying scanner response data."""
+    result = subprocess.CompletedProcess(
+        args=['baseline'],
+        returncode=3,
+        stdout=('Using the Automation Framework\n' if observed else '') + PRIVATE,
+        stderr=message + '\n' + fixture.PAGE.decode(),
+    )
+    fixture._diagnostics(result)
+    output = capsys.readouterr()
+    assert output.out == (
+        f'Pinned baseline observer diagnostics: exit=3; automation_framework={observed}; stage={expected}.\n'
+    )
+    assert output.err == ''
+    assert all(value not in output.out for value in (PRIVATE, fixture.TAIL, fixture.CLIENT, '<script'))
 
 
 def test_original_response_is_classified_but_never_written_to_diagnostic() -> None:
@@ -211,6 +261,9 @@ def test_wrapper_preserves_the_original_baseline_exit(
     def main(received: list[str]) -> None:
         assert received == argv
         module.generate_af_plan(str(tmp_path / 'actual.yaml'))
+        executed = yaml.safe_load((tmp_path / 'actual.yaml').read_text())
+        # Upstream RunScriptAction.verifyParameters rejects a missing type before any scan jobs run.
+        assert executed['jobs'][-1]['parameters']['type'] == 'standalone'
         raise SystemExit(exit_code)
 
     module = SimpleNamespace(generate_af_plan=generate, main=main)

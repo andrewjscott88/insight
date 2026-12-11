@@ -180,9 +180,20 @@ its only saved output is the fixed classification/counter schema `zap-pii-af-pro
 history remains unknown and fails the separate availability gate. Explicit response/record limits keep
 unknown/truncated outcomes; those outcomes are not a clearance or a false-positive finding.
 
+The pinned image contains ZAP 2.17. The observer follows that version's
+[exact alert lookup](https://github.com/zaproxy/zaproxy/blob/v2.17.0/zap/src/main/java/org/zaproxy/zap/extension/alert/AlertAPI.java):
+`Model.getSingleton().getDb().getTableAlert().read(id)` followed by `Alert(RecordAlert)`, which resolves
+the record's original history ID. It checks the returned alert ID, rule ID and evidence before reading
+that history. `ExtensionAlert.getAlert(int)` is a newer 2.18 interface and is not available in this image.
+An in-memory Java-interface regression executes the observer JavaScript against the 2.17 contract,
+including missing/mismatched records and the ten-record limit; it neither enumerates history nor opens
+a socket. It complements the required pinned-image probe, which still verifies actual GraalJS and
+transport behavior.
+
 Before the signed-in baseline, the same pinned image must scan a synthetic loopback page containing a
-known test UUID tail. That container has no network access beyond loopback and uses `-silent` only for
-this compatibility test. It must retain AF, report rule 10062, and classify the exact original fixture
+known test UUID tail that satisfies rule 10062's number pattern and Luhn checksum. That container has no
+network access beyond loopback and uses `-silent` only for this compatibility test. It must retain AF,
+report rule 10062, and classify the exact original fixture
 response. The real authenticated baseline retains its previous add-on update policy, rules, reports,
 arguments and failure policy. Its own capture must then pass the separate availability check. Both
 checks are required; an unavailable observer cannot quietly count as a scan with no PII findings.
