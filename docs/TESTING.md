@@ -72,7 +72,9 @@ after renderer changes, including every code block, alongside the existing produ
    allowed for local databases and servers). Only `live` and `e2e` tests are exempt, and they only run when
    explicitly enabled.
 2. **Isolated state.** Every test gets a fresh, migrated database, cloned from a per-session template on SQLite
-   (file copy) and on PostgreSQL (`CREATE DATABASE … TEMPLATE`). Migrations run once, not 500 times.
+   (file copy for apps, read-only backup into a fresh in-memory engine for services) and on PostgreSQL
+   (`CREATE DATABASE … TEMPLATE`). Service clones retain production connection settings and share no state.
+   Migration tests still upgrade empty and historical databases directly, including fresh in-memory SQLite.
 3. **Both databases.** `INSIGHT_TEST_DATABASE_URL=postgresql+psycopg://…/postgres` runs every database-backed
    test against its own throwaway PostgreSQL database.
 4. **Test the real stack.** API tests use the full middleware chain and the real sign-in form. UI tests drive
