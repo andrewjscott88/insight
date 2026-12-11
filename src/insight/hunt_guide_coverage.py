@@ -22,7 +22,7 @@ HuntStatus = Literal[
 ]
 
 _REASONS: dict[HuntStatus, str] = {
-    'example_shown': 'A complete static playbook is shown. Its queries are unverified examples.',
+    'example_shown': 'The full set of example queries is shown. These queries are unverified.',
     'family_cap': 'Another example for this type of behaviour was picked first.',
     'playbook_cap': 'Higher-priority matches filled the four-playbook limit.',
     'render_bound': 'A match was picked, but its full query bundle is not in the bounded guide.',
