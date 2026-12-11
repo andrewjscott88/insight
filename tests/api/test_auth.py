@@ -42,6 +42,7 @@ PROTECTED = [
     ('GET', '/api/hunt-guides'),
     ('GET', '/api/hunt-guides/schema'),
     ('GET', '/api/hunt-guides/actor/G0016'),
+    ('GET', '/api/hunt-guides/actor/G0016/coverage'),
     ('GET', '/api/software'),
     ('GET', '/api/software/x'),
     ('GET', '/api/software/x/documents'),

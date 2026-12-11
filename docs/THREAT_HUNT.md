@@ -11,6 +11,14 @@ focus, review the plan, then download Markdown or PDF or save it as a draft hunt
 the full panel width. Insight does not search your systems, run an exploit or execute detection rules.
 It does not use AI to write the guide.
 
+## Guide coverage (R37)
+
+Every preview also has a **Guide coverage** panel with the full technique count, exact shown-playbook
+coverage and separate display/selection cap reasons. **See all techniques** opens a paged list with a
+source link and reason for each method. **Runnable here: Not assessed** is intentional: printed examples
+are unverified and no local log inventory has been assessed. Current access is rechecked on every list
+action. [Coverage fields, API and limits](HUNT_GUIDE_COVERAGE.md).
+
 ## Guide identity and checked downloads (R15)
 
 Every guide carries a stable subject ID and a SHA-256 content hash. The hash covers the bounded plan,

@@ -51,8 +51,8 @@ def _hunt_section(hunt: PlannedHunt, number: int) -> GuideSection:
     )
 
 
-def rendering_guide(document: HuntGuideV2) -> HuntGuide:
-    """Use only supplied v2 values; the final display cap makes any omission visible."""
+def rendering_sections(document: HuntGuideV2) -> tuple[GuideSection, ...]:
+    """Derive authoritative v2 display sections before the final rendering bounds are applied."""
     hunts = tuple(_hunt_section(hunt, number) for number, hunt in enumerate(document.hunts, 1))
     sections: list[GuideSection] = []
     inserted = False
@@ -63,6 +63,11 @@ def rendering_guide(document: HuntGuideV2) -> HuntGuide:
             inserted = True
     if not inserted:
         sections.extend(hunts)
+    return tuple(sections)
+
+
+def rendering_guide(document: HuntGuideV2) -> HuntGuide:
+    """Use only supplied v2 values; the final display cap makes any omission visible."""
     return bounded(
         HuntGuide(
             kind=document.kind,
@@ -71,7 +76,7 @@ def rendering_guide(document: HuntGuideV2) -> HuntGuide:
             summary=document.summary,
             tlp=document.tlp,
             created_at=document.created_at,
-            sections=tuple(sections),
+            sections=rendering_sections(document),
             techniques=tuple(GuideTechnique(**item.model_dump()) for item in document.techniques),
             catalog_sources=tuple(
                 GuideCatalogSource(**item.model_dump()) for item in document.catalog_sources

@@ -75,6 +75,7 @@ _BY_PERMISSION: Final[dict[Permission, tuple[str, ...]]] = {
         'GET /api/hunt-guides',
         'GET /api/hunt-guides/schema',
         'GET /api/hunt-guides/{kind}/{ref}',
+        'GET /api/hunt-guides/{kind}/{ref}/coverage',
         'GET /api/hunt-packages',
         'GET /api/hunt-packages/{package_id}',
         'GET /api/hunt-packages/{package_id}/stix',

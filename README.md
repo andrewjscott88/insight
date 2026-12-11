@@ -70,6 +70,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   counts across all cited sector groups; other kinds use starter availability and catalog rarity.
   Tactic spread and stable IDs break ties. The top twelve show their reasons; extra report-tagged IDs
   remain visible.
+  **Guide coverage** shows the complete scope, actual shown playbooks and separate cap reasons above
+  every preview. **See all techniques** opens the full ranked list. **Runnable here** remains explicitly
+  unassessed until query checks and local log inventory exist. [Coverage and limits](docs/HUNT_GUIDE_COVERAGE.md)
   JSON includes the full ranked set with provenance. [Selection policy](docs/THREAT_HUNT.md#technique-ranking)
   Industry group order uses ATT&CK/MISP target claims, latest visible linked reports and catalog dates.
   The first five groups shown do not cap technique coverage. [Sector ranking](docs/THREAT_HUNT.md#sector-evidence-order-r11)

@@ -299,6 +299,13 @@ reports' currentness and TLP. The additive `HuntGuide.techniques` projection ret
 candidate and its inputs. Detailed renders group the top twelve by tactic; a compact report-tag appendix
 and reserved text budget preserve overflow evidence. See [ADR 0063](adr/0063-evidence-first-guide-ranking.md).
 
+Pure `hunt_guide_coverage.py` measures the bounded guide separately from its export contract. It reuses
+the exact actor selector and credits a method only when its selected query bundle is present unchanged.
+Reference, family and playbook caps have distinct reasons; unavailable provenance and local readiness
+stay explicit. The service rebuilds under current TLP limits for each paginated API read. The workspace
+rechecks current access, hash and preview age before each list page, clearing old rows on a changed
+scope or revision. [ADR 0079](adr/0079-guide-coverage-projection.md). No coverage state is stored.
+
 The opening **Intel Brief** and **Threat Hunt** navigation are a workflow enhancement
 ([ADR 0041](adr/0041-guided-threat-hunt-workspace.md)), not a new intelligence engine. Requirements remain
 in advanced Settings; existing case/product views and hunt packages are composed under Threat Hunt.

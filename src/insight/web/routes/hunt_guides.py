@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import asdict
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Path, Query, Request
@@ -35,6 +36,37 @@ def _register_hunt_guide_routes(app: FastAPI, sessions: SessionFactory, require_
     @router.get('/api/hunt-guides/schema')
     def schema() -> dict[str, Any]:
         return document_schema()
+
+    @router.get('/api/hunt-guides/{kind}/{ref}/coverage')
+    def coverage(
+        request: Request,
+        response: Response,
+        kind: Annotated[str, Path(max_length=20)],
+        ref: Annotated[str, Path(max_length=128)],
+        offset: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+        expected_hash: Annotated[str | None, Query(pattern=r'^[0-9a-f]{64}$')] = None,
+    ) -> dict[str, Any]:
+        ceiling = services.stricter_limit(reader_limit(request), app.state.settings.max_tlp)
+        with sessions() as db:
+            try:
+                found = services.hunt_guide_coverage(
+                    db, kind, ref, max_tlp=ceiling, offset=offset, limit=limit
+                )
+            except LookupError as exc:
+                raise HTTPException(404, 'Hunt guide choice not found') from exc
+        if expected_hash is not None and expected_hash != found.content_hash:
+            raise HTTPException(
+                409,
+                {
+                    'message': 'The guide changed. Start again from its first page.',
+                    'current_hash': found.content_hash,
+                },
+                headers={'Cache-Control': 'no-store'},
+            )
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['X-Insight-Guide-Hash'] = found.content_hash
+        return asdict(found)
 
     @router.get('/api/hunt-guides/{kind}/{ref}', response_model=None)
     def guide(

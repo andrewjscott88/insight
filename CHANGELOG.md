@@ -21,7 +21,9 @@
   **Client transition:** `?format=json&version=1` retains the previous JSON fields for one transition
   release. It has its own hash; version 1 Markdown/PDF requests return `422`. Use a version 2 hash for
   file preconditions. Every hunt remains unverified planning; R02 scoring and R21 verification are
-  unchanged. No dependency or migration is added. [Contract and migration guide](docs/HUNT_GUIDE_SCHEMA.md).
+  unchanged. Internal provenance removes old playbook copies even after typed titles, order or membership
+  change, while preserving independent narrative and the exact legacy fields. No dependency or migration
+  is added. [Contract and migration guide](docs/HUNT_GUIDE_SCHEMA.md).
 - **R16:** source-backed name candidates distinguish the same cluster from partial activity overlap.
   Seven candidates cover three groups whose bundled alias lists are empty. An analyst must approve a
   current candidate before its name enters searches or report-mention matching; rejection stops its use.
@@ -37,6 +39,12 @@
   stay first, followed by sector prevalence and existing starter/tactic tie-breakers. JSON explains
   the sector counts, and private links or decisions cannot influence a lower-TLP guide.
   [Selection policy](docs/THREAT_HUNT.md#sector-evidence-order-r11). No migration or dependency is needed.
+- **R37:** every guide preview shows technique scope, actual static-playbook coverage and separate
+  reference/family/playbook cap reasons. The full ranked list is paged with current access checks.
+  Counts and copied examples follow the authoritative typed display and its final output bounds.
+  Local readiness remains explicitly unassessed. A separate authenticated coverage endpoint preserves
+  existing guide/export contracts and supports current-hash pagination. No migration or dependency.
+  [Coverage contract and limits](docs/HUNT_GUIDE_COVERAGE.md).
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.

@@ -690,6 +690,11 @@ The per-key sharing ceiling applies to each result. [MCP guide](MCP.md), [ADR 00
 
 ## Phase 5 — Blue-team improvement program (planned 8 December 2026)
 
+R37's guide coverage panel is implemented in the hunt-guide roadmap: all nine kinds expose their full
+technique scope, exact shown-playbook counts, separate cap reasons and a paged current-access list.
+`Runnable here` remains unassessed; R21 verification, R30 inventory, R36 readiness and RM-21 defensive
+coverage retain their separate acceptance work. [Contract and limits](HUNT_GUIDE_COVERAGE.md).
+
 Proposed, not scheduled, and not part of the milestone checklist total below. Phases 0 to 4 make Insight a
 strong single-team workbench. Insight is single-user for now (8 December 2026). Phase 5 is the plan to make it the
 TIP its analyst works from every day, and that a whole blue team can work from once Insight goes multi-user:

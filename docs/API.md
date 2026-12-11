@@ -920,6 +920,7 @@ route returns the static contract without reading intelligence or writing an aud
 | `GET /api/hunt-guides?kind=theme&q=ransom` | Choice lists, filtered before the 50-choice cap per kind. `kind` is optional; omit it for all nine lists. `q` defaults to empty and is at most 120 characters. |
 | `GET /api/hunt-guides/schema` | The current `insight-hunt-guide-2` JSON Schema (draft 2020-12); authenticated READ only, with no stored write or import action. |
 | `GET /api/hunt-guides/{kind}/{ref}?format=json` | Build the guide from then-current visible evidence. `format` is `json` (default), `md` or `pdf`; `version` is `2` by default. All guide formats use `Cache-Control: no-store`; Markdown/PDF are attachments. Optional `expected_hash` checks the requested representation's current content revision. |
+| `GET /api/hunt-guides/{kind}/{ref}/coverage` | Current technique scope, exact shown-playbook counts, cap reasons and a ranked page. `offset` defaults to 0; `limit` defaults to 50 (1–100). Optional `expected_hash` prevents mixing revisions. This projection writes no audit event or snapshot. |
 
 Kinds are `industry`, `theme`, `actor`, `cve`, `document`, `exploit`, `software`, `indicator` and `campaign`.
 Choice JSON maps each requested kind to an array of `[ref, display_name]` pairs. Use the returned `ref` in
@@ -939,6 +940,18 @@ This response also uses `no-store`. An invalid hash returns `422`. Successful re
 Hashes are representation-specific: obtain version 2 JSON before requesting Markdown/PDF. A version 1
 hash checks version 1 JSON and does not cover typed fields absent from that shape. Typed-only changes
 alter the version 2 hash and invalidate default workspace previews.
+
+The separate coverage response uses format `insight-guide-coverage-1` and contains `guide_id`,
+`content_hash`, `kind`, `ref`, `tlp`, `summary`, `total`, `offset`, `limit`, `next_offset` and `items`.
+Coverage uses the authoritative version 2 display and its content hash; a compatibility version 1 hash
+cannot identify a coverage page. Summary counts cover the complete current guide, independently of pagination.
+`runnable_here` is null and `readiness` is `not_assessed`; static examples do not prove backend or environment
+readiness.
+Items identify each method's rank, source, template IDs and distinct detail/hunt omission reasons.
+`has_playbook` in the guide does not establish coverage. Whole query bundles must match exactly.
+A stale expected hash returns `409` with a current hash and no rows; restart at page zero. Hidden subjects
+remain 404 before hash comparison. Coverage is read-only, shares READ permission and stricter TLP limits,
+and returns no-store responses. [All fields and reason codes](HUNT_GUIDE_COVERAGE.md).
 
 `catalog_sources` contains public profile/reference metadata for actors and software. Each item is
 `{source_id, title, url, publisher, published_at, linked}`; absent publisher/date values are empty strings.
