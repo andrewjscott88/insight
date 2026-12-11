@@ -282,7 +282,7 @@ def test_catalog_checks_primary_source_and_component_platform_relationships(case
     ],
 )
 def test_non_json_yaml_duplicate_keys_and_nonfinite_values_are_rejected(content: bytes) -> None:
-    with pytest.raises(ValueError, match='Duplicate keys|Non-finite|UTF-8|validation error|Expecting value'):
+    with pytest.raises(ValueError, match=r'Duplicate keys|Non-finite|UTF-8|validation error|Expecting value'):
         templates.parse_template(content)
 
 
