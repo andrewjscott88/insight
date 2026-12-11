@@ -132,9 +132,12 @@ class HuntGuideV2(_DocumentModel):
         ceiling = _TLP_ORDER.index(self.tlp)
         if any(_TLP_ORDER.index(item.tlp) > ceiling for hunt in self.hunts for item in hunt.evidence):
             raise ValueError('Evidence labels exceed the guide sharing label')
-        if self.created_at and self.valid_until:
-            if datetime.fromisoformat(self.valid_until) < datetime.fromisoformat(self.created_at):
-                raise ValueError('A guide review deadline cannot precede its creation time')
+        if (
+            self.created_at
+            and self.valid_until
+            and datetime.fromisoformat(self.valid_until) < datetime.fromisoformat(self.created_at)
+        ):
+            raise ValueError('A guide review deadline cannot precede its creation time')
         return self
 
 

@@ -63,19 +63,18 @@ def _playbook_evidence(
     playbook: ActorPlaybook, guide: HuntGuide, group: Group | None
 ) -> tuple[Evidence, ...]:
     label = cast(TLP, guide.tlp)
-    evidence: list[Evidence] = []
-    for tid in playbook.catalog_ids:
-        evidence.append(
-            CatalogMappingEvidence(
-                id=f'catalog:{group.id if group else guide.ref}:{tid}',
-                subject_ref=group.id if group else guide.ref,
-                technique_id=tid,
-                source_url=(
-                    group.url if group else f'https://attack.mitre.org/techniques/{tid.replace(".", "/")}/'
-                ),
-                tlp=label,
-            )
+    evidence: list[Evidence] = [
+        CatalogMappingEvidence(
+            id=f'catalog:{group.id if group else guide.ref}:{tid}',
+            subject_ref=group.id if group else guide.ref,
+            technique_id=tid,
+            source_url=(
+                group.url if group else f'https://attack.mitre.org/techniques/{tid.replace(".", "/")}/'
+            ),
+            tlp=label,
         )
+        for tid in playbook.catalog_ids
+    ]
     for tid, reports in playbook.report_matches:
         evidence.extend(
             ReportTagEvidence(id=f'report:{ref}:{tid}', report_id=ref, technique_id=tid, tlp=label)

@@ -285,7 +285,5 @@ def hunt_guide_subject(
 ) -> HuntGuide:
     """Build from a reader-visible subject. Hidden, rejected-only and missing subjects look the same."""
     guide, reports, _, _ = _subject_parts(db, kind, ref, max_tlp=max_tlp, now=now)
-    guide = structured_hunts(
-        guide, library(), report_ids=tuple(r.document_id for r in reports[:_REPORT_CAP])
-    )
+    guide = structured_hunts(guide, library(), report_ids=tuple(r.document_id for r in reports[:_REPORT_CAP]))
     return identify(guide, attack_release=library().attack_version)

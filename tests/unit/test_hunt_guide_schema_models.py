@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import FrozenInstanceError, asdict
+from dataclasses import FrozenInstanceError, asdict, fields
 from typing import Any
 
 from jsonschema import Draft202012Validator
@@ -111,12 +111,14 @@ def test_model_roundtrip_and_published_schema_preserve_all_six_evidence_kinds() 
 def test_independent_hunt_is_frozen_and_asdict_recurses_into_typed_members() -> None:
     hunt = _hunt()
     assert asdict(hunt)['evidence'][0]['report_id'] == 'report-a'
-    try:
-        setattr(hunt, 'title', 'Changed')
-    except FrozenInstanceError:
-        pass
-    else:
-        raise AssertionError('The frozen hunt allowed mutation')
+    for field in fields(hunt):
+        value = 'Changed' if field.name == 'title' else getattr(hunt, field.name)
+        try:
+            setattr(hunt, field.name, value)
+        except FrozenInstanceError:
+            pass
+        else:
+            raise AssertionError(f'The frozen hunt allowed assignment to {field.name}')
     try:
         TypeAdapter(Hypothesis).validate_python({'statement': True})
     except ValidationError:

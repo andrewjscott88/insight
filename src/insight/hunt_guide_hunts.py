@@ -34,7 +34,7 @@ QueryText = Annotated[
             'allOf': [
                 {'pattern': r'^[ -~]{0,100}(?:\n[ -~]{0,100}){0,39}(?![\s\S])'},
                 {'pattern': r'[!-~]'},
-            ]
+            ],
         },
     ),
 ]

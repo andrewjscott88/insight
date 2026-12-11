@@ -22,9 +22,11 @@ def _hunt_section(hunt: PlannedHunt, number: int) -> GuideSection:
     lines = [*(f'Hypothesis: {item.statement}' for item in hunt.hypotheses), *hunt.selection_notes]
     lines.extend(f'Requires: {item.description}' for item in hunt.data_requirements)
     lines.extend(f'Step {i}. {item}' for i, item in enumerate(hunt.steps, 1))
-    for item in hunt.guardrails:
-        if item.category == 'false_positive':
-            lines.append(f'Other possible cause: {item.statement}')
+    lines.extend(
+        f'Other possible cause: {item.statement}'
+        for item in hunt.guardrails
+        if item.category == 'false_positive'
+    )
     lines.extend(f'Review a match: {item.description}' for item in hunt.pivots)
     lines.extend(f'Limits: {item.statement}' for item in hunt.guardrails if item.category == 'query_limit')
     lines.extend(f'Supporting result: {item.statement}' for item in hunt.success_criteria)

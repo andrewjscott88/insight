@@ -73,7 +73,7 @@ def _wire_hash(document: dict[str, Any], version: int) -> str:
         content, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False
     )
     return hashlib.sha256(
-        f'insight-hunt-guide-content-v{version}\0'.encode('utf-8') + canonical.encode('utf-8')
+        f'insight-hunt-guide-content-v{version}\0'.encode() + canonical.encode()
     ).hexdigest()
 
 
