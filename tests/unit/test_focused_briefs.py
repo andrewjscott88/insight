@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from insight import services
-from insight.models import Entity, KEVRecord
+from insight.models import Entity, ExploitSignal, KEVRecord, Observation
 from insight.schemas import (
     ActorInput,
     ActorLinkInput,
@@ -23,6 +23,21 @@ from insight.schemas import (
 from .test_threat_guides import accept_all, report
 
 NOW = datetime(2026, 11, 23, 18, tzinfo=UTC)
+NO_ATTACK_FACT = "software flaws are named, but none checked here appear in CISA's saved attack list."
+PUBLIC_CODE_FACT = 'public exploit code is mentioned. This does not prove that an attack occurred.'
+
+
+def _known_flaw(db: Session, cve: str) -> None:
+    db.add(
+        KEVRecord(
+            cve=cve,
+            vendor='Synthetic',
+            product='Provenance fixture',
+            date_added='2026-11-22',
+            due_date='2026-12-01',
+            required_action='Update',
+        )
+    )
 
 
 def test_eight_focuses_use_explicit_reports_without_publisher_text_or_unrelated_flaws(db: Session) -> None:
@@ -225,3 +240,130 @@ def test_actor_background_is_useful_without_recent_reports_and_preserves_target_
     assert higher.tlp == 'AMBER'
     assert lower.tlp == 'CLEAR'
     assert 'PRIVATE REMOVAL' not in str(higher)
+
+
+def test_report_facts_distinguish_named_flaws_public_code_and_known_attacks(db: Session) -> None:
+    """Regression: brief tests did not distinguish a flaw mention, public code and saved attack evidence."""
+    empty = report(db, 'No vulnerability facts', 'An unrelated synthetic report.', tlp='CLEAR')
+    empty.created_at = NOW.isoformat()
+    db.flush()
+    assert len(services.focused_brief(db, 'document', empty.id, now=NOW, max_tlp='GREEN').summary) == 2
+
+    doc = report(db, 'Named vulnerability', 'CVE-2026-10001 has a mitigation.', tlp='CLEAR')
+    doc.created_at = NOW.isoformat()
+    db.flush()
+    brief = services.focused_brief(db, 'document', doc.id, now=NOW, max_tlp='GREEN')
+    assert brief.summary[-1] == 'In these reports, ' + NO_ATTACK_FACT
+
+    db.add(ExploitSignal(document_id=doc.id, cve='CVE-2026-10001', signal='poc'))
+    db.flush()
+    brief = services.focused_brief(db, 'document', doc.id, now=NOW, max_tlp='GREEN')
+    assert brief.summary[-1] == 'In these reports, ' + PUBLIC_CODE_FACT
+
+    _known_flaw(db, 'CVE-2026-10001')
+    db.flush()
+    brief = services.focused_brief(db, 'document', doc.id, now=NOW, max_tlp='GREEN')
+    assert brief.summary[-1] == (
+        "In these reports, CVE-2026-10001 appear in CISA's saved list of flaws used in real attacks."
+    )
+    mention = db.scalars(select(Observation).where(Observation.document_id == doc.id)).one()
+    services.set_observation_status(db, mention.id, 'rejected')
+    assert len(services.focused_brief(db, 'document', doc.id, now=NOW, max_tlp='GREEN').summary) == 2
+
+
+def test_public_code_fact_needs_a_kept_mention_of_that_flaw_in_the_signal_report(db: Session) -> None:
+    """Regression: another report or another kept CVE must not validate a rejected code-source mention."""
+    source = report(db, 'Code source', 'Phishing notes name CVE-2026-10001 and CVE-2026-10002.', tlp='CLEAR')
+    other = report(db, 'Other source', 'Phishing notes also name CVE-2026-10001.', tlp='CLEAR')
+    source.created_at = other.created_at = NOW.isoformat()
+    accept_all(db, source)
+    accept_all(db, other)
+    mention = db.scalars(
+        select(Observation)
+        .join(Entity, Entity.id == Observation.entity_id)
+        .where(Observation.document_id == source.id, Entity.value == 'CVE-2026-10001')
+    ).one()
+    services.set_observation_status(db, mention.id, 'rejected')
+    db.add(ExploitSignal(document_id=source.id, cve='CVE-2026-10001', signal='poc'))
+    db.flush()
+    brief = services.focused_brief(db, 'theme', 'phishing', now=NOW, max_tlp='GREEN')
+    assert {item.document_id for item in brief.reports} == {source.id, other.id}
+    assert brief.summary[-1] == 'In these reports, ' + NO_ATTACK_FACT
+
+    services.set_observation_status(db, mention.id, 'accepted')
+    brief = services.focused_brief(db, 'theme', 'phishing', now=NOW, max_tlp='GREEN')
+    assert brief.summary[-1] == 'In these reports, ' + PUBLIC_CODE_FACT
+
+
+def test_a_named_cve_focus_does_not_borrow_other_flaws_in_the_same_report(db: Session) -> None:
+    """Regression: a report's known attack or public-code fact must stay with the CVE it names."""
+    doc = report(
+        db, 'Several vulnerabilities', 'CVE-2026-10001, CVE-2026-10002 and CVE-2026-10003.', tlp='CLEAR'
+    )
+    doc.created_at = NOW.isoformat()
+    db.add(ExploitSignal(document_id=doc.id, cve='CVE-2026-10002', signal='poc'))
+    _known_flaw(db, 'CVE-2026-10003')
+    db.flush()
+
+    unknown = services.focused_brief(db, 'cve', 'CVE-2026-10001', now=NOW, max_tlp='GREEN')
+    assert unknown.summary[-1] == 'In these reports, ' + NO_ATTACK_FACT
+    for kind in ('cve', 'exploit'):
+        code = services.focused_brief(db, kind, 'CVE-2026-10002', now=NOW, max_tlp='GREEN')
+        assert code.summary[-1] == 'In these reports, ' + PUBLIC_CODE_FACT
+    whole_report = services.focused_brief(db, 'document', doc.id, now=NOW, max_tlp='GREEN')
+    assert whole_report.summary[-1] == (
+        "In these reports, CVE-2026-10003 appear in CISA's saved list of flaws used in real attacks."
+    )
+
+
+def test_report_facts_do_not_borrow_from_hidden_retired_old_or_future_reports(db: Session) -> None:
+    """Regression: excluding a report must also exclude the vulnerability facts supported by it."""
+    visible = report(db, 'Visible source', 'Phishing notes name CVE-2026-10001.', tlp='CLEAR')
+    visible.created_at = NOW.isoformat()
+    for index, (label, offset, current) in enumerate(
+        [('AMBER', 0, True), ('CLEAR', -31, True), ('CLEAR', 1, True), ('CLEAR', 0, False)], start=2
+    ):
+        cve = f'CVE-2026-1000{index}'
+        excluded = report(
+            db, f'Excluded source {index}', f'Phishing notes name {cve} and CVE-2026-10001.', tlp=label
+        )
+        excluded.created_at = (NOW + timedelta(days=offset)).isoformat()
+        excluded.is_current = current
+        _known_flaw(db, cve)
+        db.add(ExploitSignal(document_id=excluded.id, cve='CVE-2026-10001', signal='poc'))
+    db.flush()
+    brief = services.focused_brief(db, 'theme', 'phishing', now=NOW, max_tlp='GREEN')
+    assert [item.document_id for item in brief.reports] == [visible.id]
+    assert brief.summary[-1] == 'In these reports, ' + NO_ATTACK_FACT
+
+
+@pytest.mark.parametrize('count', [50, 51])
+def test_report_facts_bound_distinct_flaws_and_name_only_three_known_examples(
+    db: Session, count: int
+) -> None:
+    """Regression: repeated mentions must not inflate the 50-flaw bound or widen the checked examples."""
+    cves = [f'CVE-2026-{10000 + index}' for index in range(1, count + 1)]
+    doc = report(
+        db, 'Vulnerability roundup', ' '.join(reversed(cves)) + f'. Repeated: {cves[0]}.', tlp='CLEAR'
+    )
+    doc.created_at = NOW.isoformat()
+    _known_flaw(db, cves[-1])
+    db.flush()
+    prefix = 'Among the first 50 flaws named in these reports, ' if count == 51 else 'In these reports, '
+    brief = services.focused_brief(db, 'document', doc.id, now=NOW, max_tlp='GREEN')
+    if count == 51:
+        assert brief.summary[-1] == prefix + NO_ATTACK_FACT
+    else:
+        assert brief.summary[-1] == (
+            prefix + f"{cves[-1]} appear in CISA's saved list of flaws used in real attacks."
+        )
+
+    for cve in reversed(cves[:4]):
+        _known_flaw(db, cve)
+    db.flush()
+    brief = services.focused_brief(db, 'document', doc.id, now=NOW, max_tlp='GREEN')
+    assert brief.summary[-1] == (
+        prefix
+        + ', '.join(cves[:3])
+        + " and others appear in CISA's saved list of flaws used in real attacks."
+    )

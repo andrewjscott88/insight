@@ -93,6 +93,7 @@ def execute(
     planned: Record | None,
     *,
     backend: str = 'postgresql',
+    fresh_dependencies: bool = False,
 ) -> tuple[Record, Record]:
     require(source_state(root, backend=backend) == initial, f'Source or runtime drift before {label}')
     evidence = output / label
@@ -111,6 +112,7 @@ def execute(
         sys.executable,
         '-m',
         'pytest',
+        *(['-x', '-p', 'no:randomly'] if fresh_dependencies else []),
         '-p',
         'scripts.ci_test_record',
         f'--ci-batch-record={record_path}',
@@ -191,7 +193,14 @@ def execute(
     return actual, outcomes
 
 
-def run(output: Path, *, plan_only: bool = False, backend: str = 'postgresql') -> Record:
+def run(
+    output: Path,
+    *,
+    plan_only: bool = False,
+    backend: str = 'postgresql',
+    fresh_dependencies: bool = False,
+) -> Record:
+    require(not fresh_dependencies or backend == 'sqlite', 'Fresh dependency profile requires SQLite')
     check_environment(backend)
     root = Path.cwd().resolve()
     output = output.resolve()
@@ -202,13 +211,23 @@ def run(output: Path, *, plan_only: bool = False, backend: str = 'postgresql') -
     output.mkdir(parents=True, exist_ok=False)
     temp_root.mkdir()
     try:
-        plan, _ = execute(root, output, temp_root, initial, 'collection', None, backend=backend)
+        plan, _ = execute(
+            root,
+            output,
+            temp_root,
+            initial,
+            'collection',
+            None,
+            backend=backend,
+            fresh_dependencies=fresh_dependencies,
+        )
         accepted_receipts = {'collection': digest(output / 'collection/receipt.json')}
         planned = batches(plan)
         manifest = {
             'format': 1,
             'source': initial,
             'marker': selection_marker(backend),
+            'pytest_profile': 'fresh-dependencies' if fresh_dependencies else 'default',
             'inventory': plan,
             'batches': planned,
             'prior_results_used': False,
@@ -226,7 +245,16 @@ def run(output: Path, *, plan_only: bool = False, backend: str = 'postgresql') -
         xml_files = []
         for index, batch in enumerate(planned, 1):
             label = f'batch-{index:03}'
-            actual, outcomes = execute(root, output, temp_root, initial, label, batch, backend=backend)
+            actual, outcomes = execute(
+                root,
+                output,
+                temp_root,
+                initial,
+                label,
+                batch,
+                backend=backend,
+                fresh_dependencies=fresh_dependencies,
+            )
             accepted_receipts[label] = digest(output / label / 'receipt.json')
             require(not (set(combined) & set(outcomes)), 'A runtime node ran in multiple batches')
             combined.update(outcomes)
@@ -271,6 +299,7 @@ def run(output: Path, *, plan_only: bool = False, backend: str = 'postgresql') -
             'junit_outcomes': counts,
             'prior_results_used': False,
             'single_pytest_process': False,
+            'pytest_profile': manifest['pytest_profile'],
             **({'coverage': coverage_result} if backend == 'sqlite' else {}),
             'evidence_sha256': {
                 str(path.relative_to(output)): digest(path)
@@ -293,11 +322,21 @@ def main() -> int:
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--backend', choices=('postgresql', 'sqlite'), default='postgresql')
     parser.add_argument(
+        '--fresh-dependencies',
+        action='store_true',
+        help="SQLite only: retain the dependency-upgrade job's fail-fast and disabled-randomly policy",
+    )
+    parser.add_argument(
         '--plan-only', action='store_true', help='Inspect collection; never accept a test run'
     )
     args = parser.parse_args()
     try:
-        result = run(args.output, plan_only=args.plan_only, backend=args.backend)
+        result = run(
+            args.output,
+            plan_only=args.plan_only,
+            backend=args.backend,
+            fresh_dependencies=args.fresh_dependencies,
+        )
     except Exception as error:
         print(f'{args.backend} test batches failed: {error}', file=sys.stderr)
         return 1

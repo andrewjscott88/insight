@@ -273,6 +273,10 @@
   catalog token runs once, including failed URL schemes. Complete approved references and field names
   remain copyable; partial names, URL-embedded fields and unmarked evidence stay defanged. Guide bounds,
   sharing labels and export contracts are unchanged.
+- The weekly newest-dependencies check runs its complete existing SQLite test inventory in sequential
+  whole-file batches using the ordinary 45-minute SQLite budget. Upgraded dependency resolution,
+  fail-fast behavior and disabled test randomization are preserved; the job now also requires combined
+  90% branch coverage and retains resolved dependencies plus batch evidence on failure.
 - Remove the unpatched orjson runtime dependency through a narrow, source-built backport of NiceGUI's
   upstream meteorjson change. The framework is identified as `3.19.0+insight.1`; browser assets and the
   framework's public JSON interface remain unchanged. Strict package, licence, audit and CSP checks cover the
