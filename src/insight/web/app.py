@@ -38,6 +38,7 @@ from .auth import (
 )
 from .boundary import BoundaryMiddleware, BrowserHeadersMiddleware
 from .routes.actor_activity import _register_actor_activity_routes
+from .routes.actor_aliases import _register_actor_alias_routes
 from .routes.browser_reports import _register_browser_report_routes
 from .routes.campaigns import _register_campaign_routes
 from .routes.cases import _register_case_routes
@@ -277,6 +278,7 @@ def create_app(settings: Settings | None = None, *, with_ui: bool = True) -> Fas
         _register_technique_routes,
         _register_threat_routes,
         _register_actor_activity_routes,
+        _register_actor_alias_routes,
         _register_campaign_routes,
         _register_software_routes,
         _register_case_routes,

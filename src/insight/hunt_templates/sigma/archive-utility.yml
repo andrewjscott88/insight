@@ -1,0 +1,50 @@
+{
+  "title": "Review archive creation near suspicious activity",
+  "id": "32eb1237-3f11-53fb-a114-11c13d2f3726",
+  "status": "experimental",
+  "description": "An archive utility may be gathering files for a later transfer. Source-only planning draft; no backend conversion, fixture evaluation or operational verification has run.",
+  "license": "MIT",
+  "references": [
+    "https://github.com/andrewjscott88/insight/blob/bbf3054eb9c68c22d3e5b985effc625d3ce4ab75/src/insight/hunt_queries.py",
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1560/001/",
+    "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/makecab"
+  ],
+  "author": "Insight contributors",
+  "date": "2026-12-10",
+  "tags": [
+    "attack.collection",
+    "attack.t1560.001"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows",
+    "definition": "Synthetic source contract uses canonical Sigma Windows fields. Review product mapping before conversion or use."
+  },
+  "detection": {
+    "selection_makecab": {
+      "Image|endswith": "\\makecab.exe"
+    },
+    "selection_archiver": {
+      "Image|endswith": [
+        "\\7z.exe",
+        "\\7za.exe",
+        "\\7zr.exe",
+        "\\rar.exe",
+        "\\winrar.exe"
+      ],
+      "CommandLine|re|i": "^[ \\t]*(\"[^\"]+\"|[^ \\t\"]+)[ \\t]+a([ \\t]|$)"
+    },
+    "condition": "selection_makecab or selection_archiver"
+  },
+  "fields": [
+    "Image",
+    "CommandLine",
+    "ParentImage"
+  ],
+  "falsepositives": [
+    "Backups, support bundles, software packaging and normal user compression."
+  ],
+  "level": "informational"
+}

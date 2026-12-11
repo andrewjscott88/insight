@@ -16,7 +16,6 @@ from .. import services
 from ..industries import INDUSTRIES
 from ..permissions import Permission
 from ..schemas import TLP_LEVELS, ActorInput, ActorLinkInput, IndustryClaimInput
-from ..threat_library import library
 from .messages import problem_area, tell
 from .typography import heading
 from .workspace import Workspace
@@ -194,7 +193,10 @@ def render_report_groups(ws: Workspace, doc_id: str, on_changed: Callable[[], An
                 for a in services.list_actors(db, max_tlp=ceiling)
                 if text.casefold() in a.name.casefold()
             ]
-        rows += [(g.id, f'{g.id} · {g.name}') for g in library().search(text, limit=8)]
+            rows += [
+                (group.ref, f'{group.ref} · {group.name}')
+                for group in services.search_catalog_groups(db, text, max_tlp=ws.reader_limit, limit=8)
+            ]
         with matches:
             for ref, shown in rows[:8]:
                 ui.button(shown, on_click=lambda r=ref: link(r)).props('flat dense no-caps align=left')

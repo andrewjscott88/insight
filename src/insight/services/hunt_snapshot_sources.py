@@ -6,12 +6,13 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from ..hunt_guide import HuntGuide
 from ..hunt_guide_changes import MAX_GUIDE_DEPENDENCIES, GuideDependency, SourceKind
 from ..models import (
+    ActorAliasDecision,
     ActorDocument,
     Document,
     DocumentTechnique,
@@ -24,7 +25,7 @@ from ..models import (
     ThreatLink,
 )
 from .actor_reports import ReportRef
-from .actors import analyst_claims
+from .actors import GroupSubject, analyst_claims, resolve_group
 from .campaigns import list_threat_links
 from .industry_briefs import _sector_reports
 from .techniques import TAGGED
@@ -74,6 +75,29 @@ def _claims(db: Session, source: _Sources, guide: HuntGuide, max_tlp: str | None
     return groups
 
 
+def _aliases(db: Session, source: _Sources, subjects: Iterable[GroupSubject], max_tlp: str | None) -> None:
+    # Every approved name contributes its subject's label, including groups beyond the display cap.
+    expected: set[tuple[str, str]] = set()
+    for subject in subjects:
+        if subject.catalog is not None:
+            expected.update((subject.catalog.id, alias.candidate_id) for alias in subject.alias_relations)
+        if len(expected) > MAX_GUIDE_DEPENDENCIES:
+            raise ValueError('The guide has too many source dependencies to save a comparison')
+    if not expected:
+        return
+    rows = db.execute(
+        select(ActorAliasDecision.id, ActorAliasDecision.group_ref, ActorAliasDecision.candidate_id).where(
+            tuple_(ActorAliasDecision.group_ref, ActorAliasDecision.candidate_id).in_(expected),
+            ActorAliasDecision.decision == 'approved',
+            ActorAliasDecision.tlp.in_(visible_levels(max_tlp)),
+        )
+    ).all()
+    if {(group, candidate) for _, group, candidate in rows} != expected:
+        raise LookupError('Saved guide comparison is unavailable')
+    for identifier, _, _ in rows:
+        source.add('alias_review', identifier)
+
+
 def _catalog_links(
     db: Session, source: _Sources, guide: HuntGuide, reports: list[ReportRef], max_tlp: str | None
 ) -> None:
@@ -104,6 +128,7 @@ def _catalog_links(
 def _industry(db: Session, source: _Sources, guide: HuntGuide, max_tlp: str | None, when: datetime) -> None:
     _claims(db, source, guide, max_tlp)
     candidates, _ = _candidates(db, guide.ref, max_tlp)
+    _aliases(db, source, (subject for subject, _, _ in candidates.values()), max_tlp)
     for identifier in db.scalars(select(ThreatActor.id).where(ThreatActor.id.in_(candidates))):
         source.add('actor', identifier)
     selection = _sector_reports(db, guide.ref, tuple(sorted(candidates)), days=30, max_tlp=max_tlp, now=when)
@@ -266,6 +291,7 @@ def _guide_dependencies(
     if guide.kind in ('actor', 'software'):
         _catalog_links(db, source, guide, reports, max_tlp)
     if guide.kind == 'actor':
+        _aliases(db, source, (resolve_group(db, guide.ref, max_tlp=max_tlp),), max_tlp)
         if db.scalar(select(ThreatActor.id).where(ThreatActor.id == guide.ref)):
             source.add('actor', guide.ref)
         _claims(db, source, guide, max_tlp)

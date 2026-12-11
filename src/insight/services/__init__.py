@@ -25,6 +25,14 @@ from .access import (
     start_operator_session,
     verify_mfa_code,
 )
+from .actor_aliases import (
+    AliasApproval,
+    AliasCandidateReview,
+    AliasDecisionConflict,
+    actor_alias_candidates,
+    approved_actor_aliases,
+    record_actor_alias_decision,
+)
 from .actor_campaigns import ActorCampaignView, actor_campaigns, link_actor_campaign, unlink_actor_campaign
 from .actor_timeline import ActorTimeline, TimelineEvent, actor_timeline, timeline_json
 from .actors import (
@@ -39,6 +47,7 @@ from .actors import (
     record_industry_claim,
     report_groups,
     resolve_group,
+    search_catalog_groups,
     unlink_report,
 )
 from .alerts import (
@@ -190,6 +199,7 @@ from .exports import (
 from .focused_briefs import focused_brief
 from .graph import Graph, GraphEdge, GraphNode, build_graph
 from .hunt_guide_changes import compare_hunt_guide_hashes, get_hunt_guide_changes, review_hunt_guide
+from .hunt_guide_coverage import hunt_guide_coverage
 from .hunt_guide_packages import create_hunt_package_from_guide
 from .hunt_guide_sources import hunt_guide_source_choices, link_hunt_guide_source
 from .hunt_guide_subjects import hunt_guide_subject, hunt_guide_subject_choices
@@ -474,6 +484,9 @@ __all__ = [
     'ActorCampaignView',
     'ActorTimeline',
     'AlertReport',
+    'AliasApproval',
+    'AliasCandidateReview',
+    'AliasDecisionConflict',
     'ApiKeyActivity',
     'ApiKeyPage',
     'ApiKeyView',
@@ -546,6 +559,7 @@ __all__ = [
     'UserView',
     'VersionSummary',
     'active_api_key',
+    'actor_alias_candidates',
     'actor_aliases',
     'actor_campaigns',
     'actor_timeline',
@@ -567,6 +581,7 @@ __all__ = [
     'api_key_info',
     'api_key_page',
     'apply_tlp_policy',
+    'approved_actor_aliases',
     'ask_gap',
     'assess_entity',
     'audit',
@@ -669,6 +684,7 @@ __all__ = [
     'hunt_checks',
     'hunt_guide',
     'hunt_guide_choices',
+    'hunt_guide_coverage',
     'hunt_guide_source_choices',
     'hunt_guide_subject',
     'hunt_guide_subject_choices',
@@ -737,6 +753,7 @@ __all__ = [
     'recent_alerts',
     'recent_jobs',
     'recent_source_runs',
+    'record_actor_alias_decision',
     'record_check',
     'record_csp_report',
     'record_exploit_signals',
@@ -772,6 +789,7 @@ __all__ = [
     'rules_for_group',
     'save_fetch_cursor',
     'save_fetch_state',
+    'search_catalog_groups',
     'search_documents',
     'search_software',
     'search_terms',

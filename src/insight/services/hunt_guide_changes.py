@@ -110,7 +110,7 @@ def _comparison(
         _authorize_dependencies(db, before.dependencies, max_tlp),
         _authorize_dependencies(db, after.dependencies, max_tlp),
     )
-    return GuideChanges.model_validate(
+    comparison = GuideChanges.model_validate(
         {
             'package_id': package_id,
             'available': True,
@@ -122,6 +122,15 @@ def _comparison(
             'deltas': guide_deltas(before, after),
         }
     )
+    if before.guide_schema != after.guide_schema:
+        comparison = comparison.model_copy(
+            update={
+                'notice': comparison.notice
+                + ' This comparison crosses guide versions. Added or changed hunt plans may include '
+                'planning facts that the earlier version did not record.'
+            }
+        )
+    return comparison
 
 
 def get_hunt_guide_changes(

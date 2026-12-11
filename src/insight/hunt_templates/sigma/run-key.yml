@@ -1,0 +1,41 @@
+{
+  "title": "Review Run and RunOnce persistence",
+  "id": "cad14e61-e2d8-5b9c-b8c7-be0740916fac",
+  "status": "experimental",
+  "description": "A changed Run or RunOnce value may launch an unapproved program at sign-in. Source-only planning draft; no backend conversion, fixture evaluation or operational verification has run.",
+  "license": "MIT",
+  "references": [
+    "https://github.com/andrewjscott88/insight/blob/bbf3054eb9c68c22d3e5b985effc625d3ce4ab75/src/insight/hunt_queries.py",
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceregistryevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1547/001/",
+    "https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys"
+  ],
+  "author": "Insight contributors",
+  "date": "2026-12-10",
+  "tags": [
+    "attack.persistence",
+    "attack.privilege_escalation",
+    "attack.t1547.001"
+  ],
+  "logsource": {
+    "category": "registry_set",
+    "product": "windows",
+    "definition": "Synthetic source contract uses canonical Sigma Windows fields. Review product mapping before conversion or use."
+  },
+  "detection": {
+    "selection_value": {
+      "TargetObject|re|i": "\\\\software\\\\(.*\\\\)?microsoft\\\\windows\\\\currentversion\\\\run(once)?\\\\[^\\\\]+$"
+    },
+    "condition": "selection_value"
+  },
+  "fields": [
+    "Image",
+    "TargetObject",
+    "Details"
+  ],
+  "falsepositives": [
+    "Software installation, updater registration and approved startup tools."
+  ],
+  "level": "informational"
+}

@@ -22,7 +22,10 @@ background job or migration manufactures a reviewed baseline. Legacy packages sa
 Use the existing public identified guide for hash/schema metadata, and structured selectors for member
 identity. Compare four declared member sets. A separate hash-change flag covers narrative/build/schema
 changes outside those sets. Never parse rendered prose, reconstruct a full previous guide, or infer
-execution/verification from a displayed query. Existing v1 guide payloads stay unchanged.
+execution/verification from a displayed query. New captures digest complete bounded version 2 hunt
+records, including query-free plans. Existing v1 captures keep their original query-only member facts
+and selected-template IDs. Mixed-version comparisons disclose that newly recorded planning fields can
+change hunt membership; they never rewrite old payloads, hashes or schema labels.
 
 Authorize the parent and both operands using fresh scalar database reads under the current caller and
 instance ceiling. Captured labels are immutable provenance and a lowering floor, not access grants.
@@ -34,6 +37,9 @@ Following ADR 0034, a retained source's eligibility may change without losing ac
 observations, expired verdicts, removed-but-retained technique tags and superseded reports remain valid
 historical dependencies; removed indicators are expressly former membership, not active IOC advice.
 Deleted relationships or sources are unavailable. Current guides retain current/accepted selection.
+Actor and industry captures retain the alias-review rows that contributed their subject labels, even
+for sector groups beyond the display cap. Rejection preserves readable history; a hidden or deleted
+review denies every comparison operand that retained it.
 
 Pending writes are flushed before capture. Each authoritative build uses a separate fresh ORM identity
 map on the owner's connection. The `rollback_only` reader Sessions only close; they never begin, commit or
@@ -60,7 +66,7 @@ captured association can prevent comparison even when a report survives elsewher
 packages cannot acquire an invented earlier baseline. A superseded subject can lose its live comparison
 while authorized stored-to-stored comparisons remain meaningful.
 
-Migration 0037 is based only on merged main 0036. The independent R16 migration-number collision must be
-resolved by renumbering/rechaining the later branch and rerunning upgrade/reversibility gates. A later
-R17 merge needs typed hunt-member integration without rewriting v1 history. See [the full contract and
-limits](../GUIDE_CHANGES.md).
+Migration 0038 follows R16's actor-alias decisions in 0037. This preserves one reversible migration
+sequence; downgrading guide snapshots to 0037 leaves alias reviews intact. Typed-member integration
+retains an exact synthetic capture from the original version 1 implementation as a compatibility
+fixture. See [the full contract and limits](../GUIDE_CHANGES.md).

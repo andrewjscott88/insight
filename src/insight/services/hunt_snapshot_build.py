@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 
 from ..hunt_guide import HuntGuide
 from ..hunt_guide_changes import GuideMember, GuideSnapshotData, MemberKind, member_digest
+from ..hunt_guide_payload import to_document
 from ..ioc_export import defang_text
 from ..models import Document, Entity, Observation
 from ..schemas import most_restrictive
 from .actor_reports import ReportRef
-from .hunt_guides import _actor, _guide_parts, hunt_guide
+from .hunt_guides import _guide_parts, hunt_guide
 from .hunt_packages import HuntPackageConflict
 from .hunt_snapshot_access import _authorize_dependencies
 from .hunt_snapshot_sources import _guide_dependencies
@@ -37,23 +38,9 @@ def _members(
         _member('techniques', item.id, f'{item.id}: {item.name}', (item.id, item.name))
         for item in guide.techniques
     ]
-    if guide.kind == 'actor':
-        plan = _actor(db, guide.ref, max_tlp)[-1]
-        rendered = {query for section in guide.sections for query in section.queries}
-        for playbook in plan.playbooks:
-            queries = tuple(query for query in playbook.template.queries if query in rendered)
-            if queries:
-                members.append(
-                    _member(
-                        'hunts',
-                        playbook.template.key,
-                        playbook.template.title,
-                        {
-                            'techniques': playbook.technique_ids,
-                            'queries': [asdict(query) for query in queries],
-                        },
-                    )
-                )
+    # Current captures use the exact typed facts that participate in the v2 guide hash.
+    # Planning-only entries count too. Stored v1 members remain their original immutable projection.
+    members.extend(_member('hunts', hunt.id, hunt.title, asdict(hunt)) for hunt in to_document(guide).hunts)
     members.extend(
         _member('sources', f'report:{item.document_id}', item.title, (item.document_id, item.title))
         for item in reports[:20]

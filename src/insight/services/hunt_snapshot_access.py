@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..hunt_guide_changes import GuideDependency, SourceKind
 from ..models import (
+    ActorAliasDecision,
     ActorDocument,
     Campaign,
     Document,
@@ -30,6 +31,7 @@ _MISSING = 'Saved guide comparison is unavailable'
 _TABLES: dict[SourceKind, Any] = {
     'document': Document.__table__,
     'actor': ThreatActor.__table__,
+    'alias_review': ActorAliasDecision.__table__,
     'actor_link': ActorDocument.__table__,
     'software_link': SoftwareDocument.__table__,
     'claim': IndustryClaim.__table__,

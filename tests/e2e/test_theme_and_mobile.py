@@ -111,13 +111,13 @@ READER_AT_TOP = """() => {
 
 def load_demo(page: Any) -> None:
     show(page, 'Investigate', 'Reports')
-    previous = page.locator('.document-list-pane .source-card').first
-    previous_card = previous.element_handle() if previous.count() else None
+    cards = page.locator('.document-list-pane .source-card')
+    previous = cards.first.element_handle() if cards.count() else None
     page.get_by_role('button', name='Load demo').click()
     expect(page.get_by_text('Synthetic demo loaded').first).to_be_visible()
-    # Demo titles may already exist. Wait for the old list to be replaced before clicking its controls.
-    if previous_card is not None:
-        page.wait_for_function('element => !element.isConnected', arg=previous_card)
+    # The toast precedes NiceGUI's background refresh; existing buttons may still belong to the old list.
+    if previous is not None:
+        page.wait_for_function('(element) => !element.isConnected', arg=previous)
     expect(page.get_by_role('button', name=DEMO_TITLE).first).to_be_visible()
 
 
@@ -303,6 +303,21 @@ def test_phone_inputs_are_16px_and_buttons_are_easy_to_tap(phone: Any) -> None:
     for name in ('Load demo', 'Export IOCs', 'Import Intel', 'Accept', 'Back to list', 'Light theme'):
         box = page.get_by_role('button', name=name).first.bounding_box()
         assert box['height'] >= 40, f'{name} is {box["height"]}px tall'
+
+
+def test_regression_reloading_demo_then_opening_an_older_report(phone: Any) -> None:
+    """Regression: a demo-ready toast left stale buttons whose clicks could be silently discarded."""
+    page = phone.new_page()
+    sign_in(page)
+    load_demo(page)
+    cards = page.locator('.document-list-pane .source-card')
+    expect(cards.first.get_by_role('button')).not_to_have_text(DEMO_TITLE)
+    previous = cards.first.element_handle()
+    assert previous is not None
+    load_demo(page)
+    assert not previous.evaluate('(element) => element.isConnected')
+    # This must change the auto-selected newest report, not pass because it was already open.
+    open_document(page, DEMO_TITLE)
 
 
 def test_phone_hunt_guide_can_be_built_read_and_changed(phone: Any) -> None:

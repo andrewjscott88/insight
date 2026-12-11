@@ -4,17 +4,59 @@
 
 ### Added
 
-- **R40 / migration 0037:** explicit package saves and guide reviews retain bounded, immutable semantic
-  snapshots. Saved packages compare added/removed techniques, selected hunt examples, sources and
+- **R18:** eight hunt templates now load from bounded, closed YAML 1.2 JSON-subset package resources.
+  Stable IDs, pinned ATT&CK techniques/data components, telemetry families, platforms, explicit backend
+  overrides, eight authored Sigma source drafts and 27 synthetic fixture expectations are documented by
+  published schemas. All eight legacy playbook records and 32 query texts are preserved. Sources and
+  fixtures remain unverified and unevaluated; no conversion, rule execution or tier promotion occurs.
+  CI checks installed-wheel resources, source hashes, schema agreement and legacy compatibility.
+  [Authoring contract](docs/HUNT_TEMPLATES.md); [ADR 0078](docs/adr/0078-data-driven-hunt-templates.md).
+  No migration or dependency change is needed. Public `HuntTemplate` and `GuideQuery` contracts are unchanged.
+
+- **R17:** `insight-hunt-guide-2` is the default guide contract, with typed hypotheses, data requirements,
+  exact static examples, result criteria, pivots, guardrails and local evidence references. Markdown/PDF
+  derive their playbook display from the validated document; typed-only changes invalidate previews.
+  The generated [JSON Schema](docs/schemas/insight-hunt-guide-2.schema.json) is also available through
+  authenticated `GET /api/hunt-guides/schema`, using READ permission without a stored write.
+  **Client transition:** `?format=json&version=1` retains the previous JSON fields for one transition
+  release. It has its own hash; version 1 Markdown/PDF requests return `422`. Use a version 2 hash for
+  file preconditions. Every hunt remains unverified planning; R02 scoring and R21 verification are
+  unchanged. Internal provenance removes old playbook copies even after typed titles, order or membership
+  change, while preserving independent narrative and the exact legacy fields. No dependency or migration
+  is added. [Contract and migration guide](docs/HUNT_GUIDE_SCHEMA.md).
+
+- **R11:** industry hunt guides order cited groups by catalog source, latest visible linked-report
+  date, catalog update date and stable ID. Techniques use all eligible sector groups, including those
+  outside the first five; repeated references to one catalog group count once. Selected report tags
+  stay first, followed by sector prevalence and existing starter/tactic tie-breakers. JSON explains
+  the sector counts, and private links or decisions cannot influence a lower-TLP guide.
+  [Selection policy](docs/THREAT_HUNT.md#sector-evidence-order-r11). No migration or dependency is needed.
+- **R16:** source-backed name candidates distinguish the same cluster from partial activity overlap.
+  Seven candidates cover three groups whose bundled alias lists are empty. An analyst must approve a
+  current candidate before its name enters searches or report-mention matching; rejection stops its use.
+  Groups, report links and query evidence remain separate. Reviews carry sharing labels, audit attribution
+  and revisions that prevent stale updates. Changed source evidence requires a new review.
+  **Upgrade:** migration `0037` adds `actor_alias_decisions`; existing aliases and decisions are unchanged.
+  Downgrading removes these reviews, so the candidate names cease to participate in matching.
+  [Review workflow and limits](docs/ACTOR_ALIAS_REVIEW.md).
+
+- **R40 / migration 0038:** explicit package saves and guide reviews retain bounded, immutable semantic
+  snapshots. Saved packages compare added/removed techniques, typed hunt plans, sources and
   indicators with current evidence or another captured hash. Expired or changed guides require another
   review; unchanged hashes can have new review clocks. Every comparison reauthorizes the package and
   complete retained source dependencies under the current caller/instance TLP ceiling. Legacy packages
   explicitly have no recoverable baseline. Four authenticated routes and the package review flow preserve
   current scopes, roles and CSRF; no preview creates history and no query is run.
-  Back up before migration. Downgrade removes captures while keeping packages/items. R16 independently also
-  proposes migration 0037; whichever branch lands second must renumber/rechain before merge.
+  Back up before migration. Downgrade removes captures while keeping packages/items. This migration follows
+  R16's `0037` alias reviews in one reversible sequence.
   [Contract, bounds and upgrade notes](docs/GUIDE_CHANGES.md); [ADR 0080](docs/adr/0080-saved-guide-comparisons.md).
 
+- **R37:** every guide preview shows technique scope, actual static-playbook coverage and separate
+  reference/family/playbook cap reasons. The full ranked list is paged with current access checks.
+  Counts and copied examples follow the authoritative typed display and its final output bounds.
+  Local readiness remains explicitly unassessed. A separate authenticated coverage endpoint preserves
+  existing guide/export contracts and supports current-hash pagination. No migration or dependency.
+  [Coverage contract and limits](docs/HUNT_GUIDE_COVERAGE.md).
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.
@@ -215,6 +257,28 @@
   [ADR 0047](docs/adr/0047-published-digests.md).
 
 ### Fixed
+
+- Baseline ZAP scans retain original-response context for recorded PII findings through a bounded,
+  read-only Automation Framework observer. Only sanitized labels and counts are retained; response
+  bodies travel over a private in-memory socket and are never written by the observer. A pinned-image
+  synthetic compatibility check and a separate availability gate detect missing diagnostics. Existing
+  scanner rules, authentication, reports, exit policy and browser-header checks remain in force.
+  Both observer actions declare their required script type; failed compatibility checks report safe
+  stage labels and the scanner exit code without replaying scanner output.
+  Exact alert/history lookup uses the pinned ZAP 2.17 interface and verifies each alert ID, rule and
+  evidence before resolving its original response. The synthetic positive control satisfies rule
+  10062's number pattern and checksum.
+  Historical findings without their original response remain unclassified. See [CI/CD](docs/CI_CD.md).
+- **Guide annotation performance:** skip scanning when no approved annotations exist and consume long
+  catalog token runs once, including failed URL schemes. Complete approved references and field names
+  remain copyable; partial names, URL-embedded fields and unmarked evidence stay defanged. Guide bounds,
+  sharing labels and export contracts are unchanged.
+- Remove the unpatched orjson runtime dependency through a narrow, source-built backport of NiceGUI's
+  upstream meteorjson change. The framework is identified as `3.19.0+insight.1`; browser assets and the
+  framework's public JSON interface remain unchanged. Strict package, licence, audit and CSP checks cover the
+  reviewed artifact. [ADR 0081](docs/adr/0081-nicegui-json-security-backport.md).
+  Upgrade note: rebuild the container or install the new locks in a fresh virtual environment so the
+  obsolete orjson distribution is removed. No database migration is needed.
 
 - SQLite CI now uses complete sequential file batches with reconciled test identities and combined
   branch coverage. Every existing test, including slow tests, remains selected; acceptance requires

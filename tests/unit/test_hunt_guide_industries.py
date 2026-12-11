@@ -90,7 +90,13 @@ def test_sector_guides_separate_mentions_from_links_and_export_metadata_only(db:
     assert linked.id in str(sections['Reports linked to sector-targeting groups'])
     assert linked.id not in str(sections['Reports mentioning this sector'])
     content = text(guide)
-    assert 'https://example.org/target-source' in content
+    # R11 places catalog source categories before analyst-only mappings. This group's linked report
+    # still participates even though its citation is outside the five displayed group records.
+    groups = sections['Groups known to target this sector']
+    assert len(groups) == 6
+    assert all('MITRE ATT&CK:' in line for line in groups[:5])
+    assert 'A synthetic sector group' not in str(groups)
+    assert 'https://example.org/target-source' not in content
     assert content.count('sector-hunt.net') >= 1
     assert content.count('linked-sector-hunt.net') >= 1
     for forbidden in ('PRIVATE', named.id, 'Hidden hospital', 'Old hospital', 'Future hospital'):

@@ -163,6 +163,45 @@ characters each, 128 occurrences and a ten-second history-read budget. These bou
 of every response: ZAP also caps recorded passive findings. Missing or partial diagnostics provide no
 clearance. All alerts, high-risk failures, authentication checks and browser-header gates remain unchanged.
 
+The baseline scan uses the Automation Framework rather than the packaged active-scan hook. Supplying
+`--hook` to the baseline would switch engines, so `scripts/zap_baseline_provenance.py` invokes the pinned
+baseline entrypoint with the existing arguments and wraps only its plan generator. It verifies that the
+original environment and all scan, summary and report jobs survive an exact structured comparison, then
+appends two jobs to load and run a standalone read-only observer. The original entrypoint still determines
+the scan exit code. The executed plan and SHA-256 identities of the installed baseline/helper source are
+retained in `zap.yaml` and `zap-baseline-observer-compatibility.json` for review.
+
+`scripts/zap_pii_af.js` selects recorded rule-10062 instances from the unchanged JSON report and reads
+their exact alert/message history. It sends at most ten bounded responses to the existing Python
+classifier over a private Unix socket inside the throwaway container. The socket directory is mode 0700
+and its endpoint mode 0600. No extra HTTP request, request headers, response file, command argument or
+raw diagnostic log carries those responses. The bridge applies a ten-second deadline after connection;
+its only saved output is the fixed classification/counter schema `zap-pii-af-provenance-v1`. Missing
+history remains unknown and fails the separate availability gate. Explicit response/record limits keep
+unknown/truncated outcomes; those outcomes are not a clearance or a false-positive finding.
+
+The pinned image contains ZAP 2.17. The observer follows that version's
+[exact alert lookup](https://github.com/zaproxy/zaproxy/blob/v2.17.0/zap/src/main/java/org/zaproxy/zap/extension/alert/AlertAPI.java):
+`Model.getSingleton().getDb().getTableAlert().read(id)` followed by `Alert(RecordAlert)`, which resolves
+the record's original history ID. It checks the returned alert ID, rule ID and evidence before reading
+that history. `ExtensionAlert.getAlert(int)` is a newer 2.18 interface and is not available in this image.
+An in-memory Java-interface regression executes the observer JavaScript against the 2.17 contract,
+including missing/mismatched records and the ten-record limit; it neither enumerates history nor opens
+a socket. It complements the required pinned-image probe, which still verifies actual GraalJS and
+transport behavior.
+
+Before the signed-in baseline, the same pinned image must scan a synthetic loopback page containing a
+known test UUID tail that satisfies rule 10062's number pattern and Luhn checksum. That container has no
+network access beyond loopback and uses `-silent` only for this compatibility test. It must retain AF,
+report rule 10062, and classify the exact original fixture
+response. The real authenticated baseline retains its previous add-on update policy, rules, reports,
+arguments and failure policy. Its own capture must then pass the separate availability check. Both
+checks are required; an unavailable observer cannot quietly count as a scan with no PII findings.
+
+The new diagnostics cannot recover a response that an earlier scan did not retain. Historical findings
+in issues #191 and #210 remain unclassified unless their original context becomes available. A later
+clean scan, or a recognized synthetic UUID in the compatibility test, does not classify those findings.
+
 ### Milestone-specific gates to add when each milestone starts
 
 | Milestone | Gate to add |

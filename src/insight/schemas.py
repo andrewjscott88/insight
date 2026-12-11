@@ -873,6 +873,16 @@ class ActorCampaignInput(BaseModel):
     tlp: TLP = 'CLEAR'
 
 
+class ActorAliasDecisionInput(BaseModel):
+    """Review an exact catalog candidate; a stale revision cannot overwrite another review."""
+
+    model_config = ConfigDict(frozen=True, extra='forbid')
+    decision: Literal['approved', 'rejected']
+    expected_revision: int = Field(ge=0)
+    reason: str = Field(default='', max_length=2_000)
+    tlp: TLP = DEFAULT_TLP
+
+
 class IndustryClaimInput(BaseModel):
     """``POST /api/actors/{id}/industries``: add an industry with a citation, or remove a catalog claim.
 

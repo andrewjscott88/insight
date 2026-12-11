@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
+
 from sqlalchemy.orm import Session
 
 from insight import services
@@ -26,7 +28,9 @@ def test_actor_guides_keep_shared_behaviours_and_logs(db: Session) -> None:
     titles = [section.title for section in guide.sections]
     assert titles.count('Start the hunt') == 1
     assert all(section in guide.sections for section in planning_sections(plan.techniques)[1:])
-    assert all(section in guide.sections for section in plan.sections)
+    # Typed hunts mark compatibility copies by subclass; every exported field must still match.
+    sections = [asdict(section) for section in guide.sections]
+    assert all(asdict(section) in sections for section in plan.sections)
 
 
 def test_actor_without_techniques_keeps_honest_planning_fallbacks(db: Session) -> None:

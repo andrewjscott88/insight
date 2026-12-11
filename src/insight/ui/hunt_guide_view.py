@@ -8,7 +8,10 @@ from nicegui import ui
 
 from .. import services
 from ..hunt_guide import GuideQuery, HuntGuide, bounded
+from ..hunt_guide_display import rendering_guide
+from ..hunt_guide_payload import to_document
 from ..permissions import Permission
+from .hunt_guide_coverage import render_guide_coverage
 from .hunt_guide_sources import render_catalog_sources
 from .messages import tell
 from .theme import tlp_badge
@@ -31,7 +34,9 @@ def _copy_query(ws: Workspace, guide: HuntGuide, query: GuideQuery) -> None:
     limit = services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
     try:
         with ws.read() as db:
-            current = bounded(services.hunt_guide(db, guide.kind, guide.ref, max_tlp=limit))
+            current = rendering_guide(
+                to_document(services.hunt_guide(db, guide.kind, guide.ref, max_tlp=limit))
+            )
         if any(query in section.queries for section in current.sections):
             ui.clipboard.write(query.text)
             return
@@ -48,8 +53,9 @@ def render_hunt_guide(ws: Workspace, guide: HuntGuide, *, on_link: Callable[[], 
     if guide.content_hash:
         ui.label(f'Guide version: {guide.content_hash[:12]}').classes('muted prose')
         ui.label(f'Review again by: {guide.valid_until}').classes('muted prose')
+    render_guide_coverage(ws, guide, on_change=on_link)
     query_number = 0
-    for section in guide.sections:
+    for section in rendering_guide(to_document(guide)).sections:
         with ui.column().classes('w-full gap-2 min-w-0'):
             heading(section.title, 4, 'subsection-title')
             if section.title == 'Catalog sources' and guide.catalog_sources:

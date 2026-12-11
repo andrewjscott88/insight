@@ -1,0 +1,100 @@
+{
+  "format": "insight-hunt-template-1",
+  "id": "run-key",
+  "order": 4,
+  "title": "Review Run and RunOnce persistence",
+  "technique_ids": [
+    "T1547.001"
+  ],
+  "data_components": [
+    {
+      "id": "DC0063",
+      "name": "Windows Registry Key Modification"
+    }
+  ],
+  "telemetry_family": "endpoint-registry",
+  "platforms": [
+    "Windows"
+  ],
+  "attack_source": {
+    "version": "20.1",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "family": "persistence",
+  "priority": 35,
+  "hypothesis": "A changed Run or RunOnce value may launch an unapproved program at sign-in.",
+  "prerequisites": [
+    "Windows registry value changes, with the full path, value name, new data and writer process.",
+    "Defender: DeviceRegistryEvents; confirm RegistryValueSet in your schema. Splunk: mapped CIM Endpoint.Registry, including value name and data.",
+    "Elastic and Security Onion: ECS registry change events, registry.key without the hive or value name, and registry.value as the value name. Inspect the writing process and registry.data.strings on a match."
+  ],
+  "steps": [
+    "Search for Run and RunOnce value changes. Check which user or machine hive was changed.",
+    "Resolve the full target path and arguments; inspect its signature, hash and creation time.",
+    "Identify the registry writer and compare it with approved installation or update activity.",
+    "Correlate the next sign-in with execution of that target on the same host."
+  ],
+  "false_positives": [
+    "Software installation, updater registration and approved startup tools."
+  ],
+  "triage": [
+    "Keep the value, writer process and target file metadata. Escalate unknown targets or startup commands with unexplained network or script activity."
+  ],
+  "limits": "This covers Run and RunOnce value writes, not startup-folder files or every autostart method. A value change alone does not establish later execution.",
+  "sources": [
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceregistryevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1547/001/",
+    "https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys"
+  ],
+  "sigma_source": {
+    "status": "source_only",
+    "path": "sigma/run-key.yml",
+    "sha256": "d037ec471095fd01d6102f188917cc9ed52e0b6ed96fc6d0a974ea17961e9dc9",
+    "rule_id": "cad14e61-e2d8-5b9c-b8c7-be0740916fac",
+    "derivation": "Authored from the existing reviewed starter intent and its cited schema/technique references.",
+    "limitations": "This is an unverified Sigma draft. Per-backend field mapping, conversion equivalence, false-positive rates and operational correctness are not established."
+  },
+  "backend_overrides": [
+    {
+      "language": "kql",
+      "title": "Microsoft Defender KQL",
+      "schema_profile": "defender-device-events",
+      "text": "DeviceRegistryEvents\n| where Timestamp >= ago(7d)\n| where ActionType == \"RegistryValueSet\"\n| where RegistryKey contains @\"\\Software\\\"\n| where RegistryKey matches regex @\"(?i)\\\\microsoft\\\\windows\\\\currentversion\\\\run(once)?$\"\n| project Timestamp, DeviceId, DeviceName, RegistryKey, RegistryValueName,\n    RegistryValueData, PreviousRegistryValueData, InitiatingProcessAccountName,\n    InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId\n| top 200 by Timestamp desc",
+      "sha256": "5aa03f8d35907d1e70f483e86bcbf3184680eca7908298116ff526e2bac74a64",
+      "reason": "Legacy Defender table predicates are retained. Sigma Image and CommandLine need a reviewed field pipeline; no conversion equivalence is established."
+    },
+    {
+      "language": "spl",
+      "title": "Splunk SPL - CIM",
+      "schema_profile": "splunk-cim",
+      "text": "| tstats summariesonly=false fillnull_value=\"unknown\"\n    count min(_time) as first_seen max(_time) as last_seen\n    from datamodel=Endpoint.Registry\n    where earliest=-7d latest=now Registry.action IN (\"created\",\"modified\")\n    by Registry.dest Registry.user Registry.action Registry.image\n       Registry.process_guid Registry.registry_path\n       Registry.registry_value_name Registry.registry_value_data\n| rename Registry.* AS *\n| where match(registry_path,\"(?i)\\\\\\\\software\\\\\\\\\")\nAND match(registry_path,\n    \"(?i)\\\\\\\\microsoft\\\\\\\\windows\\\\\\\\currentversion\\\\\\\\run(once)?(\\\\\\\\[^\\\\\\\\]+)?$\")\n| sort 200 - last_seen\n| convert ctime(first_seen) ctime(last_seen)",
+      "sha256": "5e544a027dc9da1d8722b3fb2be92481c40643075328a23f3b85a3b952e66fa1",
+      "reason": "Legacy CIM aggregation or the documented Sysmon exception is retained. Sigma event predicates do not establish equivalent aggregation, fields or time bounds."
+    },
+    {
+      "language": "elastic-eql",
+      "title": "Elastic EQL - ECS",
+      "schema_profile": "ecs",
+      "text": "registry where event.type == \"change\" and\n  registry.key regex~\n    \"\"\"(.+\\\\)?software\\\\(.*\\\\)?microsoft\\\\windows\\\\currentversion\\\\run(once)?\"\"\"",
+      "sha256": "a3a3b6e67fb2d5f01e6ddba5953aed5a0102e1a73a949f10ea8ba1404bd4edb5",
+      "reason": "Legacy ECS predicates are retained. Image paths, parsed process.args and command-line regular expressions have different field and matching semantics."
+    },
+    {
+      "language": "security-onion",
+      "title": "Security Onion Hunt - OQL",
+      "schema_profile": "ecs",
+      "text": "event.category:registry\nAND event.type:change\nAND (\nregistry.key:/([^\\\\]+\\\\)*[Ss][Oo][Ff][Tt][Ww][Aa][Rr][Ee]\\\\.*/\nAND registry.key:/.*\\\\[Mm][Ii][Cc][Rr][Oo][Ss][Oo][Ff][Tt]\\\\[^\\\\]+\\\\[^\\\\]+\\\\[^\\\\]+/\nAND registry.key:/.*\\\\[Ww][Ii][Nn][Dd][Oo][Ww][Ss]\\\\[^\\\\]+\\\\[^\\\\]+/\nAND registry.key:/.*\\\\[Cc][Uu][Rr][Rr][Ee][Nn][Tt][Vv][Ee][Rr][Ss][Ii][Oo][Nn]\\\\[^\\\\]+/\nAND registry.key:/.*\\\\[Rr][Uu][Nn]([Oo][Nn][Cc][Ee])?/\n)\n| sortby @timestamp",
+      "sha256": "cfb8d375558f7ebd234d95b741a76d7fa27d799c452625c0c426736ca9792f30",
+      "reason": "Legacy OQL and Lucene expressions are retained. Sigma regular expressions do not establish equivalent Lucene escaping, case handling or field mappings."
+    }
+  ],
+  "fixtures": {
+    "status": "unverified_expectations",
+    "path": "fixtures/run-key.json",
+    "sha256": "92c7abf7e52d3ee7743030879d08d1dc46af155063dd8118f545831e06b77979",
+    "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
+  },
+  "tier": "unverified"
+}

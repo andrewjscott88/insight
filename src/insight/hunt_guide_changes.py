@@ -22,6 +22,7 @@ MemberKind = Literal['techniques', 'hunts', 'sources', 'indicators']
 SourceKind = Literal[
     'document',
     'actor',
+    'alias_review',
     'actor_link',
     'software_link',
     'claim',

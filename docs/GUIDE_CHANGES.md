@@ -2,7 +2,7 @@
 
 Open a saved hunt package and choose **Check guide changes**. Insight compares the last explicit guide
 review with a guide built from the evidence you may read now. It shows added and removed techniques,
-hunt examples, sources and indicators. An expired review window or changed content asks you to review
+hunt plans, sources and indicators. An expired review window or changed content asks you to review
 the current guide. **Open current guide** enables **Save this guide review**; saving appends a review and
 an audit event. It does not change package items, publish the package or run a query.
 
@@ -15,7 +15,7 @@ A content hash cannot reconstruct earlier content and is never an access credent
 | Member list | Stable member identity | Facts compared |
 | --- | --- | --- |
 | Techniques | ATT&CK technique ID | The bounded guide's ranked technique IDs and names, including declared overflow |
-| Hunt examples | Selected template key | The actual selected technique IDs and fixed queries present in the bounded actor guide |
+| Hunt plans | Version 2 typed hunt ID | All bounded typed facts: hypotheses, requirements, examples, criteria, pivots, guardrails, steps, selection notes and evidence, including plans without queries |
 | Sources | `report:<document ID>` or `catalog:<source ID>` | Displayed report titles and public catalog-source metadata |
 | Indicators | Entity ID | The exact kind/value of eligible, accepted observations in the guide's structured sweep |
 
@@ -41,10 +41,14 @@ Each read reauthorizes the package and every retained dependency of both operand
 caller and instance TLP ceiling. A stored aggregate label does not replace those checks. Scalar SQL
 reads avoid stale ORM authorization. Dependencies include observations and their reports, actor and
 software links, sector claims, assessments, campaign links, origin associations, technique tags and
-exploit signals. Contributors beyond the visible report/indicator limits remain dependencies.
+exploit signals. Actor and industry captures also retain every visible alias approval contributing to
+their subject labels, including sector groups beyond the display cap. Contributors beyond the visible
+report/indicator limits remain dependencies.
 
 Historical eligibility is separate from access: a retained rejected observation or superseded report
 can still authorize its old membership when its current source and relationship labels are readable.
+A retained alias review may be rejected without erasing history; hiding or deleting that review denies
+comparisons that depended on it, even when the current guide no longer uses the name.
 Physical deletion of a captured relationship or source makes that comparison unavailable. A source
 label raised beyond the caller's ceiling, a hidden package, a missing package, an unknown hash and a
 corrupt capture all return the same sanitized `404` body. No partial old list is returned.
@@ -112,20 +116,28 @@ size/source bound returns `422`. Clients must fetch and review fresh state befor
 
 ## Migration and integration
 
-Migration **0037** adds `hunt_guide_snapshots` after main's 0036. There is no backfill, no change to existing
-guide v1 JSON/files, no new dependency, and no model or telemetry execution. Back up before migrating.
+Migration **0038** adds `hunt_guide_snapshots` after R16's `0037` alias-review migration. There is no backfill,
+no new dependency from saved reviews, and no model or telemetry execution. R17 retains version 1 JSON
+for its documented transition while current previews and files use version 2. Back up before migrating.
 Downgrading removes these review captures; packages and their items remain. The release fixture creates
 an explicit reviewed guide so schema/upgrade validation covers the new table on SQLite and PostgreSQL.
 
-R16's independent, pending branch also proposes migration 0037. Whichever branch lands second **must
-renumber and chain its migration to the new main head before merge**, then rerun schema, reversibility,
-upgrade and both-database gates. These branches must not be merged with competing Alembic heads.
+The migrations form one sequence: `0036` scoped API keys, `0037` actor alias decisions, then `0038` guide
+snapshots. Downgrading to `0037` removes guide snapshots while preserving alias reviews. Downgrading to
+`0036` also removes alias reviews. The schema, reversibility, release-upgrade and both-database gates cover
+this order.
 
-R17's pending `insight-hunt-guide-2` keeps the same subject UUID but uses a new hash domain and typed hunt
-facts. R40 obtains hash/schema from the public builder instead of recomputing a v1 hash, so captured v1
-provenance remains distinct from v2 provenance. When integrating R17, extend the hunt-member adapter to
-its typed `hunts` projection, including query-free planning entries, and rerun mixed-schema comparisons.
-Do not relabel old captures or claim their hashes covered facts absent from their schema.
+R17's `insight-hunt-guide-2` keeps the same subject UUID but uses a new hash domain and typed hunt facts.
+New captures obtain the hash/schema from the public builder and digest each complete bounded `hunts`
+entry, including query-free planning. Version 2 hunt IDs remain the contract's typed IDs; old version 1
+captures retain their original selected-template IDs and query-only facts. No read or review rewrites
+old bytes, digests, IDs or schema labels, or claims that an old hash covered newly recorded facts.
+
+Mixed-schema comparisons expose both schema versions and explain that newly recorded planning facts
+can produce hunt additions or changes. The old capture remains an authentic record of its own format.
+Both stored operands require current source access regardless of comparison direction or schema.
+The compatibility fixture was generated with the original version 1 R40 implementation; tests retain
+its exact canonical payload through reads and an explicit version 2 review.
 
 See [ADR 0080](adr/0080-saved-guide-comparisons.md), [API recipes](API_GUIDE.md#saved-guide-comparisons),
 and the source/unit/API/UI regression suites. Local pure/static checks do not substitute for required

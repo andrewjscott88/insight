@@ -18,7 +18,7 @@ from .workspace import Workspace
 
 _NAMES = {
     'techniques': 'Techniques',
-    'hunts': 'Hunt examples',
+    'hunts': 'Hunt plans',
     'sources': 'Sources',
     'indicators': 'Indicators',
 }

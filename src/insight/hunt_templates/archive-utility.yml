@@ -1,0 +1,101 @@
+{
+  "format": "insight-hunt-template-1",
+  "id": "archive-utility",
+  "order": 7,
+  "title": "Review archive creation near suspicious activity",
+  "technique_ids": [
+    "T1560.001"
+  ],
+  "data_components": [
+    {
+      "id": "DC0032",
+      "name": "Process Creation"
+    }
+  ],
+  "telemetry_family": "endpoint-process",
+  "platforms": [
+    "Windows"
+  ],
+  "attack_source": {
+    "version": "20.1",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "family": "collection",
+  "priority": 60,
+  "hypothesis": "An archive utility may be gathering files for a later transfer.",
+  "prerequisites": [
+    "Windows process creation with full command lines, parent process, account, host and time.",
+    "Defender: DeviceProcessEvents. Splunk: mapped CIM Endpoint.Processes; process is the command line.",
+    "Elastic and Security Onion: ECS process start events, with process.name, process.command_line, process.parent.name and process.args as separate argument values. Check these fields in a known event.",
+    "File creation and network events help confirm the output and any later transfer."
+  ],
+  "steps": [
+    "Search for archive-creation candidates on the systems in scope.",
+    "Read the arguments to identify input files, output archive, account and parent process.",
+    "Look for the archive on disk and compare its location and timing with approved work.",
+    "Correlate later network or file-transfer activity by the same host, account and process tree."
+  ],
+  "false_positives": [
+    "Backups, support bundles, software packaging and normal user compression."
+  ],
+  "triage": [
+    "Record the input scope and archive metadata. Escalate unexplained collection of sensitive files or a linked outbound transfer; the archive command alone is not exfiltration."
+  ],
+  "limits": "The query covers makecab and common add commands. Other utilities, renamed programs, and options placed before the add command may be missed; makecab help or failed calls can match. Elastic and Security Onion archive patterns expect spaces between arguments, not tabs.",
+  "sources": [
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1560/001/",
+    "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/makecab"
+  ],
+  "sigma_source": {
+    "status": "source_only",
+    "path": "sigma/archive-utility.yml",
+    "sha256": "0ce531f8a0c8016fdeb21cd424e06a9acd3162a3689820c1547a8efd7240ffe5",
+    "rule_id": "32eb1237-3f11-53fb-a114-11c13d2f3726",
+    "derivation": "Authored from the existing reviewed starter intent and its cited schema/technique references.",
+    "limitations": "This is an unverified Sigma draft. Per-backend field mapping, conversion equivalence, false-positive rates and operational correctness are not established."
+  },
+  "backend_overrides": [
+    {
+      "language": "kql",
+      "title": "Microsoft Defender KQL",
+      "schema_profile": "defender-device-events",
+      "text": "DeviceProcessEvents\n| where Timestamp >= ago(7d)\n| where FileName =~ \"makecab.exe\"\nor (FileName in~ (\"7z.exe\", \"7za.exe\", \"7zr.exe\", \"rar.exe\", \"winrar.exe\")\n    and ProcessCommandLine matches regex @\"(?i)^\\s*(\"\"[^\"\"]+\"\"|[^\\s\"\"]+)\\s+a(\\s|$)\")\n| project Timestamp, DeviceId, DeviceName, AccountName, FileName, FolderPath,\n    ProcessCommandLine, ProcessId, ProcessCreationTime,\n    InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId\n| top 200 by Timestamp desc",
+      "sha256": "706de701f085f8dc0e52391f0dfaff99b034dad25d118ceb40ed47b7826d3588",
+      "reason": "Legacy Defender table predicates are retained. Sigma Image and CommandLine need a reviewed field pipeline; no conversion equivalence is established."
+    },
+    {
+      "language": "spl",
+      "title": "Splunk SPL - CIM",
+      "schema_profile": "splunk-cim",
+      "text": "| tstats summariesonly=false fillnull_value=\"unknown\"\n    count min(_time) as first_seen max(_time) as last_seen\n    from datamodel=Endpoint.Processes\n    where earliest=-7d latest=now Processes.process_name IN\n        (\"makecab.exe\",\"7z.exe\",\"7za.exe\",\"7zr.exe\",\"rar.exe\",\"winrar.exe\")\n    by Processes.dest Processes.user Processes.process_name Processes.process\n       Processes.parent_process_name Processes.process_guid\n| rename Processes.* AS *\n| where lower(process_name)=\"makecab.exe\"\nOR (in(lower(process_name),\"7z.exe\",\"7za.exe\",\"7zr.exe\",\"rar.exe\",\"winrar.exe\")\n    AND match(process,\"(?i)^\\\\s*(\\\"[^\\\"]+\\\"|[^\\\\s\\\"]+)\\\\s+a(\\\\s|$)\"))\n| sort 200 - last_seen\n| convert ctime(first_seen) ctime(last_seen)",
+      "sha256": "469bf4873b39d88cf24befe6ae84d73c497c3bc08ed1c091ff2ee95b5e55201b",
+      "reason": "Legacy CIM aggregation or the documented Sysmon exception is retained. Sigma event predicates do not establish equivalent aggregation, fields or time bounds."
+    },
+    {
+      "language": "elastic-eql",
+      "title": "Elastic EQL - ECS",
+      "schema_profile": "ecs",
+      "text": "process where event.type == \"start\" and\n  ((process.name : \"makecab.exe\")\n  or (process.name : (\"7z.exe\", \"7za.exe\", \"7zr.exe\", \"rar.exe\", \"winrar.exe\")\n    and process.command_line regex~ \"\"\" *(\\\"[^\\\"]+\\\"|[^\\\" ]+) +[aA]( +.*)?\"\"\"))",
+      "sha256": "3c6d2c2908c3473d2cd6489f6ebacd76a6b8cf346b3004b352c01ab08766731f",
+      "reason": "Legacy ECS predicates are retained. Image paths, parsed process.args and command-line regular expressions have different field and matching semantics."
+    },
+    {
+      "language": "security-onion",
+      "title": "Security Onion Hunt - OQL",
+      "schema_profile": "ecs",
+      "text": "event.category:process\nAND event.type:start\nAND (\n(process.name:/[Mm][Aa][Kk][Ee][Cc][Aa][Bb]\\.[Ee][Xx][Ee]/\nOR (process.name:(\n    /7[Zz]\\.[Ee][Xx][Ee]/\n    OR /7[Zz][Aa]\\.[Ee][Xx][Ee]/\n    OR /7[Zz][Rr]\\.[Ee][Xx][Ee]/\n    OR /[Rr][Aa][Rr]\\.[Ee][Xx][Ee]/\n    OR /[Ww][Ii][Nn][Rr][Aa][Rr]\\.[Ee][Xx][Ee]/\n  )\n  AND process.command_line:(/ *\\\"[^\\\"]+\\\" +[aA]( +.*)?/\n    OR / *[^\\\" ]+ +[aA]( +.*)?/)))\n)\n| sortby @timestamp",
+      "sha256": "2d8c9cee5d34a6d6fd80f2d9ae0aa80a884d0a671b23b94d90e261bd7813eb59",
+      "reason": "Legacy OQL and Lucene expressions are retained. Sigma regular expressions do not establish equivalent Lucene escaping, case handling or field mappings."
+    }
+  ],
+  "fixtures": {
+    "status": "unverified_expectations",
+    "path": "fixtures/archive-utility.json",
+    "sha256": "ace71eb9a07fd101211477521ef7a7a272f93b2ba3b75a7bbce3018d6de79b60",
+    "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
+  },
+  "tier": "unverified"
+}
