@@ -16,6 +16,7 @@ from insight.schemas import ActorLinkInput, HuntPackageInput
 
 from ..unit.test_hunt_guide_changes import saved_actor
 from ..unit.test_threat_guides import report
+from .hunt_downloads import eventually
 
 pytestmark = pytest.mark.ui
 
@@ -26,6 +27,21 @@ async def open_package(user: User, package_id: str) -> None:
     with user.scope(marker=f'hunt-package-{package_id}'):
         user.find(kind=ui.button).click()
     await user.should_see(marker='hunt-guide-check-changes')
+
+
+async def open_current_guide(user: User) -> None:
+    previous = user.find(marker='hunt-guide-review').elements.pop()
+    assert isinstance(previous, ui.button)
+    user.find(marker='hunt-guide-current').click()
+    await user.should_see(marker='hunt-guide-current-dialog')
+    # The dialog is created before the background refresh replaces the review button.
+    await eventually(
+        lambda: any(
+            isinstance(button, ui.button) and button is not previous and button.enabled
+            for button in user.find(marker='hunt-guide-review').elements
+        ),
+        'the rebuilt review button to become enabled after preview',
+    )
 
 
 async def test_legacy_package_has_no_fabricated_baseline(user: User, ui_env: SimpleNamespace) -> None:
@@ -56,8 +72,7 @@ async def test_current_guide_must_be_opened_before_an_explicit_review_is_saved(
     assert not button.enabled
     with ui_env.app.state.session_factory() as db:
         assert db.scalar(select(func.count()).select_from(HuntGuideSnapshot)) == 1
-    user.find(marker='hunt-guide-current').click()
-    await user.should_see(marker='hunt-guide-current-dialog')
+    await open_current_guide(user)
     # Refreshing the review button must not delete the dialog owned by the outer panel.
     current_dialog = user.find(marker='hunt-guide-current-dialog').elements.pop()
     assert isinstance(current_dialog, ui.dialog)
@@ -65,8 +80,7 @@ async def test_current_guide_must_be_opened_before_an_explicit_review_is_saved(
     with user.scope(marker='hunt-guide-current-dialog'):
         await user.should_see('Fresh guide evidence')
         user.find('Done').click()
-    user.find(marker='hunt-guide-current').click()
-    await user.should_see(marker='hunt-guide-current-dialog')
+    await open_current_guide(user)
     # Reopening replaces the prior closed dialog rather than retaining duplicate markers/content.
     assert len(user.find(marker='hunt-guide-current-dialog').elements) == 1
     with user.scope(marker='hunt-guide-current-dialog'):
@@ -118,8 +132,7 @@ async def test_evidence_changed_after_preview_cannot_be_acknowledged_by_stale_bu
     await open_package(user, package_id)
     user.find(marker='hunt-guide-check-changes').click()
     await user.should_see('The guide content hash is unchanged.')
-    user.find(marker='hunt-guide-current').click()
-    await user.should_see(marker='hunt-guide-current-dialog')
+    await open_current_guide(user)
     with user.scope(marker='hunt-guide-current-dialog'):
         user.find('Done').click()
     with ui_env.app.state.session_factory.begin() as db:
