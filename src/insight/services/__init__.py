@@ -25,6 +25,14 @@ from .access import (
     start_operator_session,
     verify_mfa_code,
 )
+from .actor_aliases import (
+    AliasApproval,
+    AliasCandidateReview,
+    AliasDecisionConflict,
+    actor_alias_candidates,
+    approved_actor_aliases,
+    record_actor_alias_decision,
+)
 from .actor_campaigns import ActorCampaignView, actor_campaigns, link_actor_campaign, unlink_actor_campaign
 from .actor_timeline import ActorTimeline, TimelineEvent, actor_timeline, timeline_json
 from .actors import (
@@ -39,6 +47,7 @@ from .actors import (
     record_industry_claim,
     report_groups,
     resolve_group,
+    search_catalog_groups,
     unlink_report,
 )
 from .alerts import (
@@ -474,6 +483,9 @@ __all__ = [
     'ActorCampaignView',
     'ActorTimeline',
     'AlertReport',
+    'AliasApproval',
+    'AliasCandidateReview',
+    'AliasDecisionConflict',
     'ApiKeyActivity',
     'ApiKeyPage',
     'ApiKeyView',
@@ -546,6 +558,7 @@ __all__ = [
     'UserView',
     'VersionSummary',
     'active_api_key',
+    'actor_alias_candidates',
     'actor_aliases',
     'actor_campaigns',
     'actor_timeline',
@@ -567,6 +580,7 @@ __all__ = [
     'api_key_info',
     'api_key_page',
     'apply_tlp_policy',
+    'approved_actor_aliases',
     'ask_gap',
     'assess_entity',
     'audit',
@@ -736,6 +750,7 @@ __all__ = [
     'recent_alerts',
     'recent_jobs',
     'recent_source_runs',
+    'record_actor_alias_decision',
     'record_check',
     'record_csp_report',
     'record_exploit_signals',
@@ -770,6 +785,7 @@ __all__ = [
     'rules_for_group',
     'save_fetch_cursor',
     'save_fetch_state',
+    'search_catalog_groups',
     'search_documents',
     'search_software',
     'search_terms',

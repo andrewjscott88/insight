@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:insight:hunt-template-fixtures:1",
+  "$defs": {
+    "SyntheticCase": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 80,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "expected": {
+          "enum": [
+            "candidate",
+            "no_candidate"
+          ],
+          "title": "Expected",
+          "type": "string"
+        },
+        "event": {
+          "maxProperties": 16,
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Z][A-Za-z0-9]{0,79}$": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "title": "Event",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "expected",
+        "event"
+      ],
+      "title": "SyntheticCase",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "insight-hunt-template-fixtures-1",
+      "title": "Format",
+      "type": "string"
+    },
+    "template_id": {
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Template Id",
+      "type": "string"
+    },
+    "sigma_rule_id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Sigma Rule Id",
+      "type": "string"
+    },
+    "evaluation": {
+      "const": "not_run",
+      "title": "Evaluation",
+      "type": "string"
+    },
+    "limitations": {
+      "maxLength": 1200,
+      "minLength": 1,
+      "title": "Limitations",
+      "type": "string"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/SyntheticCase"
+      },
+      "maxItems": 32,
+      "minItems": 2,
+      "title": "Cases",
+      "type": "array"
+    }
+  },
+  "required": [
+    "format",
+    "template_id",
+    "sigma_rule_id",
+    "evaluation",
+    "limitations",
+    "cases"
+  ],
+  "title": "TemplateFixtures",
+  "type": "object"
+}

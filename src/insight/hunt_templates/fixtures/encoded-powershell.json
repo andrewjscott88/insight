@@ -1,0 +1,39 @@
+{
+  "format": "insight-hunt-template-fixtures-1",
+  "template_id": "encoded-powershell",
+  "sigma_rule_id": "bd08f821-eda2-5e30-ad89-71069b48c345",
+  "evaluation": "not_run",
+  "limitations": "Synthetic single-event field mappings describe intended candidates and counterexamples. No rule or backend has evaluated them; a candidate is not a maliciousness verdict.",
+  "cases": [
+    {
+      "id": "encoded-launch",
+      "description": "Synthetic encoded launch input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -enc UwB5AG4AdABoAGUAdABpAGMA",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "normal-script-flag",
+      "description": "Synthetic normal script flag input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -NoProfile -File synthetic-maintenance.ps1",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "flag-name-boundary",
+      "description": "Synthetic flag name boundary input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Tools\\pwsh.exe",
+        "CommandLine": "pwsh.exe -encodedcommand-extra synthetic",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    }
+  ]
+}

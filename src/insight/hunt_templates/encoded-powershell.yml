@@ -1,0 +1,100 @@
+{
+  "format": "insight-hunt-template-1",
+  "id": "encoded-powershell",
+  "order": 0,
+  "title": "Check encoded PowerShell launches",
+  "technique_ids": [
+    "T1059.001"
+  ],
+  "data_components": [
+    {
+      "id": "DC0032",
+      "name": "Process Creation"
+    }
+  ],
+  "telemetry_family": "endpoint-process",
+  "platforms": [
+    "Windows"
+  ],
+  "attack_source": {
+    "version": "20.1",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "family": "execution",
+  "priority": 10,
+  "hypothesis": "An encoded PowerShell launch may hide a script that needs review.",
+  "prerequisites": [
+    "Windows process creation with full command lines, parent process, account, host and time.",
+    "Defender: DeviceProcessEvents. Splunk: mapped CIM Endpoint.Processes; process is the command line.",
+    "Elastic and Security Onion: ECS process start events, with process.name, process.command_line, process.parent.name and process.args as separate argument values. Check these fields in a known event."
+  ],
+  "steps": [
+    "Confirm process events exist for an in-scope Windows host during the chosen dates.",
+    "Run the matching query. Review the command line, account and parent for each candidate.",
+    "Decode the encoded argument as UTF-16LE text in an approved offline tool. Do not run the script.",
+    "Compare the script and parent with approved automation, then inspect child processes and network events on the same host and time."
+  ],
+  "false_positives": [
+    "Software deployment, management agents and approved administration scripts."
+  ],
+  "triage": [
+    "Keep the original command, process tree, decoded text and nearby network events. Escalate unexplained script activity through your incident process."
+  ],
+  "limits": "Encoding alone is not malicious. This checks common command-line flags, not all abbreviations, renamed hosts or PowerShell already running inside another process.",
+  "sources": [
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1059/001/",
+    "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-7.4"
+  ],
+  "sigma_source": {
+    "status": "source_only",
+    "path": "sigma/encoded-powershell.yml",
+    "sha256": "7e90fee041b1661984fbed60e146f20685d2ebb8bfe478ee10791f0904bab999",
+    "rule_id": "bd08f821-eda2-5e30-ad89-71069b48c345",
+    "derivation": "Authored from the existing reviewed starter intent and its cited schema/technique references.",
+    "limitations": "This is an unverified Sigma draft. Per-backend field mapping, conversion equivalence, false-positive rates and operational correctness are not established."
+  },
+  "backend_overrides": [
+    {
+      "language": "kql",
+      "title": "Microsoft Defender KQL",
+      "schema_profile": "defender-device-events",
+      "text": "DeviceProcessEvents\n| where Timestamp >= ago(7d)\n| where FileName in~ (\"powershell.exe\", \"pwsh.exe\")\nand ProcessCommandLine matches regex @\"(?i)(^|\\s)-(e|ec|enc|encodedcommand)\\s+\"\n| project Timestamp, DeviceId, DeviceName, AccountName, FileName, FolderPath,\n    ProcessCommandLine, ProcessId, ProcessCreationTime,\n    InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId\n| top 200 by Timestamp desc",
+      "sha256": "6122a672b08873fed18ef2dc016b38609dfb498f6d3aae6ae65744db59458759",
+      "reason": "Legacy Defender table predicates are retained. Sigma Image and CommandLine need a reviewed field pipeline; no conversion equivalence is established."
+    },
+    {
+      "language": "spl",
+      "title": "Splunk SPL - CIM",
+      "schema_profile": "splunk-cim",
+      "text": "| tstats summariesonly=false fillnull_value=\"unknown\"\n    count min(_time) as first_seen max(_time) as last_seen\n    from datamodel=Endpoint.Processes\n    where earliest=-7d latest=now Processes.process_name IN (\"powershell.exe\",\"pwsh.exe\")\n    by Processes.dest Processes.user Processes.process_name Processes.process\n       Processes.parent_process_name Processes.process_guid\n| rename Processes.* AS *\n| where in(lower(process_name),\"powershell.exe\",\"pwsh.exe\")\nAND match(process,\"(?i)(^|\\\\s)-(e|ec|enc|encodedcommand)\\\\s+\")\n| sort 200 - last_seen\n| convert ctime(first_seen) ctime(last_seen)",
+      "sha256": "c4bb442877eec5e36c9bd86877d004f9ac8e418754e96e62a712ddb33fbea289",
+      "reason": "Legacy CIM aggregation or the documented Sysmon exception is retained. Sigma event predicates do not establish equivalent aggregation, fields or time bounds."
+    },
+    {
+      "language": "elastic-eql",
+      "title": "Elastic EQL - ECS",
+      "schema_profile": "ecs",
+      "text": "process where event.type == \"start\" and\n  process.name : (\"powershell.exe\", \"pwsh.exe\")\n  and process.args : (\"-e\", \"-ec\", \"-enc\", \"-encodedcommand\")",
+      "sha256": "129a001ce63f57cc944e077f7278ac876fa903f97b8ac578133cb63b32ee6416",
+      "reason": "Legacy ECS predicates are retained. Image paths, parsed process.args and command-line regular expressions have different field and matching semantics."
+    },
+    {
+      "language": "security-onion",
+      "title": "Security Onion Hunt - OQL",
+      "schema_profile": "ecs",
+      "text": "event.category:process\nAND event.type:start\nAND (\nprocess.name:(\n    /[Pp][Oo][Ww][Ee][Rr][Ss][Hh][Ee][Ll][Ll]\\.[Ee][Xx][Ee]/\n    OR /[Pp][Ww][Ss][Hh]\\.[Ee][Xx][Ee]/\n  )\nAND process.args:(\n    /-[Ee]/\n    OR /-[Ee][Cc]/\n    OR /-[Ee][Nn][Cc]/\n    OR /-[Ee][Nn][Cc][Oo][Dd][Ee][Dd][Cc][Oo][Mm][Mm][Aa][Nn][Dd]/\n  )\n)\n| sortby @timestamp",
+      "sha256": "ae456d79c287a6f096cc3bb83ab4d274a832b0cc1037d7f2aad637a7529eab56",
+      "reason": "Legacy OQL and Lucene expressions are retained. Sigma regular expressions do not establish equivalent Lucene escaping, case handling or field mappings."
+    }
+  ],
+  "fixtures": {
+    "status": "unverified_expectations",
+    "path": "fixtures/encoded-powershell.json",
+    "sha256": "48e02f04be903c99964d4711b515b03d548b4595154207d29832f4b50fca7e27",
+    "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
+  },
+  "tier": "unverified"
+}

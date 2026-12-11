@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -10,8 +11,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from insight import services
+from insight.hunt_guide import HuntGuide
+from insight.hunt_guide_structured import structured_hunts
 from insight.models import AuditEvent, Entity
 from insight.schemas import ActorInput, ActorLinkInput, CampaignInput, SoftwareLinkInput, ThreatLinkInput
+from insight.services import hunt_guides
 
 from .test_threat_guides_api import ingest, key
 
@@ -140,6 +144,58 @@ def test_changed_evidence_restarts_pagination(app: FastAPI, client: TestClient) 
     current = client.get(path, headers=headers).json()
     assert current['summary']['techniques_with_examples'] == 1
     assert current['items'][0]['id'] == 'T1059.001'
+
+
+def test_coverage_uses_the_v2_hash_and_rejects_typed_only_changes_between_pages(
+    app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: a coverage page must not use stale legacy query counts or a v1 compatibility hash."""
+    real = structured_hunts
+    revised = False
+
+    def structured(*args: Any, **kwargs: Any) -> HuntGuide:
+        guide = real(*args, **kwargs)
+        if revised:
+            return replace(guide, hunts=(replace(guide.hunts[0], detections=()), *guide.hunts[1:]))
+        return guide
+
+    monkeypatch.setattr(hunt_guides, 'structured_hunts', structured)
+    headers = key(app, access='read', max_tlp='GREEN')
+    path = '/api/hunt-guides/actor/G0016'
+    original = client.get(path, headers=headers).json()
+    legacy = client.get(path, params={'version': 1}, headers=headers).json()
+    incompatible = client.get(
+        path + '/coverage', params={'expected_hash': legacy['content_hash']}, headers=headers
+    )
+    assert incompatible.status_code == 409
+    assert incompatible.json()['detail']['current_hash'] == original['content_hash']
+    assert 'items' not in incompatible.json()['detail']
+    revised = True
+    stale = client.get(
+        path + '/coverage',
+        params={'offset': 25, 'expected_hash': original['content_hash']},
+        headers=headers,
+    )
+    assert stale.status_code == 409
+    assert stale.headers['cache-control'] == 'no-store'
+    assert 'items' not in stale.json()['detail']
+    current = client.get(path, headers=headers).json()
+    assert current['content_hash'] != original['content_hash']
+    assert (
+        client.get(path, params={'version': 1}, headers=headers).json()['content_hash']
+        == legacy['content_hash']
+    )
+    response = client.get(
+        path + '/coverage', params={'expected_hash': current['content_hash']}, headers=headers
+    )
+    assert response.status_code == 200, response.text
+    page = response.json()
+    assert page['content_hash'] == current['content_hash']
+    assert page['summary']['shown_queries'] == sum(len(hunt['detections']) for hunt in current['hunts']) == 4
+    assert page['summary']['techniques_with_examples'] == 1
+    assert page['summary']['without_exact_bundle'] == 1
+    assert page['summary']['runnable_here'] is None
+    assert page['summary']['readiness'] == 'not_assessed'
 
 
 @pytest.mark.parametrize('query', ['offset=-1', 'limit=0', 'limit=101', 'expected_hash=nope'])

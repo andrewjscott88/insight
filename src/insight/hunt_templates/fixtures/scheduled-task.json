@@ -1,0 +1,39 @@
+{
+  "format": "insight-hunt-template-fixtures-1",
+  "template_id": "scheduled-task",
+  "sigma_rule_id": "d13bc867-3861-5753-9027-d90c576b1dc9",
+  "evaluation": "not_run",
+  "limitations": "Synthetic single-event field mappings describe intended candidates and counterexamples. No rule or backend has evaluated them; a candidate is not a maliciousness verdict.",
+  "cases": [
+    {
+      "id": "create-flag",
+      "description": "Synthetic create flag input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks.exe /Create /TN SyntheticTask /TR synthetic.exe",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "query-flag",
+      "description": "Synthetic query flag input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks.exe /Query /TN SyntheticTask",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "flag-name-boundary",
+      "description": "Synthetic flag name boundary input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks.exe /CreateExtra SyntheticTask",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    }
+  ]
+}

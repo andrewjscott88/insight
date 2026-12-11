@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from .hunt_guide import GuideSection, GuideTechnique, HuntGuide, bounded
+from .hunt_guide import GuideSection, GuideTechnique, HuntGuide, LegacyPlaybookSection, bounded
+from .hunt_guide_display import rendering_sections
+from .hunt_guide_payload import to_document
 from .hunt_guide_plan import MAX_TECHNIQUES
 from .hunt_playbooks import MAX_PLAYBOOKS, ActorSelection, select_playbooks
 from .hunt_queries import TEMPLATES, HuntTemplate
@@ -130,9 +132,13 @@ def guide_coverage(
     """Count supplied structured facts, requiring exact query bundles before crediting an example.
 
     The guide must already be authorized for its reader. No lookup, prose parsing or inference from
-    ``has_playbook`` is performed. A later typed representation can supply its authoritative rendered
-    sections explicitly; the v1/v2 guide contracts do not need a coverage field.
+    ``has_playbook`` is performed. Typed hunts supply the same authoritative sections as the v2
+    renderer, before its final display bounds. Neither versioned guide contract gains a coverage field.
     """
+    if rendered_sections is None and (
+        guide.hunts or any(isinstance(section, LegacyPlaybookSection) for section in guide.sections)
+    ):
+        rendered_sections = rendering_sections(to_document(guide))
     source = guide if rendered_sections is None else replace(guide, sections=rendered_sections)
     supplied = frozenset(
         template.key

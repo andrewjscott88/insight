@@ -27,6 +27,7 @@ from insight.connectors import SOURCES, import_kev, parse_feed
 from insight.demo import seed
 from insight.models import Enrichment, Entity, Observation, SourceRun, User, database
 from insight.schemas import (
+    ActorAliasDecisionInput,
     ActorCampaignInput,
     ActorInput,
     ActorLinkInput,
@@ -193,6 +194,13 @@ def build(path: Path) -> None:
                 ThreatLinkInput(target_kind='document', target_id=manual.id, tlp='GREEN'),
             )
             actor = services.create_actor(db, ActorInput(name='Fixture Fox', aliases=('FF-1',), tlp='AMBER'))
+            candidate = services.actor_alias_candidates(db, 'G1045')[0].candidate
+            services.record_actor_alias_decision(
+                db,
+                'G1045',
+                candidate.id,
+                ActorAliasDecisionInput(decision='approved', expected_revision=0, tlp='AMBER'),
+            )
             services.link_report(db, actor.id, ActorLinkInput(document_id=manual.id, note='Same beacon'))
             services.link_software_report(db, 'S0154', SoftwareLinkInput(document_id=manual.id))
             services.link_threat(

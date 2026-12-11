@@ -22,11 +22,12 @@ import re
 import secrets
 import shutil
 import socket
+import sqlite3
 import uuid
 from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, closing, contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -227,16 +228,34 @@ def backend(database_url: str) -> str:
 
 
 @pytest.fixture
-def session_factory(_postgres_template: str | None) -> Iterator[sessionmaker[Session]]:
+def session_factory(
+    _postgres_template: str | None, request: pytest.FixtureRequest
+) -> Iterator[sessionmaker[Session]]:
     """A standalone migrated database for service/connector unit tests (in-memory SQLite by default)."""
     if _postgres_template is None:
-        engine, factory = database('sqlite://')
-        yield factory
-        engine.dispose()
+        # PostgreSQL sessions do not need an additional SQLite template.
+        template: Path = request.getfixturevalue('_sqlite_template')
+        with _sqlite_session_factory(template) as factory:
+            yield factory
         return
     with _fresh_postgres(_postgres_template) as url:
         engine, factory = database(url)
         yield factory
+        engine.dispose()
+
+
+@contextmanager
+def _sqlite_session_factory(template: Path) -> Iterator[sessionmaker[Session]]:
+    """Clone the migrated schema into a fresh production-configured in-memory connection."""
+    engine, factory = database('sqlite://', migrate=False)
+    try:
+        with (
+            closing(sqlite3.connect(f'{template.resolve().as_uri()}?mode=ro', uri=True)) as source,
+            engine.connect() as destination,
+        ):
+            source.backup(cast(sqlite3.Connection, destination.connection.driver_connection))
+        yield factory
+    finally:
         engine.dispose()
 
 

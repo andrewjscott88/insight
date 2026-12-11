@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .attack import technique
-from .hunt_guide import GuideSection, query_languages
+from .hunt_guide import GuideSection, PlaybookSection, query_languages
 from .hunt_guide_limits import query_overview
 from .hunt_guide_software import EMPTY_CATALOG, software_methods, software_section
 from .hunt_queries import FIELD_IDENTIFIERS, TEMPLATES, HuntTemplate
@@ -104,7 +104,7 @@ def _section(
     lines.extend(f'Review a match: {item}' for item in template.triage)
     lines.append(f'Limits: {template.limits}')
     lines.extend(f'Source: {source}' for source in template.sources)
-    return GuideSection(
+    return PlaybookSection(
         f'Playbook {number}: {template.title}',
         tuple(lines),
         queries=template.queries,

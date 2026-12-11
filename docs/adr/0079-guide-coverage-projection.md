@@ -10,8 +10,8 @@ exclude it through the one-per-family rule or four-playbook cap, and output boun
 The twelve-technique reference cap is independent. Counting availability as shown coverage would mislead
 analysts; printed text establishes neither query verification nor local telemetry.
 
-R17 is a separately reviewed, unmerged typed contract. This item must remain independently reviewable
-on current main and must not silently change that closed v2 contract or its legacy JSON representation.
+R17 supplies the typed contract used by the workspace and exports. Coverage must use those same displayed
+facts while preserving the closed v2 contract and its legacy JSON representation.
 
 ## Decision
 
@@ -35,15 +35,18 @@ optional expected content hash, returning uniform hidden/missing 404 responses a
 Every UI list callback rechecks current access and scope. Changed/expired guide content clears old rows
 and resets review; revoked access clears the dialog before returning. Coverage reads write nothing.
 
-The pure helper accepts authoritative rendered sections as an explicit argument, so future integration
-with R17 can use its typed rendering without adding coverage to either JSON contract. That integration
-must be reviewed and tested when the branches meet; this PR imports no unpublished R17 modules.
+The pure helper shares R17's authoritative section projection before the final display bounds. This
+retains proof of a complete typed query bundle cut by rendering, without crediting an obsolete legacy
+copy. Coverage uses the version 2 content hash, so typed-only changes invalidate page preconditions.
+An explicit section override remains available to pure callers; neither JSON contract gains a field.
 
 ## Validation and consequences
 
 Tests cover complete versus available templates, exact-byte/renamed/partial bundles, mixed direct and
 software methods in one template, independent display and selection caps, parent/unknown mappings,
-pagination, all nine kinds, hidden evidence, lower instance limits and current-hash conflicts. UI tests
+pagination, all nine kinds, hidden evidence, lower instance limits and current-hash conflicts. Integration
+tests compare coverage to typed output, enforce whole bundles after display limits, and preserve versioned
+hashes and readiness semantics. UI tests
 exercise paging, generic guides and access/scope changes. The central auth and GREEN-key route sweeps
 include the new GET. Full runtime tests, lint and types remain required CI gates.
 

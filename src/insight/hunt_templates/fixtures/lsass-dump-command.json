@@ -1,0 +1,39 @@
+{
+  "format": "insight-hunt-template-fixtures-1",
+  "template_id": "lsass-dump-command",
+  "sigma_rule_id": "50ed30e5-77c7-5194-af27-2906fa6755dd",
+  "evaluation": "not_run",
+  "limitations": "Synthetic single-event field mappings describe intended candidates and counterexamples. No rule or backend has evaluated them; a candidate is not a maliciousness verdict.",
+  "cases": [
+    {
+      "id": "procdump-name",
+      "description": "Synthetic procdump name input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\procdump64.exe",
+        "CommandLine": "procdump64.exe -ma lsass.exe synthetic.dmp",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "comsvcs-command",
+      "description": "Synthetic comsvcs command input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\rundll32.exe",
+        "CommandLine": "rundll32.exe comsvcs.dll, MiniDump 4242 synthetic.dmp full",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "other-diagnostic-target",
+      "description": "Synthetic other diagnostic target input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\procdump64.exe",
+        "CommandLine": "procdump64.exe -ma synthetic-worker.exe synthetic.dmp",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    }
+  ]
+}

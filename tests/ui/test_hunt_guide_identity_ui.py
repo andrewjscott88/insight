@@ -85,7 +85,12 @@ async def test_expired_preview_requires_new_review_even_when_content_is_unchange
         result = real(*args, **kwargs)
         if first:
             first = False
-            result = replace(result, valid_until=(datetime.now(UTC) - timedelta(seconds=1)).isoformat())
+            expired = datetime.now(UTC) - timedelta(seconds=1)
+            result = replace(
+                result,
+                created_at=(expired - timedelta(hours=1)).isoformat(),
+                valid_until=expired.isoformat(),
+            )
         return result
 
     monkeypatch.setattr(services, 'hunt_guide', guide)

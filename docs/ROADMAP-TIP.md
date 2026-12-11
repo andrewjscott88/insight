@@ -20,6 +20,14 @@ The unreleased actor-playbook enhancement supplies concrete, evidence-backed hun
 Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 ([ADR 0049](adr/0049-actionable-actor-hunts.md)). It adds no telemetry execution or new TIP milestone.
 
+- [x] **R18** ([#146](https://github.com/andrewjscott88/insight/issues/146)):
+  the [packaged template catalog](HUNT_TEMPLATES.md) replaces Python literals with eight validated data
+  records while retaining all 32 query texts and the existing `HuntTemplate`/`GuideQuery` boundary.
+  Each declares pinned ATT&CK components, platforms, a telemetry family, backend overrides, a Sigma
+  source draft and synthetic fixture expectations. Eight drafts and 27 expectations remain explicitly
+  unverified; source-format checks provide no conversion or execution evidence. R17 is the planned
+  schema consumer, but this loader does not require its unmerged implementation. R20/R21 still own
+  conversion equivalence and verification tiers ([ADR 0078](adr/0078-data-driven-hunt-templates.md)).
 - [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps
@@ -29,8 +37,8 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
   fixed; absent relevance, verification and freshness limit current credit to 55/100. R05 now supplies
-  sourced archetype aggregates; structured query provenance remains outstanding and full R02 acceptance
-  stays open. R03's quality threshold remains separate.
+  sourced archetype aggregates. R17's typed evidence links add no credit under the current policy, and
+  full R02 acceptance stays open. R03's quality threshold remains separate.
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their
@@ -60,6 +68,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
+- [x] **R11** ([#161](https://github.com/andrewjscott88/insight/issues/161)):
+  [sector evidence order](THREAT_HUNT.md#sector-evidence-order-r11) uses ATT&CK/MISP target claims,
+  visible linked-report dates and catalog dates. Technique prevalence covers all eligible sector groups,
+  with one count per catalog group ID and explicit report tags first. Telecom includes Salt Typhoon in
+  its display five; finance and government print different method sets. [ADR 0075](adr/0075-sector-evidence-and-method-prevalence.md).
 - [x] **R13** ([#163](https://github.com/andrewjscott88/insight/issues/163)):
   [empty-catalog actor guides](THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13)
   state the missing direct mappings first and add software-derived planning methods, source IDs and
@@ -80,6 +93,19 @@ These starters do not change narrow report-to-theme matching and are not verifie
   content hashes include the schema, build and catalog edition. Downloads rebuild with current access
   and evidence, retain unchanged preview metadata, and refresh changed or expired previews for review.
   API `expected_hash` guards the same content revision. [ADR 0073](adr/0073-guide-identity-and-checked-downloads.md).
+
+- [x] **R16** ([#144](https://github.com/andrewjscott88/insight/issues/144)):
+  [reviewed name candidates](ACTOR_ALIAS_REVIEW.md) retain source clauses, references and explicit
+  same-cluster/partial-overlap relations. Seven candidates cover three previously alias-empty groups.
+  No pending name affects matching. Current analyst approval, handling labels and source identity are
+  checked before use; rejection removes a name from matching without merging groups or changing reports.
+
+- [x] **R17** ([#145](https://github.com/andrewjscott88/insight/issues/145)):
+  [version 2 hunt documents](HUNT_GUIDE_SCHEMA.md) have typed planning fields, local evidence references
+  and a generated JSON Schema. Previews and Markdown/PDF use the validated facts, including when only
+  a criterion or guardrail changes. The authenticated schema route is read-only. Legacy JSON remains for
+  one transition release with a representation-specific hash. Examples stay unverified; R02 scoring
+  is unchanged and R21 tiers remain open. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand

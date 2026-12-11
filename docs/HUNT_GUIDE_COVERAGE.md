@@ -42,6 +42,9 @@ Each row has an independent `detail_status` (`within_cap` or `detail_cap`) and `
 | `guide_kind` | This guide kind currently has no query playbooks. |
 | `no_template` | No template matches the exact method. Parent and sub-techniques are not inferred. |
 
+For typed guides, coverage uses the same authoritative version 2 display sections as the workspace and
+Markdown/PDF. Typed detections determine the query blocks; legacy compatibility sections do not supply
+an independent copy. A complete typed bundle cut by the final display cap is reported as `render_bound`.
 Services already return bounded guides. If a bundle was removed before that DTO reached the projection,
 the earlier content is unavailable: its status stays `unknown_provenance`, not an inferred rendering cause.
 The pure projection can prove `render_bound` only when its own supplied source retains that bundle.
@@ -56,7 +59,8 @@ unverified planning status; this feature introduces no verification tier.
 
 `GET /api/hunt-guides/{kind}/{ref}/coverage` requires the same read permission and current sharing ceiling
 as the guide. It returns `insight-guide-coverage-1`, separately from the existing guide JSON contract.
-No guide fields, Markdown/PDF exports or semantic hash rules change.
+Its `content_hash` is the current version 2 hash, including typed planning facts; the version 1 compatibility
+hash cannot be used as a coverage precondition. No guide fields or semantic hash rules change.
 
 The response has `guide_id`, `content_hash`, `kind`, `ref`, `tlp`, `summary`, `total`, `offset`, `limit`,
 `next_offset` and `items`. `offset` defaults to 0; `limit` defaults to 50 and is bounded to 1–100. Every
