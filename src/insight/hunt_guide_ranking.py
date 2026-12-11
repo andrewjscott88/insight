@@ -18,12 +18,15 @@ def rank_techniques(
     evidence_kind: str = 'selected report',
     group_techniques: Iterable[Iterable[str]] | None = None,
     playbook_ids: Iterable[str] | None = None,
+    sector_prevalence: bool = False,
 ) -> tuple[GuideTechnique, ...]:
     """Use explicit tags, starter availability, inverse frequency, then tactic spread.
 
     Report IDs must already be current, reader-visible and inside the guide's report selection. No
     name, prose, software relationship or parent technique creates an additional technique mapping.
     Stable IDs break an otherwise exact tie; display names never enter the ordering.
+    Industry guides use all eligible sector groups and place their exact-method prevalence after
+    report evidence, before starter availability. Other guides retain their inverse-frequency order.
     """
     known = all_techniques()
     reports = {tid: tuple(sorted(set(refs))) for tid, refs in report_techniques.items() if tid in known}
@@ -44,8 +47,9 @@ def rank_techniques(
             pending,
             key=lambda key: (
                 not bool(reports.get(key)),
+                -frequency[key] if sector_prevalence else 0,
                 key not in available,
-                frequency[key],
+                0 if sector_prevalence else frequency[key],
                 sum(spread[tactic] for tactic in known[key].tactics),
                 key,
             ),
@@ -62,6 +66,7 @@ def rank_techniques(
         starter = (
             'A starter example is available.' if tid in available else 'No starter example is available.'
         )
+        scope = 'cited sector groups' if sector_prevalence else 'catalog groups'
         result.append(
             GuideTechnique(
                 tid,
@@ -72,7 +77,7 @@ def rank_techniques(
                 tid in available,
                 frequency[tid],
                 len(groups),
-                f'{basis} {starter} Listed for {frequency[tid]} of {len(groups)} catalog groups.',
+                f'{basis} {starter} Listed for {frequency[tid]} of {len(groups)} {scope}.',
                 item.url,
             )
         )

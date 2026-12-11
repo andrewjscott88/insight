@@ -21,7 +21,21 @@ from sqlalchemy.orm import Session
 from insight import migrations, services
 from insight.connectors import import_kev
 from insight.demo import seed
-from insight.models import ActorDocument, Base, Document, Note, Observation, ThreatActor, WatchTerm, database
+from insight.models import (
+    ActorAliasDecision,
+    ActorDocument,
+    Base,
+    Document,
+    HuntGuideSnapshot,
+    HuntPackage,
+    HuntPackageItem,
+    Note,
+    Observation,
+    ThreatActor,
+    WatchTerm,
+    database,
+)
+from insight.schemas import ActorAliasDecisionInput, HuntPackageInput, HuntPackageItemInput
 from insight.services import DocumentQuery, search_documents
 
 RELEASES = Path(__file__).parent.parent / 'fixtures' / 'releases'
@@ -82,6 +96,65 @@ def test_upgrade_is_idempotent(engine: Engine) -> None:
     migrations.upgrade(engine)
     migrations.upgrade(engine)
     assert migrations.current_revision(engine) == migrations.head_revision()
+
+
+def test_alias_reviews_survive_guide_snapshot_upgrade_and_downgrade(engine: Engine) -> None:
+    """Regression: R16 and R40 share one chain and rolling back captures preserves prior review data."""
+    migrations.upgrade(engine, '0037')
+    with Session(engine) as db, db.begin():
+        services.set_actor(db, 'migration-reviewer')
+        candidate = services.actor_alias_candidates(db, 'G1045')[0].candidate
+        services.record_actor_alias_decision(
+            db,
+            'G1045',
+            candidate.id,
+            ActorAliasDecisionInput(
+                decision='approved', expected_revision=0, reason='Reviewed source clause', tlp='GREEN'
+            ),
+        )
+        services.create_hunt_package(
+            db,
+            HuntPackageInput(
+                title='Pre-capture package',
+                hypothesis='Retained review plan',
+                tlp='GREEN',
+                items=[HuntPackageItemInput(kind='technique', target_id='T1059')],
+            ),
+        )
+    with engine.connect() as connection:
+        aliases = connection.execute(ActorAliasDecision.__table__.select()).all()
+        assert len(aliases) == 1
+
+    migrations.upgrade(engine, '0038')
+    with engine.connect() as connection:
+        assert connection.execute(ActorAliasDecision.__table__.select()).all() == aliases
+        assert connection.execute(select(func.count()).select_from(HuntGuideSnapshot)).scalar() == 0
+    with Session(engine) as db, db.begin():
+        services.create_hunt_package_from_guide(db, 'theme', 'ransomware', max_tlp='GREEN')
+        assert db.scalar(select(func.count()).select_from(HuntGuideSnapshot)) == 1
+    with engine.connect() as connection:
+        packages = connection.execute(HuntPackage.__table__.select().order_by(HuntPackage.id)).all()
+        items = connection.execute(HuntPackageItem.__table__.select().order_by(HuntPackageItem.id)).all()
+
+    migrations.downgrade(engine, '0037')
+    assert 'hunt_guide_snapshots' not in inspect(engine).get_table_names()
+    with engine.connect() as connection:
+        assert connection.execute(ActorAliasDecision.__table__.select()).all() == aliases
+        assert connection.execute(HuntPackage.__table__.select().order_by(HuntPackage.id)).all() == packages
+        assert (
+            connection.execute(HuntPackageItem.__table__.select().order_by(HuntPackageItem.id)).all() == items
+        )
+
+    migrations.downgrade(engine, '0036')
+    assert 'actor_alias_decisions' not in inspect(engine).get_table_names()
+    migrations.upgrade(engine)
+    with engine.connect() as connection:
+        assert connection.execute(select(func.count()).select_from(ActorAliasDecision)).scalar() == 0
+        assert connection.execute(select(func.count()).select_from(HuntGuideSnapshot)).scalar() == 0
+        assert connection.execute(HuntPackage.__table__.select().order_by(HuntPackage.id)).all() == packages
+        assert (
+            connection.execute(HuntPackageItem.__table__.select().order_by(HuntPackageItem.id)).all() == items
+        )
 
 
 # --------------------------------------------------------------------------- upgrading real releases

@@ -1,0 +1,1129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:insight:hunt-guide:2",
+  "$defs": {
+    "CatalogMappingEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "subject_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Subject Ref",
+          "type": "string"
+        },
+        "technique_id": {
+          "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+          "title": "Technique Id",
+          "type": "string"
+        },
+        "source_url": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "tlp": {
+          "default": "CLEAR",
+          "enum": [
+            "CLEAR",
+            "GREEN",
+            "AMBER",
+            "AMBER+STRICT",
+            "RED"
+          ],
+          "title": "Tlp",
+          "type": "string"
+        },
+        "kind": {
+          "const": "catalog_mapping",
+          "default": "catalog_mapping",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "subject_ref",
+        "technique_id",
+        "source_url"
+      ],
+      "title": "CatalogMappingEvidence",
+      "type": "object"
+    },
+    "CatalogSource": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "maxLength": 80,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 600,
+          "title": "Url",
+          "type": "string"
+        },
+        "publisher": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "published_at": {
+          "default": "",
+          "maxLength": 32,
+          "title": "Published At",
+          "type": "string"
+        },
+        "linked": {
+          "default": false,
+          "title": "Linked",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source_id",
+        "title",
+        "url"
+      ],
+      "title": "CatalogSource",
+      "type": "object"
+    },
+    "Criterion": {
+      "additionalProperties": false,
+      "properties": {
+        "statement": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Statement",
+          "type": "string"
+        },
+        "origin": {
+          "default": "fixed_guidance",
+          "enum": [
+            "fixed_guidance",
+            "template"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "status": {
+          "const": "planning",
+          "default": "planning",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "statement"
+      ],
+      "title": "Criterion",
+      "type": "object"
+    },
+    "DataRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "platforms": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Platforms",
+          "type": "array"
+        },
+        "table_identifiers": {
+          "default": [],
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Table Identifiers",
+          "type": "array"
+        },
+        "field_identifiers": {
+          "default": [],
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Field Identifiers",
+          "type": "array"
+        },
+        "availability": {
+          "const": "not_assessed",
+          "default": "not_assessed",
+          "title": "Availability",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 512,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "title": "DataRequirement",
+      "type": "object"
+    },
+    "DetectionExample": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "kql",
+            "spl",
+            "elastic-eql",
+            "security-onion"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "text": {
+          "allOf": [
+            {
+              "pattern": "^[ -~]{0,100}(?:\\n[ -~]{0,100}){0,39}(?![\\s\\S])"
+            },
+            {
+              "pattern": "[!-~]"
+            }
+          ],
+          "maxLength": 2500,
+          "minLength": 1,
+          "pattern": "^[\\x20-\\x7e\\n]+$",
+          "title": "Text",
+          "type": "string"
+        },
+        "technique_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+            "type": "string"
+          },
+          "maxItems": 4096,
+          "title": "Technique Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 512,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "verification": {
+          "const": "unverified",
+          "default": "unverified",
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "language",
+        "text"
+      ],
+      "title": "DetectionExample",
+      "type": "object"
+    },
+    "Guardrail": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "authorization",
+            "execution",
+            "interpretation",
+            "sharing",
+            "coverage",
+            "false_positive",
+            "query_limit"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Statement",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 512,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "category",
+        "statement"
+      ],
+      "title": "Guardrail",
+      "type": "object"
+    },
+    "Hypothesis": {
+      "additionalProperties": false,
+      "properties": {
+        "statement": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Statement",
+          "type": "string"
+        },
+        "basis": {
+          "default": "fixed_planning",
+          "enum": [
+            "fixed_planning",
+            "catalog_mapping",
+            "report_tag",
+            "software_planning"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "technique_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+            "type": "string"
+          },
+          "maxItems": 4096,
+          "title": "Technique Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 512,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "statement"
+      ],
+      "title": "Hypothesis",
+      "type": "object"
+    },
+    "NarrativeQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "kql",
+            "spl",
+            "elastic-eql",
+            "security-onion"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "text": {
+          "allOf": [
+            {
+              "pattern": "^[ -~]{0,100}(?:\\n[ -~]{0,100}){0,39}(?![\\s\\S])"
+            },
+            {
+              "pattern": "[!-~]"
+            }
+          ],
+          "maxLength": 2500,
+          "minLength": 1,
+          "pattern": "^[\\x20-\\x7e\\n]+$",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "language",
+        "text"
+      ],
+      "title": "NarrativeQuery",
+      "type": "object"
+    },
+    "NarrativeSection": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 120,
+          "title": "Title",
+          "type": "string"
+        },
+        "lines": {
+          "items": {
+            "maxLength": 1200,
+            "type": "string"
+          },
+          "maxItems": 150,
+          "title": "Lines",
+          "type": "array"
+        },
+        "queries": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/NarrativeQuery"
+          },
+          "maxItems": 4,
+          "title": "Queries",
+          "type": "array"
+        },
+        "reference_urls": {
+          "default": [],
+          "items": {
+            "maxLength": 1200,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Reference Urls",
+          "type": "array"
+        },
+        "code_identifiers": {
+          "default": [],
+          "items": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Code Identifiers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "lines"
+      ],
+      "title": "NarrativeSection",
+      "type": "object"
+    },
+    "Pivot": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 512,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "description"
+      ],
+      "title": "Pivot",
+      "type": "object"
+    },
+    "PlannedHunt": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "hypotheses": {
+          "items": {
+            "$ref": "#/$defs/Hypothesis"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Hypotheses",
+          "type": "array"
+        },
+        "data_requirements": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DataRequirement"
+          },
+          "maxItems": 32,
+          "title": "Data Requirements",
+          "type": "array"
+        },
+        "detections": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DetectionExample"
+          },
+          "maxItems": 4,
+          "title": "Detections",
+          "type": "array"
+        },
+        "success_criteria": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "maxItems": 16,
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "null_criteria": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "maxItems": 16,
+          "title": "Null Criteria",
+          "type": "array"
+        },
+        "pivots": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Pivot"
+          },
+          "maxItems": 32,
+          "title": "Pivots",
+          "type": "array"
+        },
+        "guardrails": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Guardrail"
+          },
+          "maxItems": 32,
+          "title": "Guardrails",
+          "type": "array"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "catalog_mapping": "#/$defs/CatalogMappingEvidence",
+                "report_reference": "#/$defs/ReportReferenceEvidence",
+                "report_tag": "#/$defs/ReportTagEvidence",
+                "software_relationship": "#/$defs/SoftwareRelationshipEvidence",
+                "source": "#/$defs/SourceEvidence",
+                "technique_reference": "#/$defs/TechniqueReferenceEvidence"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ReportTagEvidence"
+              },
+              {
+                "$ref": "#/$defs/ReportReferenceEvidence"
+              },
+              {
+                "$ref": "#/$defs/CatalogMappingEvidence"
+              },
+              {
+                "$ref": "#/$defs/TechniqueReferenceEvidence"
+              },
+              {
+                "$ref": "#/$defs/SoftwareRelationshipEvidence"
+              },
+              {
+                "$ref": "#/$defs/SourceEvidence"
+              }
+            ]
+          },
+          "maxItems": 512,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "technique_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+            "type": "string"
+          },
+          "maxItems": 4096,
+          "title": "Technique Ids",
+          "type": "array"
+        },
+        "template_id": {
+          "default": "",
+          "maxLength": 160,
+          "title": "Template Id",
+          "type": "string"
+        },
+        "readiness": {
+          "const": "unverified_planning",
+          "default": "unverified_planning",
+          "title": "Readiness",
+          "type": "string"
+        },
+        "steps": {
+          "default": [],
+          "items": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Steps",
+          "type": "array"
+        },
+        "selection_notes": {
+          "default": [],
+          "items": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "maxItems": 80,
+          "title": "Selection Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "hypotheses"
+      ],
+      "title": "PlannedHunt",
+      "type": "object"
+    },
+    "RankedTechnique": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 1200,
+          "title": "Name",
+          "type": "string"
+        },
+        "tactics": {
+          "items": {
+            "maxLength": 120,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Tactics",
+          "type": "array"
+        },
+        "report_ids": {
+          "items": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Report Ids",
+          "type": "array"
+        },
+        "evidence_kind": {
+          "maxLength": 120,
+          "title": "Evidence Kind",
+          "type": "string"
+        },
+        "has_playbook": {
+          "title": "Has Playbook",
+          "type": "boolean"
+        },
+        "catalog_groups": {
+          "minimum": 0,
+          "title": "Catalog Groups",
+          "type": "integer"
+        },
+        "catalog_group_total": {
+          "minimum": 0,
+          "title": "Catalog Group Total",
+          "type": "integer"
+        },
+        "reason": {
+          "maxLength": 4000,
+          "title": "Reason",
+          "type": "string"
+        },
+        "source_url": {
+          "maxLength": 1200,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "software_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "maxItems": 4096,
+          "title": "Software Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tactics",
+        "report_ids",
+        "evidence_kind",
+        "has_playbook",
+        "catalog_groups",
+        "catalog_group_total",
+        "reason",
+        "source_url"
+      ],
+      "title": "RankedTechnique",
+      "type": "object"
+    },
+    "ReportReferenceEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "report_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "tlp": {
+          "enum": [
+            "CLEAR",
+            "GREEN",
+            "AMBER",
+            "AMBER+STRICT",
+            "RED"
+          ],
+          "title": "Tlp",
+          "type": "string"
+        },
+        "kind": {
+          "const": "report_reference",
+          "default": "report_reference",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "report_id",
+        "tlp"
+      ],
+      "title": "ReportReferenceEvidence",
+      "type": "object"
+    },
+    "ReportTagEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "report_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Report Id",
+          "type": "string"
+        },
+        "technique_id": {
+          "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+          "title": "Technique Id",
+          "type": "string"
+        },
+        "tlp": {
+          "enum": [
+            "CLEAR",
+            "GREEN",
+            "AMBER",
+            "AMBER+STRICT",
+            "RED"
+          ],
+          "title": "Tlp",
+          "type": "string"
+        },
+        "kind": {
+          "const": "report_tag",
+          "default": "report_tag",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "report_id",
+        "technique_id",
+        "tlp"
+      ],
+      "title": "ReportTagEvidence",
+      "type": "object"
+    },
+    "SoftwareRelationshipEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "software_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Software Id",
+          "type": "string"
+        },
+        "technique_id": {
+          "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+          "title": "Technique Id",
+          "type": "string"
+        },
+        "source_url": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "tlp": {
+          "default": "CLEAR",
+          "enum": [
+            "CLEAR",
+            "GREEN",
+            "AMBER",
+            "AMBER+STRICT",
+            "RED"
+          ],
+          "title": "Tlp",
+          "type": "string"
+        },
+        "kind": {
+          "const": "software_relationship",
+          "default": "software_relationship",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "software_id",
+        "technique_id",
+        "source_url"
+      ],
+      "title": "SoftwareRelationshipEvidence",
+      "type": "object"
+    },
+    "SourceEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "source_url": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "source_id": {
+          "default": "",
+          "maxLength": 160,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Title",
+          "type": "string"
+        },
+        "tlp": {
+          "default": "CLEAR",
+          "enum": [
+            "CLEAR",
+            "GREEN",
+            "AMBER",
+            "AMBER+STRICT",
+            "RED"
+          ],
+          "title": "Tlp",
+          "type": "string"
+        },
+        "kind": {
+          "const": "source",
+          "default": "source",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source_url"
+      ],
+      "title": "SourceEvidence",
+      "type": "object"
+    },
+    "TechniqueReferenceEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "technique_id": {
+          "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+          "title": "Technique Id",
+          "type": "string"
+        },
+        "source_url": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Source Url",
+          "type": "string"
+        },
+        "tlp": {
+          "default": "CLEAR",
+          "enum": [
+            "CLEAR",
+            "GREEN",
+            "AMBER",
+            "AMBER+STRICT",
+            "RED"
+          ],
+          "title": "Tlp",
+          "type": "string"
+        },
+        "kind": {
+          "const": "technique_reference",
+          "default": "technique_reference",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "technique_id",
+        "source_url"
+      ],
+      "title": "TechniqueReferenceEvidence",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "enum": [
+        "theme",
+        "actor",
+        "software",
+        "cve",
+        "document",
+        "exploit",
+        "indicator",
+        "campaign",
+        "industry"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "ref": {
+      "maxLength": 128,
+      "title": "Ref",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 300,
+      "title": "Title",
+      "type": "string"
+    },
+    "summary": {
+      "maxLength": 1200,
+      "title": "Summary",
+      "type": "string"
+    },
+    "tlp": {
+      "enum": [
+        "CLEAR",
+        "GREEN",
+        "AMBER",
+        "AMBER+STRICT",
+        "RED"
+      ],
+      "title": "Tlp",
+      "type": "string"
+    },
+    "created_at": {
+      "maxLength": 64,
+      "title": "Created At",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/NarrativeSection"
+      },
+      "maxItems": 25,
+      "title": "Sections",
+      "type": "array"
+    },
+    "techniques": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RankedTechnique"
+      },
+      "maxItems": 4096,
+      "title": "Techniques",
+      "type": "array"
+    },
+    "catalog_sources": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CatalogSource"
+      },
+      "maxItems": 25,
+      "title": "Catalog Sources",
+      "type": "array"
+    },
+    "id": {
+      "default": "",
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})?$",
+      "title": "Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "insight-hunt-guide-2",
+      "default": "insight-hunt-guide-2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "content_hash": {
+      "default": "",
+      "pattern": "^(?:[0-9a-f]{64})?$",
+      "title": "Content Hash",
+      "type": "string"
+    },
+    "build_commit": {
+      "default": "unknown",
+      "pattern": "^(?:unknown|[0-9a-f]{40})?$",
+      "title": "Build Commit",
+      "type": "string"
+    },
+    "attack_release": {
+      "default": "",
+      "maxLength": 128,
+      "title": "Attack Release",
+      "type": "string"
+    },
+    "valid_until": {
+      "default": "",
+      "maxLength": 64,
+      "title": "Valid Until",
+      "type": "string"
+    },
+    "hunts": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PlannedHunt"
+      },
+      "maxItems": 4,
+      "title": "Hunts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kind",
+    "ref",
+    "title",
+    "summary",
+    "tlp",
+    "created_at",
+    "sections"
+  ],
+  "title": "HuntGuideV2",
+  "type": "object"
+}

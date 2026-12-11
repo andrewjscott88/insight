@@ -1,0 +1,44 @@
+{
+  "title": "Check DLLs loaded from user or data folders",
+  "id": "1e6f7db0-2460-5c00-a43e-a4ab5e3a2e9f",
+  "status": "experimental",
+  "description": "A program may load an unexpected DLL from a user or shared data folder. Source-only planning draft; no backend conversion, fixture evaluation or operational verification has run.",
+  "license": "MIT",
+  "references": [
+    "https://github.com/andrewjscott88/insight/blob/bbf3054eb9c68c22d3e5b985effc625d3ce4ab75/src/insight/hunt_queries.py",
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceimageloadevents-table",
+    "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon",
+    "https://attack.mitre.org/techniques/T1574/001/"
+  ],
+  "author": "Insight contributors",
+  "date": "2026-12-10",
+  "tags": [
+    "attack.execution",
+    "attack.stealth",
+    "attack.t1574.001"
+  ],
+  "logsource": {
+    "category": "image_load",
+    "product": "windows",
+    "definition": "Synthetic source contract uses canonical Sigma Windows fields. Review product mapping before conversion or use."
+  },
+  "detection": {
+    "selection_load": {
+      "ImageLoaded|endswith": ".dll",
+      "ImageLoaded|contains": [
+        "\\Users\\",
+        "\\ProgramData\\",
+        "\\Windows\\Temp\\"
+      ]
+    },
+    "condition": "selection_load"
+  },
+  "fields": [
+    "Image",
+    "ImageLoaded"
+  ],
+  "falsepositives": [
+    "Per-user applications, plug-ins, installers and programs that load modules from shared data folders."
+  ],
+  "level": "informational"
+}

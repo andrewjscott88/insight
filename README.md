@@ -17,6 +17,11 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 
 ## What works
 
+- **Reviewed actor names:** source-backed candidates show whether names describe the same cluster or only
+  partly overlapping activity. Analysts approve or reject them with a sharing label; search and report
+  mentions use only current, visible approvals. Groups stay separate.
+  [Name review workflow](docs/ACTOR_ALIAS_REVIEW.md).
+
 - **People, roles and a public view** ([ADR 0046](docs/adr/0046-sso-sign-in-and-roles.md)): viewers read,
   analysts work the intelligence, and admins also change settings and manage people in **Settings → People**.
   People sign in through your OpenID Connect provider (Keycloak, Authentik, Entra ID, Google or Okta), with
@@ -61,9 +66,16 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   Actor guides include the shared **Behaviours to check** and **Logs and data to gather** sections alongside
   their playbooks, in the preview and both downloads. Every guide has one short **Gaps and limits** block;
   query-language setup appears only for examples the guide actually contains.
-  All nine guide kinds rank exact techniques by visible report tags, starter availability, catalog
-  rarity and tactic spread. The top twelve show their reasons; extra report-tagged IDs remain visible.
+  All nine guide kinds rank exact techniques by visible report tags. Industry guides then use method
+  counts across all cited sector groups; other kinds use starter availability and catalog rarity.
+  Tactic spread and stable IDs break ties. The top twelve show their reasons; extra report-tagged IDs
+  remain visible.
+  **Guide coverage** shows the complete scope, actual shown playbooks and separate cap reasons above
+  every preview. **See all techniques** opens the full ranked list. **Runnable here** remains explicitly
+  unassessed until query checks and local log inventory exist. [Coverage and limits](docs/HUNT_GUIDE_COVERAGE.md)
   JSON includes the full ranked set with provenance. [Selection policy](docs/THREAT_HUNT.md#technique-ranking)
+  Industry group order uses ATT&CK/MISP target claims, latest visible linked reports and catalog dates.
+  The first five groups shown do not cap technique coverage. [Sector ranking](docs/THREAT_HUNT.md#sector-evidence-order-r11)
   Actor and software guides also show their catalog descriptions with source IDs. Actor background keeps
   sourced sectors, attributed campaigns and their dates, and direct software links distinct from current
   report evidence. Missing software activity dates stay unknown.
@@ -81,12 +93,21 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   Each guide has a stable content hash and a one-hour review window. A changed or expired preview is
   refreshed before downloading; unchanged files keep the preview's version and original dates.
   [Guide identity and downloads](docs/THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
+  Default JSON now uses `insight-hunt-guide-2`: hypotheses, required data, example queries, result
+  criteria and sources have explicit fields. Markdown and PDF use those same validated planning facts.
+  All examples remain unverified. API clients can request the previous JSON shape with `version=1`
+  for one transition release. [Typed contract, schema and client transition](docs/HUNT_GUIDE_SCHEMA.md).
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
   hold the existing workflows.
   [Workflow and limits](docs/THREAT_HUNT.md)
   Six broad threat themes also have five source-linked ATT&CK planning starters each. These are
   review prompts, not verified hunts or proof that a report belongs to a threat type.
   [Starter methods and limits](docs/THREAT_HUNT.md#starter-techniques-for-the-six-sparse-threat-themes-r12).
+
+- **Saved guide changes:** packages saved from a guide retain an explicit review history. Compare
+  techniques, hunt examples, sources and indicators after evidence changes or a review expires, then open
+  the current guide before saving another review. Every read checks current source access; older packages
+  clearly say when no comparison baseline exists. [Workflow and API](docs/GUIDE_CHANGES.md).
 
 - **Read-only MCP for agents:** Search reports and indicators, read report summaries, check indicator verdicts
   and confidence, and retrieve open requirements, hunt packages, group profiles and the threat landscape.
@@ -136,6 +157,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   evidence-backed playbooks with concrete steps, log needs, benign causes and follow-up checks. Each offers
   Defender KQL, Splunk SPL, Elastic EQL and Security Onion Hunt examples, preserved in PDF and Markdown.
   Security Onion also has conditional alert, network, packet and host pivots. Insight never runs the queries.
+  The [packaged template catalog](docs/HUNT_TEMPLATES.md) keeps all eight starters and 32 examples in
+  validated data files, with pinned ATT&CK data components, eight Sigma source drafts and 27 synthetic
+  fixture expectations. These inputs are unverified; source-format checks do not establish query equivalence.
 - **Industry threats and threat guides** ([docs/THREAT_GUIDES.md](docs/THREAT_GUIDES.md),
   [ADR 0025](docs/adr/0025-threat-guides.md)): pick an industry and see up to ten threat groups that a cited
   source (MITRE ATT&CK or the MISP galaxy) says target it, each with the quoted evidence. Open one for a threat
@@ -324,10 +348,11 @@ Data survives container rebuilds in `insight_insight-data` (the exact Compose pr
 For a repeatable census of all nine hunt-guide kinds, run
 `python scripts/measure_hunt_guides.py --output guide-census.json` after installing the development
 dependencies. It uses only bundled catalogs and synthetic in-memory databases, records printed coverage
-and missing subjects, and reports a versioned partial documentation score. Missing structured query
-relevance, verification and freshness receive zero credit; the current maximum is 55/100. Reviewed
+and missing subjects, and reports a versioned partial documentation score. Its unchanged policy gives
+relevance, verification and freshness zero credit; the current maximum is 55/100. Reviewed
 [static archetype labels](docs/ACTOR_ARCHETYPES.md) cover all 178 bundled groups and support overlapping
-coverage and score summaries. Full R02 acceptance remains pending structured query provenance. See the
+coverage and score summaries. Version 2's typed evidence links do not earn additional credit under that
+policy; full R02 acceptance and R21 verification remain open. See the
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
 [score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
 

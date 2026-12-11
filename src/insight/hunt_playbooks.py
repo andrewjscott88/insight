@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .attack import technique
-from .hunt_guide import GuideSection, query_languages
+from .hunt_guide import GuideSection, PlaybookSection, query_languages
 from .hunt_guide_limits import query_overview
 from .hunt_guide_software import EMPTY_CATALOG, software_methods, software_section
 from .hunt_queries import FIELD_IDENTIFIERS, TEMPLATES, HuntTemplate
@@ -34,6 +34,12 @@ class ActorPlan:
     empty_catalog: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class ActorSelection:
+    matches: tuple[ActorPlaybook, ...]
+    selected: tuple[ActorPlaybook, ...]
+
+
 def _matches(
     catalog: set[str], reports: Mapping[str, tuple[str, ...]], templates: tuple[HuntTemplate, ...]
 ) -> list[ActorPlaybook]:
@@ -51,6 +57,23 @@ def _matches(
                 )
             )
     return sorted(found, key=lambda p: (not p.report_matches, p.template.priority, p.template.key))
+
+
+def select_playbooks(
+    catalog: set[str],
+    reports: Mapping[str, tuple[str, ...]],
+    templates: tuple[HuntTemplate, ...] = TEMPLATES,
+) -> ActorSelection:
+    """Expose the exact selector's inputs and choices, without parsing its rendered explanations."""
+    matches = _matches(catalog, reports, templates)
+    selected, families = [], set()
+    for match in matches:
+        if match.template.family not in families:
+            selected.append(match)
+            families.add(match.template.family)
+        if len(selected) == MAX_PLAYBOOKS:
+            break
+    return ActorSelection(tuple(matches), tuple(selected))
 
 
 def _section(
@@ -81,7 +104,7 @@ def _section(
     lines.extend(f'Review a match: {item}' for item in template.triage)
     lines.append(f'Limits: {template.limits}')
     lines.extend(f'Source: {source}' for source in template.sources)
-    return GuideSection(
+    return PlaybookSection(
         f'Playbook {number}: {template.title}',
         tuple(lines),
         queries=template.queries,
@@ -171,14 +194,8 @@ def actor_plan(
         tid: tuple(sorted(set(refs))) for tid, refs in report_techniques.items() if technique(tid) is not None
     }
     known = catalog | {tid for tid, refs in reports.items() if refs}
-    matches = _matches(catalog, reports, templates)
-    selected, families = [], set()
-    for match in matches:
-        if match.template.family not in families:
-            selected.append(match)
-            families.add(match.template.family)
-        if len(selected) == MAX_PLAYBOOKS:
-            break
+    selection = select_playbooks(catalog, reports, templates)
+    matches, selected = selection.matches, selection.selected
     selected_ids = tuple(dict.fromkeys(tid for p in selected for tid in p.technique_ids))
     supported = {tid for p in matches for tid in p.technique_ids}
     playbooks = tuple(

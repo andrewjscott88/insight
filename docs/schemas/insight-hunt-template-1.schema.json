@@ -1,0 +1,385 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:insight:hunt-template:1",
+  "$defs": {
+    "AttackSource": {
+      "additionalProperties": false,
+      "description": "A pinned primary source, checked against the shipped ATT&CK snapshot by the loader.",
+      "properties": {
+        "version": {
+          "maxLength": 20,
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "title": "Version",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "url",
+        "sha256"
+      ],
+      "title": "AttackSource",
+      "type": "object"
+    },
+    "BackendOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "enum": [
+            "kql",
+            "spl",
+            "elastic-eql",
+            "security-onion"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "schema_profile": {
+          "maxLength": 80,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Schema Profile",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2500,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "title",
+        "schema_profile",
+        "text",
+        "sha256",
+        "reason"
+      ],
+      "title": "BackendOverride",
+      "type": "object"
+    },
+    "DataComponent": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^DC[0-9]{4}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "DataComponent",
+      "type": "object"
+    },
+    "FixtureReference": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "unverified_expectations",
+          "title": "Status",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^fixtures/[a-z][a-z0-9-]{0,79}\\.json$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "limitations": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Limitations",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "path",
+        "sha256",
+        "limitations"
+      ],
+      "title": "FixtureReference",
+      "type": "object"
+    },
+    "SigmaReference": {
+      "additionalProperties": false,
+      "description": "An authored source draft; a source file is not evidence that a backend query is equivalent.",
+      "properties": {
+        "status": {
+          "const": "source_only",
+          "title": "Status",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^sigma/[a-z][a-z0-9-]{0,79}\\.yml$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "rule_id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "derivation": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Derivation",
+          "type": "string"
+        },
+        "limitations": {
+          "maxLength": 1200,
+          "minLength": 1,
+          "title": "Limitations",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "path",
+        "sha256",
+        "rule_id",
+        "derivation",
+        "limitations"
+      ],
+      "title": "SigmaReference",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Current planning examples only; future conversion and verification need their own contracts.",
+  "properties": {
+    "format": {
+      "const": "insight-hunt-template-1",
+      "title": "Format",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "order": {
+      "maximum": 63,
+      "minimum": 0,
+      "title": "Order",
+      "type": "integer"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "technique_ids": {
+      "items": {
+        "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Technique Ids",
+      "type": "array"
+    },
+    "data_components": {
+      "items": {
+        "$ref": "#/$defs/DataComponent"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Data Components",
+      "type": "array"
+    },
+    "telemetry_family": {
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Telemetry Family",
+      "type": "string"
+    },
+    "platforms": {
+      "items": {
+        "maxLength": 120,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Platforms",
+      "type": "array"
+    },
+    "attack_source": {
+      "$ref": "#/$defs/AttackSource"
+    },
+    "family": {
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Family",
+      "type": "string"
+    },
+    "priority": {
+      "maximum": 10000,
+      "minimum": 0,
+      "title": "Priority",
+      "type": "integer"
+    },
+    "hypothesis": {
+      "maxLength": 1200,
+      "minLength": 1,
+      "title": "Hypothesis",
+      "type": "string"
+    },
+    "prerequisites": {
+      "items": {
+        "maxLength": 1200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Prerequisites",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "maxLength": 1200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    },
+    "false_positives": {
+      "items": {
+        "maxLength": 1200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "False Positives",
+      "type": "array"
+    },
+    "triage": {
+      "items": {
+        "maxLength": 1200,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Triage",
+      "type": "array"
+    },
+    "limits": {
+      "maxLength": 1200,
+      "minLength": 1,
+      "title": "Limits",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "maxLength": 1000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+    },
+    "sigma_source": {
+      "$ref": "#/$defs/SigmaReference"
+    },
+    "backend_overrides": {
+      "items": {
+        "$ref": "#/$defs/BackendOverride"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Backend Overrides",
+      "type": "array"
+    },
+    "fixtures": {
+      "$ref": "#/$defs/FixtureReference"
+    },
+    "tier": {
+      "const": "unverified",
+      "title": "Tier",
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "order",
+    "title",
+    "technique_ids",
+    "data_components",
+    "telemetry_family",
+    "platforms",
+    "attack_source",
+    "family",
+    "priority",
+    "hypothesis",
+    "prerequisites",
+    "steps",
+    "false_positives",
+    "triage",
+    "limits",
+    "sources",
+    "sigma_source",
+    "backend_overrides",
+    "fixtures",
+    "tier"
+  ],
+  "title": "HuntTemplateRecord",
+  "type": "object"
+}

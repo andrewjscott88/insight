@@ -643,6 +643,25 @@ class ThreatActor(Base):
     actor: Mapped[str] = mapped_column(String(80), default='')
 
 
+class ActorAliasDecision(Base):
+    """An analyst's review of one exact sourced catalog candidate; never a group merge."""
+
+    __tablename__ = 'actor_alias_decisions'
+    __table_args__ = (
+        UniqueConstraint('group_ref', 'candidate_id'),
+        CheckConstraint("decision IN ('approved', 'rejected')", name='actor_alias_decision'),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    group_ref: Mapped[str] = mapped_column(String(5), index=True)
+    candidate_id: Mapped[str] = mapped_column(String(64))
+    decision: Mapped[str] = mapped_column(String(12))
+    reason: Mapped[str] = mapped_column(Text, default='')
+    tlp: Mapped[str] = mapped_column(String(20), default='AMBER')
+    created_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    actor: Mapped[str] = mapped_column(String(80), default='')
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+
+
 class ActorDocument(Base):
     """A report the analyst linked to a group (``group_ref``: an ATT&CK ID such as ``G0016``, or a
     :class:`ThreatActor` ID). An explicit analyst decision, never inferred."""
@@ -1101,6 +1120,27 @@ class HuntPackage(Base):
     updated_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
     published_at: Mapped[str | None] = mapped_column(UtcTimestamp(), default=None)
     actor: Mapped[str] = mapped_column(String(80), default='')
+
+
+class HuntGuideSnapshot(Base):
+    """Immutable, explicitly reviewed guide membership attached to a saved package (ADR 0080)."""
+
+    __tablename__ = 'hunt_guide_snapshots'
+    __table_args__ = (
+        UniqueConstraint('package_id', 'revision'),
+        CheckConstraint('revision >= 1 AND revision <= 32', name='hunt_guide_snapshot_revision'),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    package_id: Mapped[str] = mapped_column(ForeignKey('hunt_packages.id', ondelete='CASCADE'), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    content_hash: Mapped[str] = mapped_column(String(64), index=True)
+    schema_version: Mapped[str] = mapped_column(String(80))
+    tlp: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[str] = mapped_column(UtcTimestamp())
+    valid_until: Mapped[str] = mapped_column(UtcTimestamp())
+    payload: Mapped[str] = mapped_column(Text)
+    payload_sha256: Mapped[str] = mapped_column(String(64))
+    actor: Mapped[str] = mapped_column(String(80))
 
 
 class HuntPackageItem(Base):

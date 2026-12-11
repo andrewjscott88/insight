@@ -27,8 +27,7 @@ REFERENCE_HOSTS = frozenset(
 )
 _IDENTIFIER = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z')
 _TOKENS = re.compile(
-    r'[A-Za-z][A-Za-z0-9+.-]*://[^\s<>"`]+|`[A-Za-z_][A-Za-z0-9_.]*`|'
-    r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*',
+    r'`[A-Za-z_][A-Za-z0-9_.]*`|[A-Za-z0-9_+.-]+(?:://[^\s<>"`]+)?',
     re.IGNORECASE,
 )
 _TRAILING = '.,;:!?)]}'
@@ -70,6 +69,8 @@ def _identifier_boundary(text: str, start: int, end: int) -> bool:
 def _spans(text: str, references: set[str], identifiers: set[str]) -> Iterator[tuple[int, int, str, _KIND]]:
     # Consume entire URLs before considering identifiers, so a marked token embedded in an untrusted
     # URL never escapes the evidence defanger. Literal spans cannot add HTML or Markdown structure.
+    # A failed scheme consumes its whole run too: retrying at each hyphen/plus-separated suffix is
+    # quadratic. Runs include numeric/underscore prefixes to keep malformed URLs opaque as well.
     for match in _TOKENS.finditer(text):
         raw = match.group()
         if '://' in raw:
@@ -78,8 +79,12 @@ def _spans(text: str, references: set[str], identifiers: set[str]) -> Iterator[t
                 yield match.start(), match.start() + len(value), value, 'url'
         else:
             value = raw.strip('`')
-            if value in identifiers and _identifier_boundary(text, match.start(), match.end()):
-                yield match.start(), match.end(), value, 'code'
+            end = match.end()
+            if raw.endswith('.'):
+                value = raw[:-1]
+                end -= 1
+            if value in identifiers and _identifier_boundary(text, match.start(), end):
+                yield match.start(), end, value, 'code'
 
 
 def bounded_annotations(
@@ -88,10 +93,14 @@ def bounded_annotations(
     """Retain only valid, complete tokens that remain after text caps, in their supplied order."""
     references = tuple(dict.fromkeys(value for value in reference_urls[:64] if reference_url(value)))
     identifiers = tuple(dict.fromkeys(value for value in code_identifiers[:64] if _identifier(value)))
+    if not references and not identifiers:
+        return (), ()
+    reference_set = set(references)
+    identifier_set = set(identifiers)
     found = {
         (value, kind)
         for line in lines[:150]
-        for _, _, value, kind in _spans(line, set(references), set(identifiers))
+        for _, _, value, kind in _spans(line, reference_set, identifier_set)
     }
     return (
         tuple(value for value in references if (value, 'url') in found),
@@ -116,6 +125,9 @@ def prose_line(
     """Defang all ordinary prose, preserving only the builder's complete approved literal tokens."""
     references = {value for value in reference_urls[:64] if reference_url(value)}
     identifiers = {value for value in code_identifiers[:64] if _identifier(value)}
+    if not references and not identifiers:
+        plain = defang(text)
+        return markdown_text(plain) if markdown else plain
     parts = []
     position = 0
     for start, end, value, kind in _spans(text, references, identifiers):

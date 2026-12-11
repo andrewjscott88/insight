@@ -3,6 +3,17 @@ Copyright (c) 2026 Andrew Scott and the Insight contributors.
 
 Insight is licensed under the MIT License; see LICENSE.
 
+Insight uses NiceGUI 3.19.0+insight.1, a narrow source-built security backport of
+NiceGUI 3.19.0 (MIT, Copyright Zauberzeug GmbH). It incorporates upstream NiceGUI
+PR 6587's replacement of the orjson dependency with meteorjson and identifies
+the changed build with an explicit local version. The source delta, pinned
+upstream inputs, reproducible build recipe and artifact provenance are documented
+in vendor/nicegui/README.md and docs/adr/0081-nicegui-json-security-backport.md.
+NiceGUI's original MIT licence remains in the installed distribution.
+Meteorjson is maintained by Trail of Bits; its sources retain the MPL-2.0,
+Apache-2.0 and MIT notices from orjson and later changes. Its installed package
+retains those licence texts: https://github.com/trailofbits/meteorjson.
+
 The reviewed CSP browser assets (src/insight/static/csp-templates.js and
 csp-utilities.css) include generated derivatives of NiceGUI 3.19.0 component
 templates and Headwind styles, Vue 3.5.22 render-function output, and Tailwind

@@ -21,6 +21,7 @@ from insight import services
 from insight.mcp import TOOL_BY_NAME
 from insight.models import Enrichment, SourceRun
 from insight.schemas import (
+    ActorAliasDecisionInput,
     ActorCampaignInput,
     ActorInput,
     ActorLinkInput,
@@ -81,6 +82,13 @@ def world(app: FastAPI) -> dict[str, Any]:
         # timeline/campaign routes against restricted report links and explicit campaign associations.
         # The public group must hide both the AMBER report and the AMBER link to a GREEN report.
         services.link_report(db, 'G0016', ActorLinkInput(document_id=amber.id, note=MARKER, tlp='AMBER'))
+        candidate = services.actor_alias_candidates(db, 'G1045')[0].candidate
+        services.record_actor_alias_decision(
+            db,
+            'G1045',
+            candidate.id,
+            ActorAliasDecisionInput(decision='approved', expected_revision=0, reason=MARKER, tlp='AMBER'),
+        )
         services.link_report(db, 'G0016', ActorLinkInput(document_id=green.id, tlp='AMBER', note=MARKER))
         services.record_industry_claim(
             db,
@@ -187,6 +195,10 @@ def world(app: FastAPI) -> dict[str, Any]:
         services.create_requirement(
             db, RequirementInput(kind='rfi', question=f'{MARKER} request?', tlp='AMBER')
         )
+        guide_green = services.create_hunt_package_from_guide(db, 'document', green.id, max_tlp='GREEN')
+        guide_amber = services.create_hunt_package_from_guide(db, 'document', amber.id, max_tlp='AMBER')
+        green_hash = services.hunt_guide(db, 'document', green.id, max_tlp='GREEN').content_hash
+        amber_hash = services.hunt_guide(db, 'document', amber.id, max_tlp='AMBER').content_hash
         _, token = services.create_api_key(db, name='siem', access='read-write', max_tlp='GREEN')
         _, mcp_token = services.create_api_key(db, name='mcp-reader', scopes=['mcp'], max_tlp='GREEN')
     return {
@@ -195,6 +207,10 @@ def world(app: FastAPI) -> dict[str, Any]:
         'hidden_actor': hidden_actor.id,
         'hidden_source': hidden_source.key,
         'hunt_package': hunt.id,
+        'guide_green': guide_green.id,
+        'guide_amber': guide_amber.id,
+        'guide_green_hash': green_hash,
+        'guide_amber_hash': amber_hash,
         'requirement': open_req.id,
         'cited': cited.id,
         'green': green.id,
@@ -371,11 +387,27 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
         '/api/actors/G0016',
         '/api/actors/G0016/guide',
         '/api/hunt-guides',
+        '/api/hunt-guides/schema',
         '/api/hunt-guides?kind=industry',
         '/api/hunt-guides/industry/healthcare',
         '/api/hunt-guides/industry/healthcare?format=md',
         '/api/hunt-guides/industry/healthcare?format=pdf',
         '/api/hunt-guides/actor/G0016',
+        '/api/hunt-guides/actor/G0016/coverage',
+        '/api/hunt-guides/actor/G0016/coverage?offset=1&limit=1',
+        '/api/hunt-guides/industry/healthcare/coverage',
+        '/api/hunt-guides/theme/wipers/coverage',
+        '/api/hunt-guides/software/S0154/coverage',
+        f'/api/hunt-guides/document/{world["amber"]}/coverage',
+        f'/api/hunt-guides/document/{world["green"]}/coverage',
+        f'/api/hunt-guides/cve/{HIDDEN_CVE}/coverage',
+        f'/api/hunt-guides/cve/{HUNT_PUBLIC_CVE}/coverage',
+        f'/api/hunt-guides/exploit/{HIDDEN_CVE}/coverage',
+        f'/api/hunt-guides/exploit/{HUNT_PUBLIC_CVE}/coverage',
+        f'/api/hunt-guides/indicator/{world["hidden_entity"]}/coverage',
+        f'/api/hunt-guides/indicator/{world["shared_entity"]}/coverage',
+        f'/api/hunt-guides/campaign/{world["actor_campaign"]}/coverage',
+        f'/api/hunt-guides/actor/{world["hidden_actor"]}/coverage',
         '/api/hunt-guides/actor/G0016?format=md',
         '/api/hunt-guides/actor/G0016?format=pdf',
         '/api/hunt-guides/theme/wipers',
@@ -397,6 +429,7 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
         f'/api/hunt-guides/actor/{world["hidden_actor"]}',
         '/api/actors/G0016/timeline',
         '/api/actors/G0016/campaigns',
+        '/api/actors/G1045/alias-candidates',
         '/api/software/S0154/navigator',
         '/api/actors/G0016/guide?format=md',
         '/api/actors/G0016/navigator',
@@ -430,6 +463,12 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
         f'/api/sightings?entity_id={world["shared_entity"]}',
         f'/api/hunt-packages/{world["hunt_package"]}',
         f'/api/hunt-packages/{world["hunt_package"]}/stix',
+        f'/api/hunt-packages/{world["guide_green"]}/guide-changes',
+        f'/api/hunt-packages/{world["guide_amber"]}/guide-changes',
+        f'/api/hunt-packages/{world["guide_green"]}/guide-changes/compare'
+        f'?from_hash={world["guide_green_hash"]}&to_hash={world["guide_green_hash"]}',
+        f'/api/hunt-packages/{world["guide_amber"]}/guide-changes/compare'
+        f'?from_hash={world["guide_amber_hash"]}&to_hash={world["guide_amber_hash"]}',
         '/taxii2/insight/collections/9d3f6b1a-2c4e-4a7b-8e5d-1f0a3c6b9e27/objects/',
         '/api/source-ratings',
         f'/api/entities/{world["shared_entity"]}/confidence',
@@ -456,6 +495,7 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
             '/api/actors/G0016/campaigns',
             '/api/software/S0154/navigator',
             '/api/hunt-guides',
+            '/api/hunt-guides/schema',
             '/api/hunt-guides?kind=industry',
             '/api/hunt-guides/industry/healthcare',
             '/api/hunt-guides/industry/healthcare?format=md',
