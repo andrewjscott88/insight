@@ -4,6 +4,16 @@
 
 ### Added
 
+- **R17:** `insight-hunt-guide-2` is the default guide contract, with typed hypotheses, data requirements,
+  exact static examples, result criteria, pivots, guardrails and local evidence references. Markdown/PDF
+  derive their playbook display from the validated document; typed-only changes invalidate previews.
+  The generated [JSON Schema](docs/schemas/insight-hunt-guide-2.schema.json) is also available through
+  authenticated `GET /api/hunt-guides/schema`, using READ permission without a stored write.
+  **Client transition:** `?format=json&version=1` retains the previous JSON fields for one transition
+  release. It has its own hash; version 1 Markdown/PDF requests return `422`. Use a version 2 hash for
+  file preconditions. Every hunt remains unverified planning; R02 scoring and R21 verification are
+  unchanged. No dependency or migration is added. [Contract and migration guide](docs/HUNT_GUIDE_SCHEMA.md).
+
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.
@@ -205,6 +215,21 @@
 
 ### Fixed
 
+- Baseline ZAP scans retain original-response context for recorded PII findings through a bounded,
+  read-only Automation Framework observer. Only sanitized labels and counts are retained; response
+  bodies travel over a private in-memory socket and are never written by the observer. A pinned-image
+  synthetic compatibility check and a separate availability gate detect missing diagnostics. Existing
+  scanner rules, authentication, reports, exit policy and browser-header checks remain in force.
+  Both observer actions declare their required script type; failed compatibility checks report safe
+  stage labels and the scanner exit code without replaying scanner output.
+  Exact alert/history lookup uses the pinned ZAP 2.17 interface and verifies each alert ID, rule and
+  evidence before resolving its original response. The synthetic positive control satisfies rule
+  10062's number pattern and checksum.
+  Historical findings without their original response remain unclassified. See [CI/CD](docs/CI_CD.md).
+- **Guide annotation performance:** skip scanning when no approved annotations exist and consume long
+  catalog token runs once, including failed URL schemes. Complete approved references and field names
+  remain copyable; partial names, URL-embedded fields and unmarked evidence stay defanged. Guide bounds,
+  sharing labels and export contracts are unchanged.
 - Remove the unpatched orjson runtime dependency through a narrow, source-built backport of NiceGUI's
   upstream meteorjson change. The framework is identified as `3.19.0+insight.1`; browser assets and the
   framework's public JSON interface remain unchanged. Strict package, licence, audit and CSP checks cover the

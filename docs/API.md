@@ -909,28 +909,36 @@ makes one), so repeated coverage must not be interpreted as an increase in attac
 
 ## Hunt guide previews and downloads
 
-These authenticated GET routes accept a browser session or any API-key access level that can read.
-They use the normal `read` rate budget and the stricter of the instance and caller TLP ceilings. They
-make no external request, call no model and run no search against organisational telemetry. Guide generation
-only writes its audit event; it saves no guide, package, product or finding.
+These authenticated GET routes require READ permission; scoped API keys need `read-intel`. They use
+the normal `read` rate budget. Choice and guide reads apply the stricter of the instance and caller TLP
+ceilings. They make no external request, call no model and run no search against organisational telemetry.
+Guide generation only writes its audit event; it saves no guide, package, product or finding. The schema
+route returns the static contract without reading intelligence or writing an audit event.
 
 | Route | Result |
 | --- | --- |
 | `GET /api/hunt-guides?kind=theme&q=ransom` | Choice lists, filtered before the 50-choice cap per kind. `kind` is optional; omit it for all nine lists. `q` defaults to empty and is at most 120 characters. |
-| `GET /api/hunt-guides/{kind}/{ref}?format=json` | Build the guide from then-current visible evidence. `format` is `json` (default), `md` or `pdf`. All formats use `Cache-Control: no-store`; Markdown/PDF are attachments. Optional `expected_hash` requires the same current content revision. |
+| `GET /api/hunt-guides/schema` | The current `insight-hunt-guide-2` JSON Schema (draft 2020-12); authenticated READ only, with no stored write or import action. |
+| `GET /api/hunt-guides/{kind}/{ref}?format=json` | Build the guide from then-current visible evidence. `format` is `json` (default), `md` or `pdf`; `version` is `2` by default. All guide formats use `Cache-Control: no-store`; Markdown/PDF are attachments. Optional `expected_hash` checks the requested representation's current content revision. |
 
 Kinds are `industry`, `theme`, `actor`, `cve`, `document`, `exploit`, `software`, `indicator` and `campaign`.
 Choice JSON maps each requested kind to an array of `[ref, display_name]` pairs. Use the returned `ref` in
 the guide path: an industry or theme key; catalog or analyst actor ID; CVE identifier; document ID; software ID;
 entity ID for an indicator; or campaign ID. For `exploit`, the ref is a CVE with saved exploit/exploitation context.
 `kind` is at most 20 characters and path `ref` at most 128. Unknown kinds, hidden subjects and missing
-subjects return the same `404 Hunt guide choice not found`. Invalid bounds or format return `422`.
+subjects return the same `404 Hunt guide choice not found`. Invalid bounds, format or version return `422`.
+For one transition release, `?format=json&version=1` retains the exact previous top-level and nested JSON
+field shapes, without `hunts`. It retains `schema_version: insight-hunt-guide-1` and computes its own hash.
+Version 1 with `md` or `pdf` returns `422`; those formats render version 2 only.
 
 `expected_hash`, when supplied, is exactly 64 lowercase hexadecimal characters. Visibility is checked
 first; a changed visible guide then returns `409` with
 `detail: {message: "The guide changed. Review its current JSON before downloading.", current_hash: string}`.
 This response also uses `no-store`. An invalid hash returns `422`. Successful responses include
 `X-Insight-Guide-Hash` with the semantic content hash. This is not a strong HTTP ETag or an access token.
+Hashes are representation-specific: obtain version 2 JSON before requesting Markdown/PDF. A version 1
+hash checks version 1 JSON and does not cover typed fields absent from that shape. Typed-only changes
+alter the version 2 hash and invalidate default workspace previews.
 
 `catalog_sources` contains public profile/reference metadata for actors and software. Each item is
 `{source_id, title, url, publisher, published_at, linked}`; absent publisher/date values are empty strings.
@@ -947,14 +955,29 @@ and source aliases. For example, `industry/healthcare` builds from source-backed
 reports added in the last 30 days. Sector mentions and explicit group links retain distinct match reasons;
 they create no attribution. Guide generation makes no source lookup.
 
-The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources,
-id, schema_version, content_hash, build_commit, attack_release, valid_until}`.
-Fields outside the three arrays are strings; `created_at` is the generation time in UTC. `id` is the stable
+The default JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources,
+id, schema_version, content_hash, build_commit, attack_release, valid_until, hunts}`.
+Fields outside the four arrays are strings; `created_at` is the generation time in UTC. `id` is the stable
 subject UUID; `content_hash` identifies the bounded content revision. `schema_version` is
-`insight-hunt-guide-1`. Official builds embed `build_commit`; unstamped installations use `unknown`.
+`insight-hunt-guide-2`. Official builds embed `build_commit`; unstamped installations use `unknown`.
 `attack_release` names the loaded ATT&CK edition. `valid_until` is the one-hour review deadline, not an
 authorization or evidence-validity guarantee. Current access and evidence are always rebuilt.
-The digest excludes only identity/self-hash and clock fields; all content and edition fields contribute.
+The digest excludes only identity/self-hash and clock fields; all content and edition fields contribute,
+including typed criteria, requirements, pivots, guardrails and local evidence references. Version 1 and
+version 2 use separate canonical hash domains over their respective field sets.
+
+Each `hunts` item contains `id`, `title`, `template_id`, `technique_ids`, `readiness`, `hypotheses`,
+`data_requirements`, `detections`, `success_criteria`, `null_criteria`, `steps`, `selection_notes`, `pivots`,
+`guardrails` and `evidence`. Readiness is `unverified_planning`; detection verification is `unverified`,
+and data availability is `not_assessed`. The six evidence kinds distinguish report tags, report context,
+catalog mappings, technique references, software relationships and source references. Evidence references
+must resolve locally and may not lower the guide label. Objects reject undeclared fields. The
+[typed contract](HUNT_GUIDE_SCHEMA.md) documents field shapes, semantic validation, limits and examples.
+
+Version 2 removes the duplicate old playbook prose from `sections`. Playbook queries are in
+`hunts[].detections`; their display is derived from typed fields for the workspace and both file formats.
+Guides without a selected static playbook retain a planning hunt with no fabricated query blocks. Rendering
+the validated document is pure: no database read, catalog lookup, source fetch or execution.
 A section is
 `{title, lines: [string], queries: [{title, language, text}], reference_urls: [string],
 code_identifiers: [string]}`. The last two arrays are additive display annotations, empty by default.
@@ -991,11 +1014,11 @@ relationships do not add actor query blocks or import software-linked reports in
 Limits: 20 current reports, 100 eligible reviewed indicators and 12 detailed techniques. Additional
 report-tagged IDs print in a compact appendix; JSON retains all ranked candidates. Report plans consider up to
 12 CVE references; campaign plans inspect up to 200 visible links and note other indicator/software links
-for separate review. Section text is capped at 40,000 characters, with per-line/section bounds and visible
+for separate review. Typed hunt and section narrative share a 40,000-character cap, with per-line/section bounds and visible
 limit notes. See [Threat Hunt](THREAT_HUNT.md) for selection, attribution and copyright rules.
 
 Successful generation is audited as `hunt.guide`, with `object_id=ref`, caller actor and detail containing
-kind, format and TLP. UI previews record the same action with format `preview`; choice listing is not audited.
+kind, format and TLP. UI previews record the same action with format `preview`; choice and schema reads are not audited.
 These reads never create actor attribution or establish that an indicator is malicious.
 
 ## Workspace

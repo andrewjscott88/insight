@@ -679,10 +679,11 @@ curl -fsS -X DELETE "$INSIGHT_URL/api/hunt-packages/$PKG_ID" -H "Authorization: 
 ### Hunt guide previews and downloads
 
 Every guide includes `id`, `schema_version`, `content_hash`, `build_commit`, `attack_release` and
-`valid_until`. To require the version you reviewed, first obtain JSON, then send its hash on the file read:
+`valid_until`. Default JSON uses `insight-hunt-guide-2`, with typed `hunts`. To require the content you
+reviewed, first obtain version 2 JSON, then send its hash on the file read:
 
 ```bash
-curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware?format=json" \
+curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware?format=json&version=2" \
   -H "Authorization: Bearer $INSIGHT_API_KEY" -o hunt-preview.json
 guide_hash=$(python -c 'import json; print(json.load(open("hunt-preview.json"))["content_hash"])')
 curl -fsS --get "$INSIGHT_URL/api/hunt-guides/theme/ransomware" \
@@ -695,13 +696,41 @@ fetch and review JSON again. Hidden or missing subjects remain `404`. Successful
 are `no-store` and carry `X-Insight-Guide-Hash`. The hash identifies semantic content, not identical bytes
 across formats or a right to access an older version. [Review window and workspace behavior](THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
 
+Read the schema with the same authenticated READ permission and a key carrying `read-intel`. This request
+returns the contract; it reads no intelligence, writes no audit event and imports nothing:
+
+```bash
+curl -fsS "$INSIGHT_URL/api/hunt-guides/schema" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o insight-hunt-guide-2.schema.json
+```
+
+For one transition release, clients expecting the old JSON fields can request version 1 explicitly:
+
+```bash
+curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware?format=json&version=1" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o hunt-guide-v1.json
+legacy_hash=$(python -c 'import json; print(json.load(open("hunt-guide-v1.json"))["content_hash"])')
+curl -fsS --get "$INSIGHT_URL/api/hunt-guides/theme/ransomware" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  --data-urlencode 'format=json' --data-urlencode 'version=1' \
+  --data-urlencode "expected_hash=$legacy_hash" -o hunt-guide-v1-checked.json
+```
+
+Version 1 retains its old nested shapes and has no `hunts` field. It uses a separate hash, so do not use
+`legacy_hash` for a version 2 JSON or file request. Version 1 with Markdown/PDF returns `422`. A change to
+only a typed criterion, requirement or guardrail changes the version 2 hash and requires a new review.
+[Field reference, offline rendering and compatibility](HUNT_GUIDE_SCHEMA.md).
+
 Actor/software responses also include `catalog_sources`, separate from imported report evidence.
 Items contain `{source_id, title, url, publisher, published_at, linked}`; unknown publisher/date fields
 are empty strings. Link state reflects only current reports and associations within your TLP limit.
 Other kinds return an empty array. [Full field semantics and workspace linking](HUNT_GUIDE_SOURCES.md).
 
 Actor guides include up to four evidence-backed playbooks and static Defender KQL, Splunk SPL, Elastic EQL
-and Security Onion Hunt examples. JSON sections add a `queries` array; both file formats preserve the code.
+and Security Onion Hunt examples. Version 2 puts their exact text in `hunts[].detections`; both file
+formats derive their playbook display from the same typed records. Legacy JSON keeps `sections[].queries`.
+Every hunt is `unverified_planning`, every example is `unverified`, and required-data availability is
+`not_assessed`. No schema or template membership claims silver/gold verification.
 Choose dates, indexes and required log mappings in your own tool before using an example. For a catalog
 actor, use a returned reference such as `actor/G1054` with the same `format=json`, `md` or `pdf` routes below.
 
@@ -710,7 +739,7 @@ catalog counts to see why a method ranked where it did. It includes methods beyo
 entries in the preview. A `has_playbook` flag describes starter availability, not verification or execution.
 The examples below request the same array without any extra parameter.
 
-These reads work with a session or any valid key that has read access. They respect both the key and instance
+These reads work with a session carrying READ or a key with `read-intel`. They respect both the key and instance
 sharing ceilings. The guide uses saved metadata and fixed advice; it neither contacts a source nor runs a
 hunt. It is not saved as a product or package. Each successful generation records `hunt.guide` in the audit.
 

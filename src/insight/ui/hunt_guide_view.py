@@ -8,6 +8,8 @@ from nicegui import ui
 
 from .. import services
 from ..hunt_guide import GuideQuery, HuntGuide, bounded
+from ..hunt_guide_display import rendering_guide
+from ..hunt_guide_payload import to_document
 from ..permissions import Permission
 from .hunt_guide_sources import render_catalog_sources
 from .messages import tell
@@ -49,7 +51,7 @@ def render_hunt_guide(ws: Workspace, guide: HuntGuide, *, on_link: Callable[[], 
         ui.label(f'Guide version: {guide.content_hash[:12]}').classes('muted prose')
         ui.label(f'Review again by: {guide.valid_until}').classes('muted prose')
     query_number = 0
-    for section in guide.sections:
+    for section in rendering_guide(to_document(guide)).sections:
         with ui.column().classes('w-full gap-2 min-w-0'):
             heading(section.title, 4, 'subsection-title')
             if section.title == 'Catalog sources' and guide.catalog_sources:
