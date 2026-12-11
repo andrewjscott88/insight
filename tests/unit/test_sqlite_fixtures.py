@@ -115,7 +115,7 @@ def test_template_is_read_only_and_connections_close_on_every_exit(
         event.listen(engine, 'engine_disposed', disposed.append)
         return engine, factory
 
-    monkeypatch.setattr(fixtures.sqlite3, 'connect', source_connection)
+    monkeypatch.setattr(sqlite3, 'connect', source_connection)
     monkeypatch.setattr(fixtures, 'database', tracked_database)
 
     def exercise() -> None:
