@@ -133,7 +133,12 @@ def _group_search(ws: Workspace) -> None:
                     if text.casefold() in a.name.casefold()
                 ]
                 rows = [(a.id, f'{a.name} (your actor)') for a in mine]
-            rows += [(g.id, f'{g.id} · {g.name}') for g in library().search(text, limit=SEARCH_RESULTS)]
+                rows += [
+                    (group.ref, f'{group.ref} · {group.name}')
+                    for group in services.search_catalog_groups(
+                        db, text, max_tlp=ws.reader_limit, limit=SEARCH_RESULTS
+                    )
+                ]
             with results:
                 if not rows:
                     ui.label('No group has that name. Try fewer letters.').classes('muted text-sm')

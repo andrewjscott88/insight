@@ -80,7 +80,11 @@ telemetry execution inside Insight.
   Stable content hashes, source-build/catalog metadata and review deadlines are shared by preview and
   exports. Current-access rebuilds must match the preview, otherwise review is required again.
   [Identity and API preconditions](docs/THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
-- [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.
+- [x] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation.
+  Seven exact-source candidates cover three alias-empty catalog groups. Matching requires a current,
+  visible analyst approval; partial overlap never becomes a same-cluster claim or a group merge.
+  Reviews are audited, labelled, revision-checked and invalidated by changed source identity.
+  [Workflow, coverage and limits](docs/ACTOR_ALIAS_REVIEW.md); [ADR 0076](docs/adr/0076-reviewed-actor-aliases.md).
 
 **P2 Foundations**
 

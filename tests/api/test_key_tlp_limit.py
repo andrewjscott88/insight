@@ -21,6 +21,7 @@ from insight import services
 from insight.mcp import TOOL_BY_NAME
 from insight.models import Enrichment, SourceRun
 from insight.schemas import (
+    ActorAliasDecisionInput,
     ActorCampaignInput,
     ActorInput,
     ActorLinkInput,
@@ -81,6 +82,13 @@ def world(app: FastAPI) -> dict[str, Any]:
         # timeline/campaign routes against restricted report links and explicit campaign associations.
         # The public group must hide both the AMBER report and the AMBER link to a GREEN report.
         services.link_report(db, 'G0016', ActorLinkInput(document_id=amber.id, note=MARKER, tlp='AMBER'))
+        candidate = services.actor_alias_candidates(db, 'G1045')[0].candidate
+        services.record_actor_alias_decision(
+            db,
+            'G1045',
+            candidate.id,
+            ActorAliasDecisionInput(decision='approved', expected_revision=0, reason=MARKER, tlp='AMBER'),
+        )
         services.link_report(db, 'G0016', ActorLinkInput(document_id=green.id, tlp='AMBER', note=MARKER))
         services.record_industry_claim(
             db,
@@ -398,6 +406,7 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
         f'/api/hunt-guides/actor/{world["hidden_actor"]}',
         '/api/actors/G0016/timeline',
         '/api/actors/G0016/campaigns',
+        '/api/actors/G1045/alias-candidates',
         '/api/software/S0154/navigator',
         '/api/actors/G0016/guide?format=md',
         '/api/actors/G0016/navigator',

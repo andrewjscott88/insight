@@ -17,6 +17,11 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 
 ## What works
 
+- **Reviewed actor names:** source-backed candidates show whether names describe the same cluster or only
+  partly overlapping activity. Analysts approve or reject them with a sharing label; search and report
+  mentions use only current, visible approvals. Groups stay separate.
+  [Name review workflow](docs/ACTOR_ALIAS_REVIEW.md).
+
 - **People, roles and a public view** ([ADR 0046](docs/adr/0046-sso-sign-in-and-roles.md)): viewers read,
   analysts work the intelligence, and admins also change settings and manage people in **Settings → People**.
   People sign in through your OpenID Connect provider (Keycloak, Authentik, Entra ID, Google or Okta), with

@@ -13,6 +13,14 @@
   release. It has its own hash; version 1 Markdown/PDF requests return `422`. Use a version 2 hash for
   file preconditions. Every hunt remains unverified planning; R02 scoring and R21 verification are
   unchanged. No dependency or migration is added. [Contract and migration guide](docs/HUNT_GUIDE_SCHEMA.md).
+- **R16:** source-backed name candidates distinguish the same cluster from partial activity overlap.
+  Seven candidates cover three groups whose bundled alias lists are empty. An analyst must approve a
+  current candidate before its name enters searches or report-mention matching; rejection stops its use.
+  Groups, report links and query evidence remain separate. Reviews carry sharing labels, audit attribution
+  and revisions that prevent stale updates. Changed source evidence requires a new review.
+  **Upgrade:** migration `0037` adds `actor_alias_decisions`; existing aliases and decisions are unchanged.
+  Downgrading removes these reviews, so the candidate names cease to participate in matching.
+  [Review workflow and limits](docs/ACTOR_ALIAS_REVIEW.md).
 
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content

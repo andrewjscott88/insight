@@ -15,6 +15,7 @@
 | Browse Enterprise, Mobile or ICS attack techniques | [ATT&CK domain catalogs](adr/0042-mobile-and-ics-attack-catalogs.md) |
 | Set up private Censys host lookups | [CENSYS](CENSYS.md) |
 | See which groups target an industry, export a threat guide, plan a hunt | [THREAT_GUIDES](THREAT_GUIDES.md), [ADR 0025](adr/0025-threat-guides.md) |
+| Review sourced actor names before using them to match mentions | [ACTOR_ALIAS_REVIEW](ACTOR_ALIAS_REVIEW.md) |
 | Review or edit sourced actor archetypes and grouped guide measurements | [ACTOR_ARCHETYPES](ACTOR_ARCHETYPES.md), [census fields](TESTING.md#hunt-guide-census-r01) |
 | Know what indicators it extracts and how well | [EXTRACTION](EXTRACTION.md) |
 | Judge its security posture | [SECURITY](SECURITY.md), [reporting a vulnerability](../SECURITY.md) |

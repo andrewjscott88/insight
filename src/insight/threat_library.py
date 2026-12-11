@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from . import actor_archetypes
+from .actor_alias_candidates import AliasCandidate, seed_alias_candidates
 from .actor_archetypes import ArchetypeLabel
 from .attack import technique
 from .industries import BY_KEY
@@ -111,6 +112,7 @@ class Group:
     procedures: dict[str, str] = field(default_factory=dict)
     alias_sources: tuple[AliasSource, ...] = ()
     archetypes: tuple[ArchetypeLabel, ...] = ()
+    alias_candidates: tuple[AliasCandidate, ...] = ()
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -304,6 +306,12 @@ def parse(raw: dict[str, Any], path: str) -> Library:
             procedures=dict(g.get('procedures', {})),
             alias_sources=_alias_sources(g, misp_url, legacy),
             archetypes=archetypes.for_group(g['id']),
+            alias_candidates=seed_alias_candidates(
+                g['id'],
+                g.get('description', ''),
+                ((ref['name'], ref['url']) for ref in g.get('references', [])),
+                (g['name'], *g.get('aliases', [])),
+            ),
         )
     techniques = {
         tid: TechniqueContext(

@@ -15,7 +15,7 @@ from __future__ import annotations
 import csv
 import io
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any, Final
 
 from . import __version__
@@ -292,6 +292,7 @@ def guide_json(guide: ThreatGuide) -> dict[str, Any]:
             'kind': subject.kind,
             'name': subject.name,
             'aliases': list(subject.aliases),
+            'alias_relations': [asdict(alias) for alias in subject.alias_relations],
             'description': subject.description,
             'attack_group': None if group is None else {'id': group.id, 'name': group.name, 'url': group.url},
         },

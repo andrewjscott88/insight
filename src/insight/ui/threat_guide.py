@@ -16,6 +16,7 @@ from .. import services
 from ..permissions import Permission
 from ..threat_guide import ThreatGuide, compose, industry_claims, industry_name
 from ..threat_library import library
+from .actor_aliases import render_alias_review
 from .actor_timeline import render_actor_timeline
 from .actors import open_industry_dialog
 from .hunts import render_hunt_plan
@@ -89,6 +90,7 @@ def _render(ws: Workspace, guide: ThreatGuide, refresh: Callable[[], Any]) -> No
         ui.label('Also called: ' + ', '.join(subject.aliases)).classes('text-sm break-value prose')
     if subject.description:
         ui.label(subject.description).classes('prose')
+    render_alias_review(ws, subject, refresh)
     group = subject.catalog
     if group is not None:
         new_tab_link(f'{group.id} on the ATT&CK site', group.url)

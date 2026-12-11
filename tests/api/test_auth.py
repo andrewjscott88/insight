@@ -50,6 +50,8 @@ PROTECTED = [
     ('GET', '/api/documents/x/software'),
     ('GET', '/api/actors/x/timeline'),
     ('GET', '/api/actors/x/campaigns'),
+    ('GET', '/api/actors/x/alias-candidates'),
+    ('POST', '/api/actors/x/alias-candidates/x'),
     ('POST', '/api/actors/x/campaigns'),
     ('DELETE', '/api/actors/x/campaigns/x'),
     ('GET', '/api/software/x/navigator'),
