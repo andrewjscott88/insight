@@ -27,8 +27,8 @@ from insight.connectors import SOURCES, import_kev, parse_feed
 from insight.demo import seed
 from insight.models import Enrichment, Entity, Observation, SourceRun, User, database
 from insight.schemas import (
-    ActorCampaignInput,
     ActorAliasDecisionInput,
+    ActorCampaignInput,
     ActorInput,
     ActorLinkInput,
     AssessmentInput,
