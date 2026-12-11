@@ -12,8 +12,9 @@ from ..hunt_guide_plan import planning_sections
 from ..hunt_guide_ranking import rank_techniques
 from ..industries import BY_KEY, plain
 from ..schemas import most_restrictive
-from ..threat_library import library
+from ..threat_library import Claim, library
 from .actor_reports import ReportRef
+from .actors import GroupSubject
 from .hunt_guide_ranking import _report_techniques
 from .industry_briefs import _sector_reports
 from .threat_guides import SweepEntry
@@ -26,6 +27,52 @@ _REPORT_CAP = 20
 
 def _text(value: str, limit: int = 600) -> str:
     return plain(value)[:limit]
+
+
+def _source_order(claims: list[Claim]) -> int:
+    sources = {claim.source for claim in claims}
+    return 2 if 'attack' in sources else 1 if 'misp-galaxy' in sources else 0
+
+
+def _when(value: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value)
+        return parsed.replace(tzinfo=UTC) if parsed.tzinfo is None else parsed.astimezone(UTC)
+    except (ValueError, OverflowError):
+        return datetime.min.replace(tzinfo=UTC)
+
+
+def _date_text(value: str) -> str:
+    parsed = _when(value)
+    return 'unknown' if parsed == datetime.min.replace(tzinfo=UTC) else parsed.date().isoformat()
+
+
+def _group_order(
+    candidates: dict[str, tuple[GroupSubject, list[Claim], str]],
+    latest: dict[str, str],
+) -> list[str]:
+    def evidence(key: str) -> tuple[int, datetime, datetime]:
+        subject, claims, _ = candidates[key]
+        return (
+            _source_order(claims),
+            _when(latest.get(key, '')),
+            _when(subject.catalog.modified if subject.catalog else ''),
+        )
+
+    # Stable IDs break exact evidence ties; display names and report counts do not influence order.
+    return sorted(sorted(candidates), key=evidence, reverse=True)
+
+
+def _sector_methods(
+    candidates: dict[str, tuple[GroupSubject, list[Claim], str]],
+) -> tuple[tuple[str, ...], ...]:
+    groups: dict[str, set[str]] = {}
+    for subject, _, _ in candidates.values():
+        key = subject.catalog.id if subject.catalog else subject.ref
+        methods = groups.setdefault(key, set())
+        if subject.catalog:
+            methods.update(subject.catalog.techniques)
+    return tuple(tuple(sorted(groups[key])) for key in sorted(groups))
 
 
 def _industry_parts(
@@ -53,27 +100,26 @@ def _industry_parts(
         now=when,
     )
     labels.extend(selection.labels)
-    ordered = sorted(
-        candidates,
-        key=lambda key: (-selection.by_group[key], candidates[key][0].name.casefold(), key),
-    )
+    ordered = _group_order(candidates, selection.group_last_report)
     group_lines: list[str] = []
-    catalog_techniques: list[str] = []
-    for key in ordered[:_GROUP_CAP]:
+    sector_techniques = _sector_methods(candidates)
+    for rank, key in enumerate(ordered[:_GROUP_CAP], 1):
         subject, claims, _ = candidates[key]
         citations = list(dict.fromkeys(f'{claim.source_name}: {claim.url}' for claim in claims if claim.url))
+        modified = subject.catalog.modified if subject.catalog else ''
         group_lines.append(
-            f'{_text(subject.name, 100)} ({subject.ref}). Target mapping: '
+            f'{_text(subject.name, 100)} ({subject.ref}). Rank {rank}. Target mapping: '
             + (
                 '; '.join(_text(citation, 250) for citation in citations[:3])
                 or ', '.join(dict.fromkeys(claim.source_name for claim in claims))
             )
+            + f'. Latest linked report added: {_date_text(selection.group_last_report.get(key, ""))}. '
+            + f'Catalog updated: {_date_text(modified)}.'
         )
-        if subject.catalog:
-            catalog_techniques.extend(sorted(subject.catalog.techniques))
     group_lines.append(
         f'Shows {min(_GROUP_CAP, len(candidates))} of {len(candidates)} cited groups. '
-        'Recent linked-report counts select the groups shown. '
+        'ATT&CK target mappings come first, then MISP galaxy and other cited mappings. '
+        'Linked-report dates, catalog update dates and group IDs break ties. '
         'Reports may link to any group in the full cited sector profile, including groups not shown here.'
     )
     reports = [
@@ -90,9 +136,11 @@ def _industry_parts(
     ]
     used = reports[:_REPORT_CAP]
     ranking = rank_techniques(
-        catalog_techniques,
+        (tid for group in sector_techniques for tid in group),
         _report_techniques(db, (item.document_id for item in used), max_tlp=max_tlp),
         evidence_kind='matching report',
+        group_techniques=sector_techniques,
+        sector_prevalence=True,
     )
     techniques = tuple(item.id for item in ranking)
     evidence, evidence_label, sweep = _evidence(db, reports, max_tlp, when)
@@ -114,7 +162,10 @@ def _industry_parts(
         'routes; it is attached once.',
         'Linked groups may target other sectors too. '
         'Reports retain their saved links; this guide creates no actor assignments.',
-        'Report tags come first, then starter examples, rare catalog methods and tactic spread.',
+        'Report tags come first, then methods shared by more cited sector groups, starter examples '
+        'and tactic spread. Every cited group contributes, including groups outside the first five.',
+        'Catalog update dates show a catalog edit, not a new attack. '
+        'Methods recorded for a group do not prove their use against this sector.',
     ]
     if selection.scan_capped:
         selection_lines.append(

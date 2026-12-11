@@ -755,6 +755,9 @@ curl -fsS -o sector-hunt.md "$INSIGHT_URL/api/hunt-guides/industry/finance?forma
   -H "Authorization: Bearer $INSIGHT_API_KEY"
 curl -fsS -o sector-hunt.pdf "$INSIGHT_URL/api/hunt-guides/industry/finance?format=pdf" \
   -H "Authorization: Bearer $INSIGHT_API_KEY"
+curl -fsS "$INSIGHT_URL/api/hunt-guides/industry/finance" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  | jq '.techniques[:12] | .[] | {id, catalog_groups, catalog_group_total, report_ids, reason}'
 curl -fsS --get "$INSIGHT_URL/api/hunt-guides" \
   -H "Authorization: Bearer $INSIGHT_API_KEY" \
   --data-urlencode 'kind=theme' --data-urlencode 'q=ransom'
@@ -781,6 +784,12 @@ It combines cited group background with related current reports added in the las
 whether each report mentions the sector or has an explicit group link. The guide does not claim every
 listed technique or report describes an attack on that sector. Save it as a draft package from the workspace
 with **Save as hunt package**; publishing remains a separate action.
+
+Industry group order uses catalog source, latest visible linked-report date and catalog update date.
+Technique counts include every eligible sector group, including those outside the five displayed groups;
+analyst records matched to the same ATT&CK group count once. Report tags retain priority, followed by the
+most common exact catalog methods for that sector. Counts describe saved associations, not attack rates
+or query verification. [Ordering, missing dates and privacy](THREAT_HUNT.md#sector-evidence-order-r11)
 
 ### Products (cases)
 

@@ -22,6 +22,12 @@
   Downgrading removes these reviews, so the candidate names cease to participate in matching.
   [Review workflow and limits](docs/ACTOR_ALIAS_REVIEW.md).
 
+- **R11:** industry hunt guides order cited groups by catalog source, latest visible linked-report
+  date, catalog update date and stable ID. Techniques use all eligible sector groups, including those
+  outside the first five; repeated references to one catalog group count once. Selected report tags
+  stay first, followed by sector prevalence and existing starter/tactic tie-breakers. JSON explains
+  the sector counts, and private links or decisions cannot influence a lower-TLP guide.
+  [Selection policy](docs/THREAT_HUNT.md#sector-evidence-order-r11). No migration or dependency is needed.
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.

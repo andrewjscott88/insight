@@ -40,6 +40,7 @@ class _Reports:
     report_labels: dict[str, str]
     mention_ids: frozenset[str]
     linked_ids: frozenset[str]
+    group_last_report: dict[str, str]
 
 
 def _sector_reports(
@@ -78,6 +79,8 @@ def _sector_reports(
     linked_ids: set[str] = set()
     link_labels: dict[str, list[str]] = {}
     by_group: Counter[str] = Counter()
+    report_dates = {row[0]: row[3] for row in rows}
+    group_last_report: dict[str, str] = {}
     links = db.execute(
         select(
             ActorDocument.document_id,
@@ -93,6 +96,7 @@ def _sector_reports(
         linked_ids.add(doc_id)
         link_labels.setdefault(doc_id, []).append(label)
         by_group[group_ref] += 1
+        group_last_report[group_ref] = max(group_last_report.get(group_ref, ''), report_dates[doc_id])
     reports: list[BriefItem] = []
     report_labels: dict[str, str] = {}
     mention_ids: set[str] = set()
@@ -127,6 +131,7 @@ def _sector_reports(
         report_labels,
         frozenset(mention_ids),
         frozenset(linked_ids),
+        group_last_report,
     )
 
 

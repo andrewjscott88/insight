@@ -60,6 +60,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   report evidence. Publisher/date fields stay explicitly unknown when absent. Analysts with HUNTING
   can link an exact citation to a current visible imported report; stale access, notes, labels and audit
   attribution retain the existing controls. Source display and confirmation make no network request.
+- [x] **R11** ([#161](https://github.com/andrewjscott88/insight/issues/161)):
+  [sector evidence order](THREAT_HUNT.md#sector-evidence-order-r11) uses ATT&CK/MISP target claims,
+  visible linked-report dates and catalog dates. Technique prevalence covers all eligible sector groups,
+  with one count per catalog group ID and explicit report tags first. Telecom includes Salt Typhoon in
+  its display five; finance and government print different method sets. [ADR 0075](adr/0075-sector-evidence-and-method-prevalence.md).
 - [x] **R13** ([#163](https://github.com/andrewjscott88/insight/issues/163)):
   [empty-catalog actor guides](THREAT_HUNT.md#empty-actor-catalogs-and-software-derived-planning-r13)
   state the missing direct mappings first and add software-derived planning methods, source IDs and
