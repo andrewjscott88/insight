@@ -11,6 +11,7 @@ The ``--check`` mode exists because the 0.1.0 lock file pinned versions that did
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,7 @@ LOCKS = (
     Lock('requirements-dev.lock', 'pyproject.toml', ('dev',)),
     Lock('requirements-e2e.lock', 'pyproject.toml', ('dev', 'e2e')),
     Lock('requirements-build.lock', 'requirements-build.in'),
+    Lock('requirements-nicegui-build.lock', 'requirements-nicegui-build.in'),
 )
 
 
@@ -49,8 +51,21 @@ def compile_command(lock: Lock, output: Path, *, upgrade: bool) -> list[str]:
 
 
 def pins(text: str) -> set[str]:
-    """The ``name==version`` lines of a lock file, ignoring hashes, comments and layout."""
-    return {line.split(' ')[0].split(';')[0].lower() for line in text.splitlines() if '==' in line}
+    """Compare version pins and complete direct-reference identities, including their hashes."""
+    result: set[str] = set()
+    direct: str | None = None
+    for line in text.splitlines():
+        if match := re.match(r'^([A-Za-z0-9_.-]+)\s+@\s+(.+?)\s*\\?$', line):
+            direct = match[1].lower() + ' @ ' + match[2].rstrip(' \\')
+            result.add(direct)
+        elif line.startswith((' ', '\t')):
+            if direct is not None and line.strip().startswith('--hash='):
+                result.add(direct + ' ' + line.strip().rstrip(' \\'))
+        else:
+            direct = None
+            if re.match(r'^[A-Za-z0-9_.-]+==', line):
+                result.add(line.split(' ')[0].split(';')[0].lower())
+    return result
 
 
 def main(argv: Sequence[str] | None = None) -> int:

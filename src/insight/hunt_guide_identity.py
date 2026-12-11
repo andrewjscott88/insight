@@ -2,25 +2,21 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
-from dataclasses import asdict, replace
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import NAMESPACE_URL, uuid5
 
 from .build_info import BUILD_COMMIT
 from .hunt_guide import HuntGuide, bounded
+from .hunt_guide_payload import payload_hash, v2_payload
 
-SCHEMA_VERSION = 'insight-hunt-guide-1'
+SCHEMA_VERSION = 'insight-hunt-guide-2'
 PREVIEW_LIFETIME = timedelta(hours=1)
-_VOLATILE = frozenset({'id', 'content_hash', 'created_at', 'valid_until'})
 
 
 def content_hash(guide: HuntGuide) -> str:
     """Hash the bounded content, source edition and build; clock-only fields do not create a revision."""
-    content = {key: value for key, value in asdict(bounded(guide)).items() if key not in _VOLATILE}
-    encoded = json.dumps(content, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
-    return hashlib.sha256(b'insight-hunt-guide-content-v1\0' + encoded.encode('utf-8')).hexdigest()
+    return payload_hash(v2_payload(guide), version=2)
 
 
 def identify(guide: HuntGuide, *, attack_release: str, build_commit: str = BUILD_COMMIT) -> HuntGuide:
@@ -46,6 +42,8 @@ def changes(previous: HuntGuide, current: HuntGuide) -> tuple[str, ...]:
         changed.append('Sharing label changed.')
     if previous.techniques != current.techniques:
         changed.append('Technique selection changed.')
+    if previous.hunts != current.hunts:
+        changed.append('Structured planning facts changed.')
     before = {section.title: section for section in previous.sections}
     after = {section.title: section for section in current.sections}
     categories = {

@@ -63,7 +63,9 @@ after renderer changes, including every code block, alongside the existing produ
    allowed for local databases and servers). Only `live` and `e2e` tests are exempt, and they only run when
    explicitly enabled.
 2. **Isolated state.** Every test gets a fresh, migrated database, cloned from a per-session template on SQLite
-   (file copy) and on PostgreSQL (`CREATE DATABASE … TEMPLATE`). Migrations run once, not 500 times.
+   (file copy for apps, read-only backup into a fresh in-memory engine for services) and on PostgreSQL
+   (`CREATE DATABASE … TEMPLATE`). Service clones retain production connection settings and share no state.
+   Migration tests still upgrade empty and historical databases directly, including fresh in-memory SQLite.
 3. **Both databases.** `INSIGHT_TEST_DATABASE_URL=postgresql+psycopg://…/postgres` runs every database-backed
    test against its own throwaway PostgreSQL database.
 4. **Test the real stack.** API tests use the full middleware chain and the real sign-in form. UI tests drive
@@ -206,7 +208,7 @@ within 120 seconds; exceeding that budget fails instead of emitting a partial su
 | `references` | Available catalog, technique, detection and selected-report URLs, and how many actually appear. Other printed documentation URLs are counted separately as `additional_shown`, so they cannot inflate catalog-reference coverage. |
 | `description` | Length of the normalized source description and whether the complete text is printed. A missing source description is `null`, not a successful coverage result. Publisher bodies are not treated as required descriptions. |
 | `runnable_hunts_by_tier` | Silver and gold counts are `null` with `unverified_pending_r21`. Printed query examples remain unrated; counting them is not backend validation. |
-| `gqs` | Partial `guide-quality-documentation-1` score, with all six fixed weights, credited numerators, denominators, statuses and reasons. Exact fractions and summed integer display units are separate. Relevance, verification and freshness receive zero credit without structured provenance; no other weight grows. Maximum currently attainable: 55. See [the formulas and worked examples](THREAT_HUNT.md#partial-guide-quality-score-r02). |
+| `gqs` | Partial `guide-quality-documentation-1` score over the legacy planning sections, with all six fixed weights, credited numerators, denominators, statuses and reasons. Exact fractions and summed integer display units are separate. Typed version 2 evidence links earn no extra relevance, verification or freshness credit under this policy; no other weight grows. Maximum currently attainable: 55. See [the formulas and worked examples](THREAT_HUNT.md#partial-guide-quality-score-r02). |
 | `archetypes`, `archetype_evidence`, `archetype_status` | Per-row static actor tags, source notes/references and `curated_static`, `unclassified_no_mapping` or `not_applicable` status. All 178 current bundled groups are labeled; non-actor kinds have no actor tags. Labels supply no query provenance. |
 | `archetype_summary` | R01 coverage totals by overlapping actor tags, within each dataset. Counts pool actor/technique, actor/log and actor/reference pairs; a shared technique counts once for each actor. Missing subjects stay separate. Zero available items do not imply successful coverage. |
 | `quality_summary` | Per-kind and per-archetype macro-averages within each dataset, with separate built/missing counts, exact means and reported mean/extrema. Empty groups have null means. An actor appears once per explicit tag; bucket totals are not additive. Unmapped actors have their own bucket, and non-actors are excluded from archetypes. |
@@ -217,15 +219,17 @@ numeric partial score and adds `quality_summary`. Version 3 adds R05's sourced t
 aggregates, replacing version 2's `unclassified_pending_r05` quality bucket with populated overlapping
 tags and `unclassified_no_mapping`. Check census `format`, fixture, catalog and mapping version/digests,
 and `gqs.policy` before comparing artifacts. Old artifacts are not scored, reclassified or backfilled.
-Existing per-guide R01 measurements, the scoring calculation and the application's guide/API schema
-are unchanged. R02 remains incomplete for structured query provenance; R21 verification is not inferred
-from offline tests. R03's CI quality threshold is not part of this command. See the
+Existing per-guide R01 measurements and the scoring calculation are unchanged. R17 separately introduces
+the typed version 2 guide/API contract without changing this census policy. R02 remains incomplete, and
+R21 verification is not inferred from typed evidence links or offline tests. R03's CI quality threshold
+is not part of this command. See the
 [archetype taxonomy, editing workflow and grouped baseline](ACTOR_ARCHETYPES.md).
 
 R01 supplies the census foundation, R05 supplies static archetype groupings and partial R02 computes
-the documentation score; structured query provenance remains outstanding. The census measures the current bounded guide DTO
-shared by previews and exports. It does not execute a
-browser, render every PDF, verify backend syntax, measure live tenant data or replace TLP/API/browser tests.
+the documentation score. The census measures the bounded service guide DTO and continues to score its
+legacy planning sections; version 2's typed links earn no additional credit. Full R02 and R21 remain open.
+It does not execute a browser, render every PDF, verify backend syntax, measure live tenant data or replace
+TLP/API/browser tests.
 Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,
 exercise uncapped denominators, preserve missing-versus-failure behavior, and verify network and local-data
 isolation. These tests run with the normal offline suite; there is no new manual mutation job.

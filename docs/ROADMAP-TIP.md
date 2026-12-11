@@ -29,8 +29,8 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
   fixed; absent relevance, verification and freshness limit current credit to 55/100. R05 now supplies
-  sourced archetype aggregates; structured query provenance remains outstanding and full R02 acceptance
-  stays open. R03's quality threshold remains separate.
+  sourced archetype aggregates. R17's typed evidence links add no credit under the current policy, and
+  full R02 acceptance stays open. R03's quality threshold remains separate.
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their
@@ -86,6 +86,13 @@ These starters do not change narrow report-to-theme matching and are not verifie
   same-cluster/partial-overlap relations. Seven candidates cover three previously alias-empty groups.
   No pending name affects matching. Current analyst approval, handling labels and source identity are
   checked before use; rejection removes a name from matching without merging groups or changing reports.
+
+- [x] **R17** ([#145](https://github.com/andrewjscott88/insight/issues/145)):
+  [version 2 hunt documents](HUNT_GUIDE_SCHEMA.md) have typed planning fields, local evidence references
+  and a generated JSON Schema. Previews and Markdown/PDF use the validated facts, including when only
+  a criterion or guardrail changes. The authenticated schema route is read-only. Legacy JSON remains for
+  one transition release with a representation-specific hash. Examples stay unverified; R02 scoring
+  is unchanged and R21 tiers remain open. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
 
 The [guided Threat Hunt workspace](THREAT_HUNT.md), proposed in
 [ADR 0041](adr/0041-guided-threat-hunt-workspace.md), brings existing evidence into bounded, on-demand
