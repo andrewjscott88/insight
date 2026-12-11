@@ -4,9 +4,6 @@
 
 ### Added
 
-- **Guide annotation performance:** skip token scanning when a section has no approved references or
-  identifiers. Long unmarked catalog text remains fully defanged; no sharing or export contract changes.
-
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.
@@ -207,6 +204,11 @@
   [ADR 0047](docs/adr/0047-published-digests.md).
 
 ### Fixed
+
+- **Guide annotation performance:** skip scanning when no approved annotations exist and consume long
+  catalog token runs once, including failed URL schemes. Complete approved references and field names
+  remain copyable; partial names, URL-embedded fields and unmarked evidence stay defanged. Guide bounds,
+  sharing labels and export contracts are unchanged.
 
 - SQLite CI now uses complete sequential file batches with reconciled test identities and combined
   branch coverage. Every existing test, including slow tests, remains selected; acceptance requires

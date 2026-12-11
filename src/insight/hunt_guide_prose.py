@@ -27,8 +27,7 @@ REFERENCE_HOSTS = frozenset(
 )
 _IDENTIFIER = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z')
 _TOKENS = re.compile(
-    r'[A-Za-z][A-Za-z0-9+.-]*://[^\s<>"`]+|`[A-Za-z_][A-Za-z0-9_.]*`|'
-    r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*',
+    r'`[A-Za-z_][A-Za-z0-9_.]*`|[A-Za-z0-9_+.-]+(?:://[^\s<>"`]+)?',
     re.IGNORECASE,
 )
 _TRAILING = '.,;:!?)]}'
@@ -70,6 +69,8 @@ def _identifier_boundary(text: str, start: int, end: int) -> bool:
 def _spans(text: str, references: set[str], identifiers: set[str]) -> Iterator[tuple[int, int, str, _KIND]]:
     # Consume entire URLs before considering identifiers, so a marked token embedded in an untrusted
     # URL never escapes the evidence defanger. Literal spans cannot add HTML or Markdown structure.
+    # A failed scheme consumes its whole run too: retrying at each hyphen/plus-separated suffix is
+    # quadratic. Runs include numeric/underscore prefixes to keep malformed URLs opaque as well.
     for match in _TOKENS.finditer(text):
         raw = match.group()
         if '://' in raw:
@@ -78,8 +79,12 @@ def _spans(text: str, references: set[str], identifiers: set[str]) -> Iterator[t
                 yield match.start(), match.start() + len(value), value, 'url'
         else:
             value = raw.strip('`')
-            if value in identifiers and _identifier_boundary(text, match.start(), match.end()):
-                yield match.start(), match.end(), value, 'code'
+            end = match.end()
+            if raw.endswith('.'):
+                value = raw[:-1]
+                end -= 1
+            if value in identifiers and _identifier_boundary(text, match.start(), end):
+                yield match.start(), end, value, 'code'
 
 
 def bounded_annotations(
