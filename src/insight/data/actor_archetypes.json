@@ -11,7 +11,7 @@
       "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
       "version": "20.1"
     },
-    "bundled_catalog_sha256": "7eaa4d3295e53bb5e3b98c93eb535dfb41e4051a881ffe8e6f1f00c9599f6988"
+    "bundled_catalog_sha256": "54072fd1e5691741376430253d55a5c523914b206100fbf51e60e233b44942ba"
   },
   "taxonomy": [
     {

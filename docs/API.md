@@ -661,15 +661,15 @@ which is not attribution.
 | Route | Parameters | Result |
 | --- | --- | --- |
 | `GET /api/industries` | - | `{library: {edition, attack, sources}, industries: [{key, name, covers, groups}]}`; `groups` counts groups a cited source names for the industry, including your own decisions you can see |
-| `GET /api/industries/{key}/actors` | `days` (90, 1-3650), `top` (10, at most 10) | `{industry, tlp, days, candidates, reports_read, reports_capped, ranking, actors: [{rank, ref, kind, name, aliases, tlp, reports_naming_it, last_named_at, latest_public_activity, attack_techniques, evidence: [{industries, source, evidence, url, citations, match}], reasons}], removed_by_you}`. Ranked by reports naming the group in the period, then latest public campaign activity, then number of ATT&CK techniques. `tlp` is the most restrictive label used. `reports_capped`: more than 5,000 reports in the period; only the newest were read. `404` for an unknown industry |
+| `GET /api/industries/{key}/actors` | `days` (90, 1-3650), `top` (10, at most 10) | `{industry, tlp, days, candidates, reports_read, reports_capped, ranking, actors: [{rank, ref, kind, name, aliases, alias_relations, tlp, reports_naming_it, last_named_at, latest_public_activity, attack_techniques, evidence: [{industries, source, evidence, url, citations, match}], reasons}], removed_by_you}`. Ranked by reports naming the group in the period, then latest public campaign activity, then number of ATT&CK techniques. `tlp` is the most restrictive label used. `reports_capped`: more than 5,000 reports in the period; only the newest were read. `404` for an unknown industry |
 | `POST /api/campaigns` | `name`, optional `aliases`, `description`, `tlp` | Creates an analyst campaign and returns its `id` |
 | `GET /api/campaigns` or `GET /api/campaigns/{id}` | List accepts `offset` and `limit` (1–200) | Visible campaigns or the selected campaign |
 | `GET /api/actors/{id}/links` or `/api/campaigns/{id}/links` | Optional `offset` and `limit` (1–200) | `links` with target kind, target ID, name, and effective TLP |
 | `POST /api/actors/{id}/links` or `/api/campaigns/{id}/links` | `target_kind` (`document`, `indicator`, `technique`), `target_id`, optional `tlp` (default AMBER) | Links the report UUID, indicator entity UUID or ATT&CK technique ID to a local record. Saving the same link can raise its label. |
 | `DELETE /api/actors/{id}/links/{target_kind}/{target_id}` or `/api/campaigns/{id}/links/{target_kind}/{target_id}` | Both ends and the link must be visible | Removes the analyst’s link |
-| `GET /api/actors` | `q` (ID, name or alias, up to 100 characters), `limit` (50, at most 200) | `{library, groups: [{ref, kind, name, aliases, url, industries, techniques}], actors: [{ref, kind, name, aliases, description, attack_group_id, tlp, created_at, created_by}]}` |
+| `GET /api/actors` | `q` (ID, name or approved name, up to 100 characters), `limit` (50, at most 200) | `{library, groups: [{ref, kind, name, aliases, alias_relations, tlp, url, industries, techniques}], actors: [{ref, kind, name, aliases, description, attack_group_id, tlp, created_at, created_by}]}`. Only current, visible name approvals affect catalog matching; overlapping groups keep distinct IDs |
 | `POST /api/actors` | JSON `{name, aliases, description, attack_group_id, tlp}` (`aliases` up to 20; `attack_group_id` optional, `G` and four digits) | The actor (`201`). Audited as `actor.create`. `422` for an `attack_group_id` not in the library; `403` for a label above your limit or the instance limit |
-| `GET /api/actors/{ref}` | - | `{ref, kind, name, aliases, description, tlp, attack_group, industry_claims, your_industry_decisions, linked_reports}`; `404` if unknown or above your limit |
+| `GET /api/actors/{ref}` | - | `{ref, kind, name, aliases, alias_relations, description, tlp, attack_group, industry_claims, your_industry_decisions, linked_reports}`; `404` if unknown or above your limit |
 | `POST /api/actors/{ref}/documents` | JSON `{document_id, note}` | `{ref, document_id, note}` (`201`). Links a report to the group: your decision. Linking twice returns the same link. Audited as `actor.link`. `404` if you cannot see the group or the report |
 | `DELETE /api/actors/{ref}/documents/{doc_id}` | - | `{unlinked}`. Audited as `actor.unlink` |
 | `POST /api/actors/{ref}/industries` | JSON `{industry, decision, citation_url, document_id, reason, tlp}`. `added` needs an HTTPS `citation_url` or a `document_id` you can see; `removed` needs a `reason` | `{ref, industry, decision, tlp}`. One decision per group and industry; a new one replaces it. Audited as `actor.industry`. `422` without a citation or reason, `403` above your limit (also for replacing a decision labelled above it) |
@@ -909,28 +909,36 @@ makes one), so repeated coverage must not be interpreted as an increase in attac
 
 ## Hunt guide previews and downloads
 
-These authenticated GET routes accept a browser session or any API-key access level that can read.
-They use the normal `read` rate budget and the stricter of the instance and caller TLP ceilings. They
-make no external request, call no model and run no search against organisational telemetry. Guide generation
-only writes its audit event; it saves no guide, package, product or finding.
+These authenticated GET routes require READ permission; scoped API keys need `read-intel`. They use
+the normal `read` rate budget. Choice and guide reads apply the stricter of the instance and caller TLP
+ceilings. They make no external request, call no model and run no search against organisational telemetry.
+Guide generation only writes its audit event; it saves no guide, package, product or finding. The schema
+route returns the static contract without reading intelligence or writing an audit event.
 
 | Route | Result |
 | --- | --- |
 | `GET /api/hunt-guides?kind=theme&q=ransom` | Choice lists, filtered before the 50-choice cap per kind. `kind` is optional; omit it for all nine lists. `q` defaults to empty and is at most 120 characters. |
-| `GET /api/hunt-guides/{kind}/{ref}?format=json` | Build the guide from then-current visible evidence. `format` is `json` (default), `md` or `pdf`. All formats use `Cache-Control: no-store`; Markdown/PDF are attachments. Optional `expected_hash` requires the same current content revision. |
+| `GET /api/hunt-guides/schema` | The current `insight-hunt-guide-2` JSON Schema (draft 2020-12); authenticated READ only, with no stored write or import action. |
+| `GET /api/hunt-guides/{kind}/{ref}?format=json` | Build the guide from then-current visible evidence. `format` is `json` (default), `md` or `pdf`; `version` is `2` by default. All guide formats use `Cache-Control: no-store`; Markdown/PDF are attachments. Optional `expected_hash` checks the requested representation's current content revision. |
 
 Kinds are `industry`, `theme`, `actor`, `cve`, `document`, `exploit`, `software`, `indicator` and `campaign`.
 Choice JSON maps each requested kind to an array of `[ref, display_name]` pairs. Use the returned `ref` in
 the guide path: an industry or theme key; catalog or analyst actor ID; CVE identifier; document ID; software ID;
 entity ID for an indicator; or campaign ID. For `exploit`, the ref is a CVE with saved exploit/exploitation context.
 `kind` is at most 20 characters and path `ref` at most 128. Unknown kinds, hidden subjects and missing
-subjects return the same `404 Hunt guide choice not found`. Invalid bounds or format return `422`.
+subjects return the same `404 Hunt guide choice not found`. Invalid bounds, format or version return `422`.
+For one transition release, `?format=json&version=1` retains the exact previous top-level and nested JSON
+field shapes, without `hunts`. It retains `schema_version: insight-hunt-guide-1` and computes its own hash.
+Version 1 with `md` or `pdf` returns `422`; those formats render version 2 only.
 
 `expected_hash`, when supplied, is exactly 64 lowercase hexadecimal characters. Visibility is checked
 first; a changed visible guide then returns `409` with
 `detail: {message: "The guide changed. Review its current JSON before downloading.", current_hash: string}`.
 This response also uses `no-store`. An invalid hash returns `422`. Successful responses include
 `X-Insight-Guide-Hash` with the semantic content hash. This is not a strong HTTP ETag or an access token.
+Hashes are representation-specific: obtain version 2 JSON before requesting Markdown/PDF. A version 1
+hash checks version 1 JSON and does not cover typed fields absent from that shape. Typed-only changes
+alter the version 2 hash and invalidate default workspace previews.
 
 `catalog_sources` contains public profile/reference metadata for actors and software. Each item is
 `{source_id, title, url, publisher, published_at, linked}`; absent publisher/date values are empty strings.
@@ -947,14 +955,29 @@ and source aliases. For example, `industry/healthcare` builds from source-backed
 reports added in the last 30 days. Sector mentions and explicit group links retain distinct match reasons;
 they create no attribution. Guide generation makes no source lookup.
 
-The JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources,
-id, schema_version, content_hash, build_commit, attack_release, valid_until}`.
-Fields outside the three arrays are strings; `created_at` is the generation time in UTC. `id` is the stable
+The default JSON guide is `{kind, ref, title, summary, tlp, created_at, sections, techniques, catalog_sources,
+id, schema_version, content_hash, build_commit, attack_release, valid_until, hunts}`.
+Fields outside the four arrays are strings; `created_at` is the generation time in UTC. `id` is the stable
 subject UUID; `content_hash` identifies the bounded content revision. `schema_version` is
-`insight-hunt-guide-1`. Official builds embed `build_commit`; unstamped installations use `unknown`.
+`insight-hunt-guide-2`. Official builds embed `build_commit`; unstamped installations use `unknown`.
 `attack_release` names the loaded ATT&CK edition. `valid_until` is the one-hour review deadline, not an
 authorization or evidence-validity guarantee. Current access and evidence are always rebuilt.
-The digest excludes only identity/self-hash and clock fields; all content and edition fields contribute.
+The digest excludes only identity/self-hash and clock fields; all content and edition fields contribute,
+including typed criteria, requirements, pivots, guardrails and local evidence references. Version 1 and
+version 2 use separate canonical hash domains over their respective field sets.
+
+Each `hunts` item contains `id`, `title`, `template_id`, `technique_ids`, `readiness`, `hypotheses`,
+`data_requirements`, `detections`, `success_criteria`, `null_criteria`, `steps`, `selection_notes`, `pivots`,
+`guardrails` and `evidence`. Readiness is `unverified_planning`; detection verification is `unverified`,
+and data availability is `not_assessed`. The six evidence kinds distinguish report tags, report context,
+catalog mappings, technique references, software relationships and source references. Evidence references
+must resolve locally and may not lower the guide label. Objects reject undeclared fields. The
+[typed contract](HUNT_GUIDE_SCHEMA.md) documents field shapes, semantic validation, limits and examples.
+
+Version 2 removes the duplicate old playbook prose from `sections`. Playbook queries are in
+`hunts[].detections`; their display is derived from typed fields for the workspace and both file formats.
+Guides without a selected static playbook retain a planning hunt with no fabricated query blocks. Rendering
+the validated document is pure: no database read, catalog lookup, source fetch or execution.
 A section is
 `{title, lines: [string], queries: [{title, language, text}], reference_urls: [string],
 code_identifiers: [string]}`. The last two arrays are additive display annotations, empty by default.
@@ -999,11 +1022,11 @@ relationships do not add actor query blocks or import software-linked reports in
 Limits: 20 current reports, 100 eligible reviewed indicators and 12 detailed techniques. Additional
 report-tagged IDs print in a compact appendix; JSON retains all ranked candidates. Report plans consider up to
 12 CVE references; campaign plans inspect up to 200 visible links and note other indicator/software links
-for separate review. Section text is capped at 40,000 characters, with per-line/section bounds and visible
+for separate review. Typed hunt and section narrative share a 40,000-character cap, with per-line/section bounds and visible
 limit notes. See [Threat Hunt](THREAT_HUNT.md) for selection, attribution and copyright rules.
 
 Successful generation is audited as `hunt.guide`, with `object_id=ref`, caller actor and detail containing
-kind, format and TLP. UI previews record the same action with format `preview`; choice listing is not audited.
+kind, format and TLP. UI previews record the same action with format `preview`; choice and schema reads are not audited.
 These reads never create actor attribution or establish that an indicator is malicious.
 
 ## Workspace
@@ -1051,3 +1074,26 @@ Kinds include campaign first/last seen, campaign linked, report added, hunt publ
 first/last seen. The date meaning is explicit; a name match or indicator sighting is not actor attribution.
 Guide format `insight-threat-guide-1` gains an additive `timeline` field; existing fields remain unchanged.
 See [collection limits and historical coverage](THREAT_GUIDES.md#activity-timeline-and-software-layers-tip-47-part-3).
+
+## Actor alias review (R16)
+
+Catalog group candidates have source-bound IDs. An approval authorizes literal name matching for visible
+readers; it never merges groups or links reports. Partial overlap is separate from a same-cluster alias.
+The relation and sources are immutable through these routes.
+
+| Route | Input | Result |
+| --- | --- | --- |
+| `GET /api/actors/{ref}/alias-candidates` | Catalog group ID | `{candidates: [{candidate: {id, name, relation, evidence, sources: [{name, url}]}, decision, revision, tlp, reason, reviewed_by, reviewed_at}]}`. `decision` is `pending`, `approved` or `rejected`; a pending review has revision `0`. Hidden reviews return the same pending shape as no review. Unknown catalog groups return `404` |
+| `POST /api/actors/{ref}/alias-candidates/{candidate_id}` | JSON `{decision, expected_revision, reason?, tlp?}`; decision is `approved` or `rejected`; revision is a nonnegative integer; note at most 2,000 characters; label defaults to AMBER | The saved review (`200`), audited as `actor.alias.review`. Requires notes-and-links permission and write access. `404` for an unknown/stale candidate or a hidden existing review; `409` when the reviewed revision changed; `403` for a label above the current limit; `422` for invalid or extra fields |
+
+A review's label can only become more restrictive. Markings in the note raise it. An identical decision,
+note and label at the current revision is idempotent; an earlier revision always requires a refresh.
+The sources displayed with each candidate come only from the local catalog; these routes fetch
+nothing. Missing or changed candidate source identity stops any earlier approval from contributing names.
+
+`GET /api/actors`, `GET /api/actors/{ref}`, industry-profile entries, and actor-guide JSON add
+`alias_relations` for visible approvals.
+Each relation contains `candidate_id`, `name`, `relation`, `evidence`, `sources`, `tlp`, `reviewed_by` and
+`reviewed_at`. Only same-cluster approvals join the unqualified `aliases` list; both kinds may participate in
+literal name matching after approval. Derived actor/industry guide labels include the reviews used.
+See [the operator workflow](ACTOR_ALIAS_REVIEW.md) and [curl examples](API_GUIDE.md#review-actor-name-candidates).

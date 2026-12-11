@@ -17,6 +17,11 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 
 ## What works
 
+- **Reviewed actor names:** source-backed candidates show whether names describe the same cluster or only
+  partly overlapping activity. Analysts approve or reject them with a sharing label; search and report
+  mentions use only current, visible approvals. Groups stay separate.
+  [Name review workflow](docs/ACTOR_ALIAS_REVIEW.md).
+
 - **People, roles and a public view** ([ADR 0046](docs/adr/0046-sso-sign-in-and-roles.md)): viewers read,
   analysts work the intelligence, and admins also change settings and manage people in **Settings → People**.
   People sign in through your OpenID Connect provider (Keycloak, Authentik, Entra ID, Google or Okta), with
@@ -85,6 +90,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   Each guide has a stable content hash and a one-hour review window. A changed or expired preview is
   refreshed before downloading; unchanged files keep the preview's version and original dates.
   [Guide identity and downloads](docs/THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
+  Default JSON now uses `insight-hunt-guide-2`: hypotheses, required data, example queries, result
+  criteria and sources have explicit fields. Markdown and PDF use those same validated planning facts.
+  All examples remain unverified. API clients can request the previous JSON shape with `version=1`
+  for one transition release. [Typed contract, schema and client transition](docs/HUNT_GUIDE_SCHEMA.md).
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
   hold the existing workflows.
   [Workflow and limits](docs/THREAT_HUNT.md)
@@ -328,10 +337,11 @@ Data survives container rebuilds in `insight_insight-data` (the exact Compose pr
 For a repeatable census of all nine hunt-guide kinds, run
 `python scripts/measure_hunt_guides.py --output guide-census.json` after installing the development
 dependencies. It uses only bundled catalogs and synthetic in-memory databases, records printed coverage
-and missing subjects, and reports a versioned partial documentation score. Missing structured query
-relevance, verification and freshness receive zero credit; the current maximum is 55/100. Reviewed
+and missing subjects, and reports a versioned partial documentation score. Its unchanged policy gives
+relevance, verification and freshness zero credit; the current maximum is 55/100. Reviewed
 [static archetype labels](docs/ACTOR_ARCHETYPES.md) cover all 178 bundled groups and support overlapping
-coverage and score summaries. Full R02 acceptance remains pending structured query provenance. See the
+coverage and score summaries. Version 2's typed evidence links do not earn additional credit under that
+policy; full R02 acceptance and R21 verification remain open. See the
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
 [score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
 

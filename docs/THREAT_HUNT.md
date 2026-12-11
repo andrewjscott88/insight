@@ -38,6 +38,28 @@ Official wheels and images embed their build commit. Unstamped development insta
 Developers may run `python scripts/stamp_build.py --commit COMMIT` before packaging, using the full
 lowercase source commit ID. [Design and limits](adr/0073-guide-identity-and-checked-downloads.md).
 
+## Typed plans and JSON compatibility (R17)
+
+Guides now use `insight-hunt-guide-2`. Each planned hunt has explicit fields for its question, required
+data, example queries, supporting and null results, follow-up checks, limits and sources. Markdown and
+PDF derive the playbook text from those same validated fields. Changing only a result criterion or
+guardrail changes the content hash and refreshes a previously reviewed preview.
+
+All hunts remain **unverified planning**. Example queries keep their fixed text, and required logs are
+marked **not assessed**. A guide with no selected example still contains a plan; Insight does not invent
+a query to fill the space. A supporting match needs review, and no matching results cannot resolve gaps
+in logging or coverage. No field means that a hunt has run, passed a test or reached a silver/gold tier.
+
+API clients receive version 2 by default. The authenticated `GET /api/hunt-guides/schema` route returns
+the generated JSON Schema and performs no stored write. For one transition release, request
+`?format=json&version=1` for the earlier JSON fields. That representation has its own content hash.
+Use a version 2 preview hash for Markdown/PDF downloads; version 1 is JSON only. The workspace continues
+to rebuild under current access before sending a file. No database migration or dependency is added.
+
+The [typed contract](HUNT_GUIDE_SCHEMA.md) explains fields, evidence kinds, bounds and offline rendering.
+R02's documentation score is unchanged; typed source links earn no additional credit under that policy.
+R21's verification harness and tiers remain separate work.
+
 ## Choose a starting point
 
 | Start from | API `kind` | What it uses |
@@ -376,8 +398,9 @@ See the [API reference](API.md#hunt-guide-previews-and-downloads), [curl example
 ## Partial Guide Quality Score (R02)
 
 The offline [guide census](TESTING.md#hunt-guide-census-r01) reports a **partial documentation-coverage
-score** under policy `guide-quality-documentation-1`. It uses the bounded guide JSON that the application
-already produces. The six fixed weights total 100, but the current export can earn at most **55** points.
+score** under policy `guide-quality-documentation-1`. The census continues to score the bounded legacy
+planning sections; it does not award credit for version 2's new typed evidence links. The six fixed
+weights total 100, but the current policy can award at most **55** points.
 This is a measurement policy, not a measured probability of success, query-verification tier, risk score
 or claim that a guide is ready for a particular environment. It adds no score badge or CI pass threshold.
 [ADR 0059](adr/0059-partial-guide-quality-score.md) records the decision and remaining acceptance.
@@ -388,8 +411,8 @@ Let `N` be the number of distinct printed sections containing query blocks, and 
 distinct `(language, exact query text)` pairs in them. Repeated lines and exact query blocks do not add
 credit. Sections with the same normalized line set and exact query-pair set count once, even if their
 titles differ. Prose whitespace is normalized; query whitespace is preserved. These are printed sections,
-not inferred hunt families. The export has no stable hunt identity with which to merge different
-translations spread across separate sections.
+not inferred hunt families. This policy does not use version 2 hunt IDs to merge different translations
+spread across separate sections. R17 adds typed plans without changing these scoring units.
 
 A content slot needs text beyond its label. Blank or punctuation-only text receives no credit, as do
 the explicit leading markers `TODO`, `TBD`, `N/A`, `NA`, `none`, `unknown`, `not available` and
@@ -402,7 +425,7 @@ one section cannot increase those two scores.
 | --- | --- | --- | --- |
 | Actionability | 30 | `30 × H / (5 × N)`. `H` counts filled hypothesis, numbered step, other possible cause, match-review and limits slots across the distinct query sections. Each slot counts at most once per section. | The named instruction slots are present; their correctness and effectiveness are not tested. |
 | Verification | 20 | `20 × 0 / Q`, currently zero with `unverified_pending_r21`. | The export has no query-bound verification event. Zero credit does not mean that all examples are invalid. |
-| Relevance | 15 | `15 × 0 / Q`, currently zero with `missing_structured_query_relevance`. | The export has no structured query-to-subject evidence binding. Technique IDs or an actor name in prose cannot earn credit. |
+| Relevance | 15 | `15 × 0 / Q`, currently zero with `missing_structured_query_relevance`. | This policy does not assess version 2's typed source links or award relevance credit. Technique IDs or an actor name in prose cannot earn credit. |
 | Context | 15 | `15 × (B + S + L) / 3`. `B` is filled **Why this hunt matters** text; `S` is at least one labelled `Source: http(s)://…` reference with a parseable hostname; `L` is filled **Gaps and limits** text. Each is zero or one. | Rationale, a reference and limits are documented. The reference is not fetched or verified, and a full subject description is not implied. |
 | Telemetry | 10 | `10 × D / N`, where `D` counts query sections with at least one filled `Requires:` line. | A data requirement is stated, not that its fields are correct or the operator has those logs. |
 | Freshness | 10 | `10 × 0 / Q`, currently zero with `missing_query_verification_time`. | No trusted verification clock is available. Guide creation, report-ingestion and catalog dates receive no credit. |
@@ -412,12 +435,13 @@ reason. Missing credit is never reassigned to the other components. `numerator` 
 units**, not a count of queries proven valid or invalid. Each component also records its denominator,
 weight, status, reasons and observed slot counts. Empty content cannot earn full coverage.
 
-The current query JSON contains only a title, language and text. Adjacent **Exact technique matches** or
-**Basis** prose is useful to a reader but cannot establish a machine-verifiable binding for this score.
-Likewise, words such as *silver* or *gold*, static-template membership, and recent, stale, future or
-unknown dates in prose cannot raise verification or freshness. R21 must supply appropriately bound
-evidence before a later policy can award that credit; this part does not invent its schema or an expiry
-window. Existing silver/gold census counts remain `null` and examples remain unrated.
+The legacy query records measured by this policy contain a title, language and text. Version 2 adds
+explicit template, technique and local evidence references; those source links receive no extra credit
+under `guide-quality-documentation-1`. Adjacent **Exact technique matches** or **Basis** prose still
+cannot establish scored relevance. Words such as *silver* or *gold*, static-template membership, and
+recent, stale, future or unknown dates cannot raise verification or freshness. R21 must supply bound
+verification evidence before a later policy can award that credit. R17 supplies no verification event
+or expiry policy. Existing silver/gold census counts remain `null`, and examples stay unverified.
 
 ### Exact arithmetic and aggregation
 
@@ -443,8 +467,9 @@ There is no combined headline average in which the much larger software catalog 
 Every current bundled group has one to three tags matched by exact ATT&CK ID; no label is inferred
 from a name or report text. Actors with several tags appear once in each matching bucket, so bucket
 totals are not additive. Non-actor attempts are excluded, and future unmapped actors remain in
-`unclassified_no_mapping`. Empty and seeded datasets stay separate. **R02 remains open** for
-structured query provenance: an actor label cannot prove query relevance, verification or freshness.
+`unclassified_no_mapping`. Empty and seeded datasets stay separate. **R02 remains open** for a policy
+that assesses bound query evidence; an actor label or typed source link alone cannot prove query
+relevance, verification or freshness.
 R03's regression threshold remains separate and unimplemented.
 
 ### Worked census examples

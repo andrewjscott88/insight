@@ -106,11 +106,21 @@ continues to apply.
   `measure_hunt_guides.py` runs the offline R01 census; `guide_quality.py` scores documented slots in
   bounded guide JSON under the partial R02 policy ([ADR 0059](adr/0059-partial-guide-quality-score.md)).
   Missing query relevance, verification and freshness earn zero with reasons. This measurement code adds
-  no runtime adapter, query execution or quality gate; full R02 remains open for structured query provenance.
+  no runtime adapter, query execution or quality gate. R17's typed evidence links do not change that
+  scoring policy; full R02 and R21 verification remain open.
   R04's test-only golden projection records selected query bundles and separately sourced family gaps
   for 13 named cases ([ADR 0061](adr/0061-golden-archetype-baselines.md)). It changes no runtime selection.
   `guide_archetypes.py` groups R01 actor/item coverage counts and R02 macro-means by explicit, overlapping
   static tags, with separate datasets and an unmapped bucket ([ADR 0060](adr/0060-sourced-actor-archetypes.md)).
+
+## Actor name review
+
+`actor_alias_candidates.py` derives a small, reviewed candidate set from exact catalog clauses and references.
+`services/actor_aliases.py` owns labelled, audited approval/rejection rows and revision-checked writes;
+`services/actors.py` resolves only current, visible approvals into matching names. A candidate's source hash
+is its review identity, so a changed source cannot inherit approval. Same-cluster names and partial-overlap
+relations remain distinct, and no identities or report links merge. Migration `0037` stores review decisions;
+[ADR 0076](adr/0076-reviewed-actor-aliases.md) records the boundary.
 
 ## Evidence and deduplication
 
@@ -296,8 +306,8 @@ in advanced Settings; existing case/product views and hunt packages are composed
 `services/hunt_guides.py` and `services/hunt_guide_subjects.py` gather bounded, TLP-filtered subject/evidence
 metadata for nine starting kinds. `hunt_guide_industries.py` shares the sector candidate/report selection
 with focused briefs and preserves source claims and match reasons. `hunt_guide_plan.py` supplies fixed
-planning steps and pinned ATT&CK references; `hunt_guide.py` bounds the DTO and renders Markdown/PDF
-with the existing writer.
+planning steps and pinned ATT&CK references; `hunt_guide.py` bounds the service DTO and delegates its
+validated projection to pure Markdown/PDF renderers using the existing writer.
 Industry guide group order uses source category, newest visible explicit report link, catalog update
 and stable ID. The shared bounded scan supplies recency without an extra query. Technique counts include
 all eligible sector groups and deduplicate analyst records referring to one catalog ID; other kinds
@@ -328,6 +338,24 @@ limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, cove
 `web/routes/hunt_guides.py` and `ui/threat_hunt.py` share those services. Reads use the stricter instance and
 caller ceiling. Hidden and absent subjects look the same; the aggregate label covers contributing evidence
 and cap metadata. Explicit links stay distinct from theme matches and never imply attribution.
+
+R17's immutable records in `hunt_guide_hunts.py` model hypotheses, requirements, fixed examples, criteria,
+pivots, guardrails and six evidence kinds. `hunt_guide_structured.py` projects already selected templates
+and visible evidence into these records; it never parses rendered prose to recover facts.
+`hunt_guide_schema.py` validates the closed `HuntGuideV2` contract and generates the published JSON Schema.
+Cross-field checks enforce local references, selected techniques, unique IDs, label consistency and
+shared bounds. Readiness remains `unverified_planning`; examples remain `unverified` and log availability
+`not_assessed`.
+
+`hunt_guide_payload.py` defines the two explicit representations. Default version 2 contains typed hunts
+and omits their duplicate legacy prose. `hunt_guide_display.py` derives display sections from supplied
+typed facts, and `hunt_guide_render.py` renders them without service reads, catalog lookups or side effects.
+The authenticated READ schema route returns the contract without an audit write. Version 1 remains
+JSON-only for one transition release with its previous nested shapes and its own canonical hash.
+`expected_hash` checks the requested representation. Every typed-only change affects version 2 identity
+and reviewed-preview checks. The schema artifact, compatibility boundary and semantic validation are
+documented in [HUNT_GUIDE_SCHEMA](HUNT_GUIDE_SCHEMA.md) and
+[ADR 0077](adr/0077-typed-hunt-guide-contract.md). No migration or dependency is added.
 
 `hunt_guide_sources.py` projects bounded public catalog source metadata; its service sibling computes
 current, visible link state and includes contributing report/link labels even beyond the guide's report

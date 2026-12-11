@@ -26,7 +26,7 @@ def test_both_public_subject_services_finalize_the_same_bounded_identity(db: Ses
     assert direct == shared
     assert direct.id
     assert len(direct.content_hash) == 64
-    assert direct.schema_version == 'insight-hunt-guide-1'
+    assert direct.schema_version == 'insight-hunt-guide-2'
     assert direct.valid_until
     assert direct.attack_release
 

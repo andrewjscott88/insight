@@ -24,8 +24,8 @@ make **every** hunt guide great, not only Salt Typhoon. Tracking issue [#154](ht
 and acceptance criteria. Baseline (2026-12-04): 124 of 178 groups get at least one playbook and 54 get none, but the
 playbooks are eight Windows templates covering 5.5% of group-technique pairs; no hunt is tiered; seven of nine guide
 kinds have no queries. Targets after P3: silver or gold hunts for 95% of groups, at least half of printed hunts gold,
-a CI quality gate (R03) that blocks regressions. The proposal is a machine-readable `insight-hunt-guide-2` document
-(hypotheses, data requirements, Sigma/SPL/KQL/ES|QL, outcome rules, silver/gold tiers, STIX and Shift mapping) so a
+a CI quality gate (R03) that blocks regressions. R17 supplies the typed `insight-hunt-guide-2` planning
+foundation. The remaining proposal adds query conversion, verification tiers, STIX and Shift mapping so a
 human-approved, read-only agent can run hunts, plus environment tailoring from a metadata-only telemetry inventory.
 [ADR 0049](docs/adr/0049-actionable-actor-hunts.md) (no runtime model content) stays in force. Nothing here adds
 telemetry execution inside Insight.
@@ -41,7 +41,7 @@ telemetry execution inside Insight.
   Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
   all six weights and reports per-guide/per-kind results. Missing relevance, verification and freshness
   earn zero, limiting current credit to 55/100. R05 supplies sourced, populated archetype aggregates;
-  structured query provenance remains outstanding, so full R02 acceptance stays open.
+  R17's typed evidence links do not change that policy or award more credit. Full R02 acceptance stays open.
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
   Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
@@ -83,11 +83,20 @@ telemetry execution inside Insight.
   Stable content hashes, source-build/catalog metadata and review deadlines are shared by preview and
   exports. Current-access rebuilds must match the preview, otherwise review is required again.
   [Identity and API preconditions](docs/THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
-- [ ] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation. Depends on: none.
+- [x] [#144](https://github.com/andrewjscott88/insight/issues/144) **R16** (M) Alias candidates with overlap relation.
+  Seven exact-source candidates cover three alias-empty catalog groups. Matching requires a current,
+  visible analyst approval; partial overlap never becomes a same-cluster claim or a group merge.
+  Reviews are audited, labelled, revision-checked and invalidated by changed source identity.
+  [Workflow, coverage and limits](docs/ACTOR_ALIAS_REVIEW.md); [ADR 0076](docs/adr/0076-reviewed-actor-aliases.md).
 
 **P2 Foundations**
 
-- [ ] [#145](https://github.com/andrewjscott88/insight/issues/145) **R17** (L) insight-hunt-guide-2 typed model and JSON Schema. Depends on: R15.
+- [x] [#145](https://github.com/andrewjscott88/insight/issues/145) **R17** (L) insight-hunt-guide-2 typed model and JSON Schema.
+  Default version 2 plans have typed hypotheses, requirements, examples, criteria, pivots, guardrails and
+  local evidence links. Pure Markdown/PDF rendering and content hashes use those validated facts.
+  Authenticated schema reads add no write; legacy JSON remains for one transition release with its own
+  hash. All examples stay unverified, and R02/R21 remain open.
+  [Contract and compatibility](docs/HUNT_GUIDE_SCHEMA.md); [ADR 0077](docs/adr/0077-typed-hunt-guide-contract.md).
 - [ ] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Depends on: R17.
 - [ ] [#164](https://github.com/andrewjscott88/insight/issues/164) **R19** (M) Selection by data component and telemetry family. Depends on: R18.
 - [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18. Also covers RM-20: every stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed subprocess.
