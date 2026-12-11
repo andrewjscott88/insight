@@ -1,0 +1,101 @@
+{
+  "format": "insight-hunt-template-1",
+  "id": "scheduled-task",
+  "order": 3,
+  "title": "Check new scheduled-task commands",
+  "technique_ids": [
+    "T1053.005"
+  ],
+  "data_components": [
+    {
+      "id": "DC0032",
+      "name": "Process Creation"
+    }
+  ],
+  "telemetry_family": "endpoint-process",
+  "platforms": [
+    "Windows"
+  ],
+  "attack_source": {
+    "version": "20.1",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
+  },
+  "family": "persistence",
+  "priority": 30,
+  "hypothesis": "A new task may launch an unapproved command on a schedule or at sign-in.",
+  "prerequisites": [
+    "Windows process creation with full command lines, parent process, account, host and time.",
+    "Defender: DeviceProcessEvents. Splunk: mapped CIM Endpoint.Processes; process is the command line.",
+    "Elastic and Security Onion: ECS process start events, with process.name, process.command_line, process.parent.name and process.args as separate argument values. Check these fields in a known event.",
+    "Task Scheduler events and task definitions help confirm creation and execution."
+  ],
+  "steps": [
+    "Search for task creation commands and record the task name, account and requested action.",
+    "Inspect the task definition for its trigger, run-as identity, executable and arguments.",
+    "Compare the action path and creation time with approved installers and change records.",
+    "Find task execution events and the resulting process tree to establish whether it actually ran."
+  ],
+  "false_positives": [
+    "Application installers, update agents and scheduled administration."
+  ],
+  "triage": [
+    "Keep the task definition, creator process and execution timeline. Escalate unapproved actions or unexpected privileged run-as accounts."
+  ],
+  "limits": "A schtasks command may fail. This query does not cover tasks created through other APIs, management tools or PowerShell.",
+  "sources": [
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1053/005/",
+    "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-create"
+  ],
+  "sigma_source": {
+    "status": "source_only",
+    "path": "sigma/scheduled-task.yml",
+    "sha256": "a6e27454a2b1fbaca00bb3b5db6af8ea6144647fbfbeaf0b2c58188a7e8cb9fc",
+    "rule_id": "d13bc867-3861-5753-9027-d90c576b1dc9",
+    "derivation": "Authored from the existing reviewed starter intent and its cited schema/technique references.",
+    "limitations": "This is an unverified Sigma draft. Per-backend field mapping, conversion equivalence, false-positive rates and operational correctness are not established."
+  },
+  "backend_overrides": [
+    {
+      "language": "kql",
+      "title": "Microsoft Defender KQL",
+      "schema_profile": "defender-device-events",
+      "text": "DeviceProcessEvents\n| where Timestamp >= ago(7d)\n| where FileName =~ \"schtasks.exe\"\nand ProcessCommandLine matches regex @\"(?i)(^|\\s)/create(\\s|$)\"\n| project Timestamp, DeviceId, DeviceName, AccountName, FileName, FolderPath,\n    ProcessCommandLine, ProcessId, ProcessCreationTime,\n    InitiatingProcessFileName, InitiatingProcessCommandLine, ReportId\n| top 200 by Timestamp desc",
+      "sha256": "2d50ad1834322fcda270d97bff159d7b3ff89fd5aa732c55634dfdba739cd9ff",
+      "reason": "Legacy Defender table predicates are retained. Sigma Image and CommandLine need a reviewed field pipeline; no conversion equivalence is established."
+    },
+    {
+      "language": "spl",
+      "title": "Splunk SPL - CIM",
+      "schema_profile": "splunk-cim",
+      "text": "| tstats summariesonly=false fillnull_value=\"unknown\"\n    count min(_time) as first_seen max(_time) as last_seen\n    from datamodel=Endpoint.Processes\n    where earliest=-7d latest=now Processes.process_name=\"schtasks.exe\"\n    by Processes.dest Processes.user Processes.process_name Processes.process\n       Processes.parent_process_name Processes.process_guid\n| rename Processes.* AS *\n| where lower(process_name)=\"schtasks.exe\"\nAND match(process,\"(?i)(^|\\\\s)/create(\\\\s|$)\")\n| sort 200 - last_seen\n| convert ctime(first_seen) ctime(last_seen)",
+      "sha256": "96ef0e9fbcf0a25bd19edf4b3bd7a8b982cc92f862a6a1fbb1fec10f09d3633f",
+      "reason": "Legacy CIM aggregation or the documented Sysmon exception is retained. Sigma event predicates do not establish equivalent aggregation, fields or time bounds."
+    },
+    {
+      "language": "elastic-eql",
+      "title": "Elastic EQL - ECS",
+      "schema_profile": "ecs",
+      "text": "process where event.type == \"start\" and\n  process.name : \"schtasks.exe\"\n  and process.args : \"/create\"",
+      "sha256": "d7bed9d0ee872ea43b828c911d9b901bc52236fda6f1537fe03984c4fb93ca7d",
+      "reason": "Legacy ECS predicates are retained. Image paths, parsed process.args and command-line regular expressions have different field and matching semantics."
+    },
+    {
+      "language": "security-onion",
+      "title": "Security Onion Hunt - OQL",
+      "schema_profile": "ecs",
+      "text": "event.category:process\nAND event.type:start\nAND (\nprocess.name:/[Ss][Cc][Hh][Tt][Aa][Ss][Kk][Ss]\\.[Ee][Xx][Ee]/\nAND process.args:/\\/[Cc][Rr][Ee][Aa][Tt][Ee]/\n)\n| sortby @timestamp",
+      "sha256": "074dc130891e74fe78d58e0582f58f6fb1490c06fadf5a7a66203fe545308a7a",
+      "reason": "Legacy OQL and Lucene expressions are retained. Sigma regular expressions do not establish equivalent Lucene escaping, case handling or field mappings."
+    }
+  ],
+  "fixtures": {
+    "status": "unverified_expectations",
+    "path": "fixtures/scheduled-task.json",
+    "sha256": "8ef1bf8b12826eff8268f0b158930276ee631b139ca3211a9205ad23e6837363",
+    "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
+  },
+  "tier": "unverified"
+}

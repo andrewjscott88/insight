@@ -1,0 +1,49 @@
+{
+  "format": "insight-hunt-template-fixtures-1",
+  "template_id": "archive-utility",
+  "sigma_rule_id": "32eb1237-3f11-53fb-a114-11c13d2f3726",
+  "evaluation": "not_run",
+  "limitations": "Synthetic single-event field mappings describe intended candidates and counterexamples. No rule or backend has evaluated them; a candidate is not a maliciousness verdict.",
+  "cases": [
+    {
+      "id": "archiver-add",
+      "description": "Synthetic archiver add input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\7z.exe",
+        "CommandLine": "7z.exe a synthetic.7z synthetic.txt",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "makecab-command",
+      "description": "Synthetic makecab command input; expected outcome is an author assertion, not an executed result.",
+      "expected": "candidate",
+      "event": {
+        "Image": "C:\\Windows\\System32\\makecab.exe",
+        "CommandLine": "makecab.exe synthetic.txt synthetic.cab",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "extract-not-add",
+      "description": "Synthetic extract not add input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\7z.exe",
+        "CommandLine": "7z.exe x synthetic.7z a",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    },
+    {
+      "id": "add-not-first-argument",
+      "description": "Synthetic add not first argument input; expected outcome is an author assertion, not an executed result.",
+      "expected": "no_candidate",
+      "event": {
+        "Image": "C:\\Synthetic\\7z.exe",
+        "CommandLine": "7z.exe l a",
+        "ParentImage": "C:\\Windows\\explorer.exe"
+      }
+    }
+  ]
+}

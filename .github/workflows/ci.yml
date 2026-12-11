@@ -48,7 +48,7 @@ jobs:
           pip install "uv==${UV_VERSION}"
       - run: pip check
       - run: ruff check src tests scripts
-      - run: ruff format --check src tests scripts
+      - run: ruff format --check src tests scripts --diff
       - run: mypy
       - name: Extraction quality with 95% intervals
         run: |
@@ -183,6 +183,9 @@ jobs:
           /tmp/runtime/bin/pip install --no-deps --no-index dist/*.whl
           /tmp/runtime/bin/pip check
           /tmp/runtime/bin/insight --version
+      - name: Validate installed hunt template resources
+        working-directory: /tmp
+        run: /tmp/runtime/bin/python "${GITHUB_WORKSPACE}/scripts/check_hunt_templates.py"
       - name: Upgrade the oldest release fixture with the installed wheel
         run: |
           cp tests/fixtures/releases/insight-0.1.0.sqlite3 /tmp/upgrade.db

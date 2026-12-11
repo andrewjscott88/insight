@@ -199,6 +199,13 @@ encoded PowerShell, possible LSASS dump commands, password-filter registry chang
 Run/RunOnce keys, WMI child processes, DLL loads from user/data folders and archive tools. It is a reviewed
 starter set, not complete technique coverage.
 
+The eight starters and all 32 backend examples live in the [packaged template catalog](HUNT_TEMPLATES.md).
+Each data record names its stable ID, pinned ATT&CK components, telemetry family and Windows platform.
+Authored Sigma drafts and synthetic fixture expectations provide inputs for later conversion and
+verification work. They have not been evaluated and do not establish equivalence with the legacy examples.
+All eight templates retain the `unverified` tier. Editing the catalog requires the documented schema,
+source-hash and relationship checks; no runtime upload or source download is added.
+
 Selection considers the actor's whole direct technique list in the pinned ATT&CK catalog, plus exact tags
 on current, visible reports explicitly linked to the actor. Linked-report matches come first, followed by
 a fixed priority; at most one playbook from each behavior family is selected. The plan explains supported

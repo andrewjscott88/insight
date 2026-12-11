@@ -1,0 +1,50 @@
+{
+  "title": "Investigate possible credential dump commands",
+  "id": "50ed30e5-77c7-5194-af27-2906fa6755dd",
+  "status": "experimental",
+  "description": "A process may be trying to collect memory from the Windows credential service. Source-only planning draft; no backend conversion, fixture evaluation or operational verification has run.",
+  "license": "MIT",
+  "references": [
+    "https://github.com/andrewjscott88/insight/blob/bbf3054eb9c68c22d3e5b985effc625d3ce4ab75/src/insight/hunt_queries.py",
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1003/001/",
+    "https://learn.microsoft.com/en-us/sysinternals/downloads/procdump"
+  ],
+  "author": "Insight contributors",
+  "date": "2026-12-10",
+  "tags": [
+    "attack.credential_access",
+    "attack.t1003.001"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows",
+    "definition": "Synthetic source contract uses canonical Sigma Windows fields. Review product mapping before conversion or use."
+  },
+  "detection": {
+    "selection_procdump": {
+      "Image|endswith": [
+        "\\procdump.exe",
+        "\\procdump64.exe",
+        "\\procdump64a.exe"
+      ],
+      "CommandLine|contains": "lsass"
+    },
+    "selection_comsvcs": {
+      "Image|endswith": "\\rundll32.exe",
+      "CommandLine|contains": "comsvcs",
+      "CommandLine|re|i": "minidump"
+    },
+    "condition": "selection_procdump or selection_comsvcs"
+  },
+  "fields": [
+    "Image",
+    "CommandLine",
+    "ParentImage"
+  ],
+  "falsepositives": [
+    "Authorized diagnostics, crash collection and incident-response work."
+  ],
+  "level": "informational"
+}

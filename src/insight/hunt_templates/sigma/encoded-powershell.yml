@@ -1,0 +1,44 @@
+{
+  "title": "Check encoded PowerShell launches",
+  "id": "bd08f821-eda2-5e30-ad89-71069b48c345",
+  "status": "experimental",
+  "description": "An encoded PowerShell launch may hide a script that needs review. Source-only planning draft; no backend conversion, fixture evaluation or operational verification has run.",
+  "license": "MIT",
+  "references": [
+    "https://github.com/andrewjscott88/insight/blob/bbf3054eb9c68c22d3e5b985effc625d3ce4ab75/src/insight/hunt_queries.py",
+    "https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table",
+    "https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint",
+    "https://attack.mitre.org/techniques/T1059/001/",
+    "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe?view=powershell-7.4"
+  ],
+  "author": "Insight contributors",
+  "date": "2026-12-10",
+  "tags": [
+    "attack.execution",
+    "attack.t1059.001"
+  ],
+  "logsource": {
+    "category": "process_creation",
+    "product": "windows",
+    "definition": "Synthetic source contract uses canonical Sigma Windows fields. Review product mapping before conversion or use."
+  },
+  "detection": {
+    "selection_encoded": {
+      "Image|endswith": [
+        "\\powershell.exe",
+        "\\pwsh.exe"
+      ],
+      "CommandLine|re|i": "(^|[ \\t])-(e|ec|enc|encodedcommand)[ \\t]+"
+    },
+    "condition": "selection_encoded"
+  },
+  "fields": [
+    "Image",
+    "CommandLine",
+    "ParentImage"
+  ],
+  "falsepositives": [
+    "Software deployment, management agents and approved administration scripts."
+  ],
+  "level": "informational"
+}

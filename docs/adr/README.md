@@ -74,3 +74,4 @@ superseded ones are marked, never deleted.
 | [0072](0072-copyable-guide-references.md) | Explicit copyable references and identifiers in hunt-guide exports | Accepted |
 | [0073](0073-guide-identity-and-checked-downloads.md) | Stable guide identity and current-access checks before preview-matched downloads | Accepted |
 | [0074](0074-complete-sqlite-test-batches.md) | Complete SQLite file batches with reconciled branch coverage | Accepted |
+| [0078](0078-data-driven-hunt-templates.md) | Closed data-driven hunt templates with source drafts and unevaluated fixtures | Accepted |

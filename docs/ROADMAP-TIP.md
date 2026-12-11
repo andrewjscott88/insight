@@ -20,6 +20,14 @@ The unreleased actor-playbook enhancement supplies concrete, evidence-backed hun
 Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 ([ADR 0049](adr/0049-actionable-actor-hunts.md)). It adds no telemetry execution or new TIP milestone.
 
+- [x] **R18** ([#146](https://github.com/andrewjscott88/insight/issues/146)):
+  the [packaged template catalog](HUNT_TEMPLATES.md) replaces Python literals with eight validated data
+  records while retaining all 32 query texts and the existing `HuntTemplate`/`GuideQuery` boundary.
+  Each declares pinned ATT&CK components, platforms, a telemetry family, backend overrides, a Sigma
+  source draft and synthetic fixture expectations. Eight drafts and 27 expectations remain explicitly
+  unverified; source-format checks provide no conversion or execution evidence. R17 is the planned
+  schema consumer, but this loader does not require its unmerged implementation. R20/R21 still own
+  conversion equivalence and verification tiers ([ADR 0078](adr/0078-data-driven-hunt-templates.md)).
 - [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps

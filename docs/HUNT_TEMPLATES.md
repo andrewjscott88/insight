@@ -1,0 +1,169 @@
+# Packaged hunt templates (R18)
+
+Insight's eight Windows starters are data files in `src/insight/hunt_templates/`. Their existing
+playbook prose, selection priorities and 32 Defender KQL, Splunk SPL, Elastic EQL and Security Onion
+Hunt examples are preserved. Guide builders consume the same `HuntTemplate` and `GuideQuery` DTOs.
+The catalog has no upload endpoint, telemetry connection, model call or detection-rule execution.
+
+Each template also supplies an authored Sigma source draft and synthetic event expectations for later
+conversion and verification work. These are inputs, not results: every source has `status: source_only`,
+every fixture reference has `status: unverified_expectations`, every fixture file has
+`evaluation: not_run`, and every template has `tier: unverified`. No silver/gold claim is accepted.
+
+## Files and stable identities
+
+For the stable ID `encoded-powershell`, the three resource paths are:
+
+- `hunt_templates/encoded-powershell.yml`: metadata, prose and exact backend overrides.
+- `hunt_templates/sigma/encoded-powershell.yml`: the experimental Sigma source draft.
+- `hunt_templates/fixtures/encoded-powershell.json`: authored candidate/non-candidate event expectations.
+
+IDs are lowercase ASCII slugs, at most 80 characters. The metadata filename and both material paths
+must match the ID exactly. A source rule has its own stable UUID, repeated in the metadata and fixture
+file; the eight initial UUIDs use UUID5 with the URL namespace and
+`https://github.com/andrewjscott88/insight/hunt-templates/<id>/sigma/1` as the name. A template rename
+or rule-ID replacement is an identity change and requires explicit review.
+
+The `.yml` files use the **JSON subset of YAML 1.2**: UTF-8 JSON objects, quoted keys and strings,
+arrays, and JSON scalar syntax. Authors may use `json.dumps(..., indent=2)` to write them. General YAML
+features are deliberately unavailable: no aliases, anchors, tags, merge keys, comments, implicit type
+coercion or multiple documents. Duplicate object keys and non-finite numbers are rejected. Python's
+standard JSON parser supplies this data-only boundary without adding a runtime dependency.
+
+The published closed structural contracts are:
+
+| Contract | Documentation copy | Installed resource |
+| --- | --- | --- |
+| Template metadata | [insight-hunt-template-1.schema.json](schemas/insight-hunt-template-1.schema.json) | `data/hunt-template.schema.json` |
+| Authored Sigma subset | [insight-hunt-template-sigma-1.schema.json](schemas/insight-hunt-template-sigma-1.schema.json) | `data/hunt-template-sigma.schema.json` |
+| Synthetic expectations | [insight-hunt-template-fixtures-1.schema.json](schemas/insight-hunt-template-fixtures-1.schema.json) | `data/hunt-template-fixtures.schema.json` |
+
+The Pydantic models in `hunt_template_schema.py` and `hunt_template_sources.py` generate these schemas.
+Their loader adds checks that JSON Schema alone cannot express: exact hashes, distinct list identities,
+valid dates, printable strings, source/fixture references and pinned ATT&CK relationships. Passing a
+structural schema is only one part of catalog validation.
+
+## Required metadata
+
+All fields are required; unknown fields are errors at every declared object boundary.
+
+| Field | Meaning |
+| --- | --- |
+| `format`, `id`, `order` | `insight-hunt-template-1`, stable identity, and unique catalog order from 0 to 63. |
+| `title`, `hypothesis`, `prerequisites`, `steps`, `false_positives`, `triage`, `limits` | Existing fixed analyst guidance, with bounded nonblank printable text. |
+| `technique_ids` | Exact ATT&CK techniques; no parent/sub-technique inference. |
+| `data_components` | Exact component IDs and names from the pinned primary ATT&CK snapshot. |
+| `telemetry_family`, `platforms` | Named log family and platforms needed by the template. These are distinct from selection behavior families. |
+| `attack_source` | Primary snapshot version, immutable commit URL and SHA-256. |
+| `family`, `priority` | Existing behavior-family and priority selection policy, retained without change. |
+| `sources` | Existing public HTTPS references, with no credentials, port, fragment or whitespace. References are not fetched. |
+| `sigma_source` | Source-only status, path, exact file SHA-256, stable rule UUID, derivation and limitations. |
+| `backend_overrides` | One to four unique supported languages, each with a title, schema profile, literal query text, exact text SHA-256 and override reason. |
+| `fixtures` | Unverified-expectations status, path, exact file SHA-256 and limitations. |
+| `tier` | Only `unverified` is supported by this version. |
+
+The loader bounds each metadata, source and fixture file to 64,000 bytes; it accepts at most 64 templates
+and at most 1,000,000 combined metadata bytes. Sources and fixtures have separate per-file bounds.
+Lists, maps and text lengths also have schema limits. Query overrides retain the guide's existing
+2,500-character, 40-line and 100-column limits, with printable ASCII plus newlines. No query is shortened
+to make it fit. Prose rejects controls, surrogates, edge whitespace and blank strings.
+
+`catalog()` validates the complete set before returning immutable metadata records, then caches that
+package snapshot. Invalid or absent resources fail explicitly; there is no fallback to stale Python
+literals. `catalog_sha256()` hashes canonical metadata in declared order. It includes the source and
+fixture hashes and every override, so changes to those inputs change catalog identity. Metadata
+whitespace and filesystem iteration order do not affect that identity. Source/fixture hashes cover
+their exact bytes, so reformatting either requires updating its reference hash. None of these hashes
+is an authenticity signature.
+
+## Pinned ATT&CK relationships
+
+The templates cite the bundled Enterprise ATT&CK 20.1 source at commit
+`a8db2f52eb933c9c99060c123e088b3326d3a607`, SHA-256
+`539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5`.
+The loader compares that source to `data/actors.json`, checks component names, and requires a bundled
+detection-strategy witness for each technique/component pair and every declared platform. The check
+uses the shipped snapshot even if an operator later syncs a different threat library.
+
+| Template | Technique | Component | Telemetry family |
+| --- | --- | --- | --- |
+| `encoded-powershell` | T1059.001 | DC0032 — Process Creation | `endpoint-process` |
+| `lsass-dump-command` | T1003.001 | DC0032 — Process Creation | `endpoint-process` |
+| `password-filter` | T1556.002 | DC0063 — Windows Registry Key Modification | `endpoint-registry` |
+| `scheduled-task` | T1053.005 | DC0032 — Process Creation | `endpoint-process` |
+| `run-key` | T1547.001 | DC0063 — Windows Registry Key Modification | `endpoint-registry` |
+| `wmi-child-process` | T1047 | DC0032 — Process Creation | `endpoint-process` |
+| `dll-user-path` | T1574.001 | DC0016 — Module Load | `endpoint-module-load` |
+| `archive-utility` | T1560.001 | DC0032 — Process Creation | `endpoint-process` |
+
+All eight declare Windows. An ATT&CK detection-strategy link supports a planning relationship; it does
+not establish backend correctness, complete technique coverage or evidence that an actor performed it.
+Primary data: [pinned MITRE Enterprise ATT&CK 20.1](https://raw.githubusercontent.com/mitre-attack/attack-stix-data/a8db2f52eb933c9c99060c123e088b3326d3a607/enterprise-attack/enterprise-attack-20.1.json).
+
+## Source drafts, overrides and fixture expectations
+
+The eight Sigma files are original MIT-licensed drafts derived from the existing starter intents.
+They use Windows `process_creation`, `registry_set` or `image_load` categories and canonical field names
+such as `Image`, `CommandLine`, `ParentImage`, `TargetObject` and `ImageLoaded`. The local closed subset
+allows named selection maps, string/list values, `endswith`, `contains`, `re`, `re|i` and an OR condition
+that references every declared selection exactly once. Unsupported operators require a reviewed
+contract change. Fields used in selections or fixtures must be declared by the source; technique tags
+and rule identities must agree with the metadata. Structural checks do not compile regexes or evaluate
+conditions.
+
+The 27 synthetic cases contain bounded single-event maps and authored `candidate` or `no_candidate`
+expectations. Each rule has both kinds. Cases include expected starter patterns and nearby exclusions,
+such as wrong process parents, command-flag boundaries, registry child keys, `RunOnceEx`, non-DLL files
+and archive extraction. They use invented paths and contain no deployment telemetry. A candidate means
+an intended search match, never a malicious verdict or attribution. These expectations have not run
+through a Sigma engine or any backend; `evaluation: not_run` is enforced by the model.
+
+All 32 existing queries stay as explicit overrides because source conversion has not established their
+equivalence. Each override names its mapping profile and reason. Defender uses its native process,
+registry and image-load tables; SPL includes CIM aggregation and a raw Sysmon image-load exception;
+Elastic uses ECS fields and parsed arguments; Security Onion uses Lucene escaping and its own mappings.
+A single-event Sigma draft does not encode every time/result cap, aggregation, path representation,
+tokenization or case behavior in those legacy examples. Regex and argument handling need backend review.
+
+R20 receives actual source and fixture inputs from this catalog, but still owns conversion pipelines,
+backend-specific mappings and review of differences between generated queries and legacy overrides.
+R21 owns an approved verification harness and evidence-backed tiers. This change supplies neither a
+conversion result nor a verification receipt, and does not alter R02 quality-credit rules.
+
+Sigma's primary contracts were reviewed at commit `ba9251aa834b11a70dbf80836b453dba99c5159e`:
+[rule specification](https://github.com/SigmaHQ/sigma-specification/blob/ba9251aa834b11a70dbf80836b453dba99c5159e/specification/sigma-rules-specification.md),
+[modifiers](https://github.com/SigmaHQ/sigma-specification/blob/ba9251aa834b11a70dbf80836b453dba99c5159e/specification/sigma-appendix-modifiers.md),
+[taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/ba9251aa834b11a70dbf80836b453dba99c5159e/specification/sigma-appendix-taxonomy.md),
+and [structural JSON Schema](https://github.com/SigmaHQ/sigma-specification/blob/ba9251aa834b11a70dbf80836b453dba99c5159e/json-schema/sigma-detection-rule-schema.json).
+The published upstream schema at that commit labels itself V2.0.0; its successful structural validation
+does not certify a Sigma 2.1 converter or detection engine.
+
+## Authoring and validation
+
+1. Review the fixed hunt intent and primary ATT&CK component/platform relationship. Keep behavior-family
+   selection and telemetry-family metadata distinct. Do not infer a missing source relationship.
+2. Edit the metadata, source draft and synthetic expectations together. Preserve existing IDs. Describe
+   mapping and equivalence limits in each override rather than treating a generated query as reviewed.
+3. Recompute the exact UTF-8 query hashes and exact source/fixture byte hashes with SHA-256. Keep tier,
+   source status and fixture evaluation explicit. Changing a hash does not validate behavior.
+4. Run the structural/resource check and focused tests with the project's locked environment:
+
+   ```sh
+   python scripts/check_hunt_templates.py
+   pytest tests/unit/test_hunt_template_catalog.py tests/unit/test_hunt_template_sources.py
+   pytest tests/unit/test_hunt_query_patterns.py tests/unit/test_hunt_query_elastic.py
+   ```
+
+5. If the contract changes, regenerate all three installed/documentation schema pairs from their model
+   functions and review the schema diff. Preserve the full repository quality, coverage and security gates.
+
+The clean-wheel CI check runs outside the checkout against the installed wheel and requires all resource
+files and all generated schema artifacts to agree. Regression tests compare every legacy playbook and
+query against hashes captured from main commit `bbf3054eb9c68c22d3e5b985effc625d3ce4ab75`.
+Do not update that baseline merely to make a changed query pass: such a change needs its own intentional
+behavior review. Resource validation is separate from the full application/API/UI acceptance suite.
+
+R18's roadmap dependency on R17 describes the intended structured-guide consumer. The implementation
+retains the pre-existing DTO boundary and can be reviewed independently of R17; it does not copy or require
+R17 source. Selection, rendering, TLP handling and publication behavior remain with their existing modules.
+The design decision is [ADR 0078](adr/0078-data-driven-hunt-templates.md).

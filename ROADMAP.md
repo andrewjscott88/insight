@@ -85,7 +85,11 @@ telemetry execution inside Insight.
 **P2 Foundations**
 
 - [ ] [#145](https://github.com/andrewjscott88/insight/issues/145) **R17** (L) insight-hunt-guide-2 typed model and JSON Schema. Depends on: R15.
-- [ ] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Depends on: R17.
+- [x] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Planned dependency: R17.
+  Eight packaged templates preserve all 32 legacy queries and add pinned data-component metadata,
+  eight Sigma source drafts and 27 unevaluated fixture expectations. Closed schemas and installed-package
+  checks validate the inputs. The loader preserves the existing DTO boundary and can land independently
+  of R17; conversion equivalence and verification tiers remain R20/R21. [Catalog contract](docs/HUNT_TEMPLATES.md).
 - [ ] [#164](https://github.com/andrewjscott88/insight/issues/164) **R19** (M) Selection by data component and telemetry family. Depends on: R18.
 - [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18. Also covers RM-20: every stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed subprocess.
 - [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.

@@ -54,6 +54,15 @@ run. See [ADR 0074](adr/0074-complete-sqlite-test-batches.md) for coverage and a
 
 ## Principles
 
+R18's [template contract](HUNT_TEMPLATES.md) has separate metadata, Sigma-draft and fixture-declaration
+schemas. `tests/unit/test_hunt_template_catalog.py` and `test_hunt_template_sources.py` cover invalid
+fields/types/claims, source hashes, pinned ATT&CK relationships, bounded reads, deterministic identities
+and preservation of all eight legacy records and 32 query texts. These checks never evaluate Sigma
+conditions or synthetic expectations. The clean-wheel CI job also runs
+`python scripts/check_hunt_templates.py` from outside the checkout with the installed interpreter,
+so missing package resources or stale schemas fail the build. This check reports the eight drafts and
+27 unevaluated expectations separately from backend examples; it provides no verification-tier credit.
+
 Actor-playbook checks cover exact evidence selection, four-platform code bounds and preservation, hidden
 evidence, current-access copy/download behavior and the public read-only path. Literal query fixtures check
 escaping and match boundaries offline; they do not claim a tenant search has run. Inspect exported PDFs
