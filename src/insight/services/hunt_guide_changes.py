@@ -47,7 +47,7 @@ def _parent(db: Session, package_id: str, max_tlp: str | None) -> Mapping[str, A
     )
     if row is None:
         raise LookupError(_MISSING)
-    return row
+    return {str(key): value for key, value in row.items()}
 
 
 def _row(db: Session, package_id: str, *, content_hash: str | None = None) -> Mapping[str, Any] | None:
@@ -55,7 +55,8 @@ def _row(db: Session, package_id: str, *, content_hash: str | None = None) -> Ma
     stmt = select(table).where(table.c.package_id == package_id)
     if content_hash is not None:
         stmt = stmt.where(table.c.content_hash == content_hash)
-    return db.execute(stmt.order_by(table.c.revision.desc()).limit(1)).mappings().first()
+    row = db.execute(stmt.order_by(table.c.revision.desc()).limit(1)).mappings().first()
+    return {str(key): value for key, value in row.items()} if row is not None else None
 
 
 def _read(db: Session, row: Mapping[str, Any] | None, max_tlp: str | None) -> tuple[GuideSnapshotData, str]:

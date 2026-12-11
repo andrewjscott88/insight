@@ -25,6 +25,7 @@ from insight.models import (
 )
 from insight.schemas import ActorInput, ActorLinkInput, AssessmentInput, CampaignInput, ThreatLinkInput
 from insight.services import hunt_snapshot_build, hunt_snapshot_sources
+from insight.services.hunt_guides import hunt_guide
 from insight.services.hunt_packages import HuntPackageConflict
 
 from .test_hunt_guide_changes import count, saved_actor
@@ -49,9 +50,11 @@ def test_lost_source_access_is_uniform_missing_even_for_equal_hashes(
             db.execute(delete(table).where(column == doc_id))
     else:
         # An observation has no independent label: its retained document is its access dependency.
-        model = Document if source == 'observation' else table
-        identity = model.id if model is Document else model.document_id
-        db.execute(update(model).where(identity == doc_id).values(tlp='AMBER'))
+        if source == 'actor_link':
+            statement = update(ActorDocument).where(ActorDocument.document_id == doc_id)
+        else:
+            statement = update(Document).where(Document.id == doc_id)
+        db.execute(statement.values(tlp='AMBER'))
     db.flush()
     with pytest.raises(LookupError, match=r'^Saved guide comparison is unavailable$'):
         services.compare_hunt_guide_hashes(db, package_id, content_hash, content_hash, max_tlp='GREEN')
@@ -152,7 +155,7 @@ def test_second_session_changes_cannot_hide_behind_cached_orm_sources(
             doc = report(db, 'Original guide title', 'T1059.001.', tlp='GREEN')
             services.link_report(db, actor.id, ActorLinkInput(document_id=doc.id, tlp='GREEN'))
             actor_id, doc_id = actor.id, doc.id
-        original = hunt_snapshot_build.hunt_guide
+        original = hunt_guide
         injected = False
 
         def guide(db: Session, *args: Any, **kwargs: Any) -> Any:

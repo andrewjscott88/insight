@@ -79,7 +79,9 @@ async def test_current_guide_must_be_opened_before_an_explicit_review_is_saved(
     await user.should_see('Guide review saved. Earlier reviews are kept.')
     with ui_env.app.state.session_factory() as db:
         assert db.scalar(select(func.count()).select_from(HuntGuideSnapshot)) == 2
-        assert db.get(HuntPackage, package_id).status == 'draft'  # type: ignore[union-attr]
+        package = db.get(HuntPackage, package_id)
+        assert package is not None
+        assert package.status == 'draft'
 
 
 async def test_hiding_only_a_historical_source_clears_the_cached_comparison_before_preview(

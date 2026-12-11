@@ -15,6 +15,7 @@ from insight.hunt_guide_changes import GuideDependency
 from insight.models import AuditEvent, Document, HuntGuideSnapshot, database
 from insight.services import hunt_guide_changes
 from insight.services.hunt_packages import HuntPackageConflict
+from insight.services.hunt_snapshot_access import _authorize_dependencies
 
 from .test_hunt_guide_changes import count, review_payload, saved_actor
 
@@ -55,7 +56,7 @@ def test_a_late_source_raise_cannot_commit_a_lower_capture_label(
     package_id, doc_id = saved_actor(db)
     before = count(db, HuntGuideSnapshot)
     payload = review_payload(db, package_id)
-    original = hunt_guide_changes._authorize_dependencies
+    original = _authorize_dependencies
 
     def raising_check(
         session: Session, dependencies: tuple[GuideDependency, ...], max_tlp: str | None
