@@ -28,7 +28,9 @@ OUTPUT = Path('/zap/wrk/zap-pii-provenance.json')
 _MARKER = 'const app = createApp(parseElements(String.raw`'
 _STRING = r"""(?:"(?:[^"\\\x00-\x1f]|\\[^\x00-\x1f]){0,200}"|'(?:[^'\\\x00-\x1f]|\\[^\x00-\x1f]){0,200}')"""
 _OPTIONS = re.compile(
-    r"""\),\s*\{\s*version:\s*(?:"3\.19\.0"|'3\.19\.0'),\s*prefix:\s*"""
+    # The reviewed security backport preserves this template byte for byte (ADR 0081).
+    r"""\),\s*\{\s*version:\s*(?:"3\.19\.0(?:\+insight\.1)?"|"""
+    r"""'3\.19\.0(?:\+insight\.1)?'),\s*prefix:\s*"""
     + _STRING
     + r""",\s*query:\s*\{\s*(?:"client_id"|'client_id'):\s*(?P<quote>["'])"""
     r'(?P<client_id>[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})'

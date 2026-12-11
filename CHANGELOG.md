@@ -209,6 +209,12 @@
   catalog token runs once, including failed URL schemes. Complete approved references and field names
   remain copyable; partial names, URL-embedded fields and unmarked evidence stay defanged. Guide bounds,
   sharing labels and export contracts are unchanged.
+- Remove the unpatched orjson runtime dependency through a narrow, source-built backport of NiceGUI's
+  upstream meteorjson change. The framework is identified as `3.19.0+insight.1`; browser assets and the
+  framework's public JSON interface remain unchanged. Strict package, licence, audit and CSP checks cover the
+  reviewed artifact. [ADR 0081](docs/adr/0081-nicegui-json-security-backport.md).
+  Upgrade note: rebuild the container or install the new locks in a fresh virtual environment so the
+  obsolete orjson distribution is removed. No database migration is needed.
 
 - SQLite CI now uses complete sequential file batches with reconciled test identities and combined
   branch coverage. Every existing test, including slow tests, remains selected; acceptance requires
