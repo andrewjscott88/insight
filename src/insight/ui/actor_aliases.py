@@ -17,9 +17,7 @@ from .typography import heading, new_tab_link
 from .workspace import Workspace
 
 
-def render_alias_review(
-    ws: Workspace, subject: services.GroupSubject, refresh: Callable[[], Any]
-) -> None:
+def render_alias_review(ws: Workspace, subject: services.GroupSubject, refresh: Callable[[], Any]) -> None:
     group = subject.catalog
     if group is None or not group.alias_candidates:
         return
@@ -48,9 +46,7 @@ def render_alias_review(
                 ).props('outline no-caps')
 
 
-def _review(
-    ws: Workspace, ref: str, row: services.AliasCandidateReview, refresh: Callable[[], Any]
-) -> None:
+def _review(ws: Workspace, ref: str, row: services.AliasCandidateReview, refresh: Callable[[], Any]) -> None:
     if not ws.allowed(Permission.NOTES_AND_LINKS):
         return
     labels, start = _labels(ws)

@@ -78,9 +78,7 @@ def actor_alias_candidates(
     return tuple(_review(candidate, by_candidate.get(candidate.id)) for candidate in group.alias_candidates)
 
 
-def approved_actor_aliases(
-    db: Session, ref: str, *, max_tlp: str | None = None
-) -> tuple[AliasApproval, ...]:
+def approved_actor_aliases(db: Session, ref: str, *, max_tlp: str | None = None) -> tuple[AliasApproval, ...]:
     """Only current candidates with an explicit visible approval may participate in name matching."""
     return tuple(
         AliasApproval(

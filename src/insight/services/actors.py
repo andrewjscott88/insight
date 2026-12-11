@@ -136,8 +136,10 @@ def search_catalog_groups(
     found = []
     for group in sorted(library().groups.values(), key=lambda item: (item.name.casefold(), item.id)):
         subject = resolve_group(db, group.id, max_tlp=max_tlp)
-        if not needle or group.id.casefold().startswith(needle) or any(
-            needle in name.casefold() for name in subject.names
+        if (
+            not needle
+            or group.id.casefold().startswith(needle)
+            or any(needle in name.casefold() for name in subject.names)
         ):
             found.append(subject)
             if len(found) >= max(1, min(limit, 200)):
