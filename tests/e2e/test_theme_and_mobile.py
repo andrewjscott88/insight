@@ -111,8 +111,13 @@ READER_AT_TOP = """() => {
 
 def load_demo(page: Any) -> None:
     show(page, 'Investigate', 'Reports')
+    previous = page.locator('.document-list-pane .source-card').first
+    previous_card = previous.element_handle() if previous.count() else None
     page.get_by_role('button', name='Load demo').click()
     expect(page.get_by_text('Synthetic demo loaded').first).to_be_visible()
+    # Demo titles may already exist. Wait for the old list to be replaced before clicking its controls.
+    if previous_card is not None:
+        page.wait_for_function('element => !element.isConnected', arg=previous_card)
     expect(page.get_by_role('button', name=DEMO_TITLE).first).to_be_visible()
 
 
