@@ -49,8 +49,8 @@ from .routes.entities import _register_entity_routes
 from .routes.explore import _register_explore_routes
 from .routes.exports import _register_export_routes
 from .routes.hardening import _register_hardening_routes
-from .routes.hunt_guides import _register_hunt_guide_routes
 from .routes.hunt_guide_changes import _register_hunt_guide_change_routes
+from .routes.hunt_guides import _register_hunt_guide_routes
 from .routes.hunt_packages import _register_hunt_package_routes
 from .routes.hunting import _register_hunting_routes
 from .routes.imports import _register_import_routes

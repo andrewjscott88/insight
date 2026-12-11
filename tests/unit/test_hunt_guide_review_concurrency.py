@@ -20,7 +20,7 @@ from .test_hunt_guide_changes import count, review_payload, saved_actor
 
 
 def test_two_real_sessions_cannot_review_the_same_previous_capture(database_url: str) -> None:
-    """Regression: equal content hashes do not make concurrent acknowledgements of one revision interchangeable."""
+    """Regression: equal hashes do not make concurrent acknowledgements of a revision interchangeable."""
     engine, sessions = database(database_url)
     try:
         with sessions.begin() as db:
@@ -57,7 +57,9 @@ def test_a_late_source_raise_cannot_commit_a_lower_capture_label(
     payload = review_payload(db, package_id)
     original = hunt_guide_changes._authorize_dependencies
 
-    def raising_check(session: Session, dependencies: tuple[GuideDependency, ...], max_tlp: str | None) -> str:
+    def raising_check(
+        session: Session, dependencies: tuple[GuideDependency, ...], max_tlp: str | None
+    ) -> str:
         # The actual row exists before this last authorization check; change real database state,
         # rather than mocking an insert result or an authorization result.
         if count(session, HuntGuideSnapshot) > before:

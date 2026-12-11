@@ -566,7 +566,9 @@ class HuntGuideSaveInput(BaseModel):
     """Save a new package from the exact guide the caller reviewed."""
 
     model_config = ConfigDict(frozen=True, extra='forbid')
-    kind: Literal['theme', 'actor', 'software', 'cve', 'document', 'exploit', 'indicator', 'campaign', 'industry']
+    kind: Literal[
+        'theme', 'actor', 'software', 'cve', 'document', 'exploit', 'indicator', 'campaign', 'industry'
+    ]
     ref: str = Field(min_length=1, max_length=120)
     expected_hash: str = Field(pattern=r'^[0-9a-f]{64}$')
 

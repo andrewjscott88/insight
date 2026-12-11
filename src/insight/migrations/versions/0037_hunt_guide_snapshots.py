@@ -20,7 +20,9 @@ def upgrade() -> None:
     op.create_table(
         'hunt_guide_snapshots',
         sa.Column('id', sa.String(36), primary_key=True),
-        sa.Column('package_id', sa.String(36), sa.ForeignKey('hunt_packages.id', ondelete='CASCADE'), nullable=False),
+        sa.Column(
+            'package_id', sa.String(36), sa.ForeignKey('hunt_packages.id', ondelete='CASCADE'), nullable=False
+        ),
         sa.Column('revision', sa.Integer(), nullable=False),
         sa.Column('content_hash', sa.String(64), nullable=False),
         sa.Column('schema_version', sa.String(80), nullable=False),

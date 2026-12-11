@@ -72,6 +72,8 @@ def _register_hunt_guide_change_routes(
     ) -> dict[str, Any]:
         ceiling = limit(request, response)
         with _errors(), acting(sessions, request) as db:
-            return services.review_hunt_guide(db, package_id, payload, max_tlp=ceiling).model_dump(mode='json')
+            return services.review_hunt_guide(db, package_id, payload, max_tlp=ceiling).model_dump(
+                mode='json'
+            )
 
     app.include_router(router)

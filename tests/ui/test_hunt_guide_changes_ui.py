@@ -52,16 +52,29 @@ async def test_current_guide_must_be_opened_before_an_explicit_review_is_saved(
     user.find(marker='hunt-guide-check-changes').click()
     await user.should_see('The guide content changed since this review.')
     button = user.find(marker='hunt-guide-review').elements.pop()
-    assert isinstance(button, ui.button) and not button.enabled
+    assert isinstance(button, ui.button)
+    assert not button.enabled
     with ui_env.app.state.session_factory() as db:
         assert db.scalar(select(func.count()).select_from(HuntGuideSnapshot)) == 1
     user.find(marker='hunt-guide-current').click()
     await user.should_see(marker='hunt-guide-current-dialog')
+    # Refreshing the review button must not delete the dialog owned by the outer panel.
+    current_dialog = user.find(marker='hunt-guide-current-dialog').elements.pop()
+    assert isinstance(current_dialog, ui.dialog)
+    assert current_dialog.value
+    with user.scope(marker='hunt-guide-current-dialog'):
+        await user.should_see('Fresh guide evidence')
+        user.find('Done').click()
+    user.find(marker='hunt-guide-current').click()
+    await user.should_see(marker='hunt-guide-current-dialog')
+    # Reopening replaces the prior closed dialog rather than retaining duplicate markers/content.
+    assert len(user.find(marker='hunt-guide-current-dialog').elements) == 1
     with user.scope(marker='hunt-guide-current-dialog'):
         await user.should_see('Fresh guide evidence')
         user.find('Done').click()
     button = user.find(marker='hunt-guide-review').elements.pop()
-    assert isinstance(button, ui.button) and button.enabled
+    assert isinstance(button, ui.button)
+    assert button.enabled
     user.find(marker='hunt-guide-review').click()
     await user.should_see('Guide review saved. Earlier reviews are kept.')
     with ui_env.app.state.session_factory() as db:

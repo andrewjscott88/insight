@@ -15,7 +15,9 @@ MAX_GUIDE_HISTORY = 32
 MAX_GUIDE_DEPENDENCIES = 4_096
 MAX_GUIDE_SNAPSHOT_BYTES = 524_288
 Hash = Annotated[str, Field(pattern=r'^[0-9a-f]{64}$')]
-GuideKind = Literal['theme', 'actor', 'software', 'cve', 'document', 'exploit', 'indicator', 'campaign', 'industry']
+GuideKind = Literal[
+    'theme', 'actor', 'software', 'cve', 'document', 'exploit', 'indicator', 'campaign', 'industry'
+]
 MemberKind = Literal['techniques', 'hunts', 'sources', 'indicators']
 SourceKind = Literal[
     'document', 'actor', 'actor_link', 'software_link', 'claim', 'assessment', 'campaign',
@@ -130,7 +132,10 @@ def encode_snapshot(snapshot: GuideSnapshotData) -> tuple[str, str]:
 
 def decode_snapshot(payload: str, digest: str) -> GuideSnapshotData:
     """Refuse corrupt or oversized stored data before exposing any member."""
-    if len(payload.encode()) > MAX_GUIDE_SNAPSHOT_BYTES or hashlib.sha256(payload.encode()).hexdigest() != digest:
+    if (
+        len(payload.encode()) > MAX_GUIDE_SNAPSHOT_BYTES
+        or hashlib.sha256(payload.encode()).hexdigest() != digest
+    ):
         raise ValueError('Saved guide comparison is unavailable')
     result = GuideSnapshotData.model_validate_json(payload)
     if encode_snapshot(result) != (payload, digest):

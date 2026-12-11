@@ -56,8 +56,10 @@ The UI rechecks the package and historical sources before opening a current guid
 and clears its comparison when that check fails.
 
 Capture uses the public guide's identified representation and one build clock. Pending transaction
-writes are flushed before ORM state is expired; both authoritative builds therefore re-read source
-titles, descriptions and labels. A changed digest during capture refuses the write. A late source-label
+writes are flushed before two isolated ORM readers use the same owning connection. Each build has a
+fresh identity map, so it re-reads source titles, descriptions and labels without expiring unrelated
+caller objects. Closing these `rollback_only` readers never commits or rolls back the caller's
+transaction or savepoint. A changed digest during capture refuses the write. A late source-label
 raise above the encoded capture floor also refuses the write. Saving a package, its items, capture and
 audit records is one atomic write; every review append is atomic too.
 

@@ -9,14 +9,14 @@ import pytest
 
 from insight.hunt_guide_changes import (
     MAX_GUIDE_SNAPSHOT_BYTES,
-    decode_snapshot,
-    encode_snapshot,
-    guide_deltas,
     GuideDependency,
     GuideMember,
     GuideSnapshotData,
-    member_digest,
     MemberKind,
+    decode_snapshot,
+    encode_snapshot,
+    guide_deltas,
+    member_digest,
 )
 
 
@@ -51,7 +51,7 @@ def test_four_member_sets_have_stable_added_removed_and_changed_members() -> Non
 
 
 def test_hash_or_schema_change_does_not_invent_semantic_deltas() -> None:
-    """Regression: a changed build/schema/narrative hash must not imply that four empty lists prove equality."""
+    """Regression: a changed hash must not imply that four empty member lists prove whole-guide equality."""
     before = capture(member('sources', 'doc', 'A report'))
     after = capture(*before.members, guide_schema='insight-hunt-guide-2', content_hash='b' * 64)
     assert before.content_hash != after.content_hash
@@ -64,19 +64,19 @@ def test_canonical_roundtrip_rejects_tampering_and_unvalidated_payloads() -> Non
     source = capture(member('sources', 'report:one', 'A retained source'))
     payload, digest = encode_snapshot(source)
     assert decode_snapshot(payload, digest) == source
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='Saved guide comparison is unavailable'):
         decode_snapshot(payload.replace('retained', 'altered'), digest)
     pretty = json.dumps(json.loads(payload), indent=2)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='Saved guide comparison is unavailable'):
         decode_snapshot(pretty, hashlib.sha256(pretty.encode()).hexdigest())
     too_big = ' ' * (MAX_GUIDE_SNAPSHOT_BYTES + 1)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='Saved guide comparison is unavailable'):
         decode_snapshot(too_big, hashlib.sha256(too_big.encode()).hexdigest())
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='needs a time zone'):
         capture(created_at='2026-12-10T12:00:00')
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='review window must end after capture'):
         capture(valid_until='2026-12-09T12:00:00+00:00')
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='Extra inputs are not permitted'):
         capture(unknown_field='not silently accepted')
 
 
@@ -87,7 +87,7 @@ def test_duplicate_sources_members_and_oversized_complete_captures_are_rejected(
     dependency = GuideDependency(kind='document', id='doc-1', requirement='current')
     with pytest.raises(ValueError, match='repeats a dependency'):
         capture(dependencies=(dependency, dependency))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='dependencies'):
         capture(dependencies=tuple(GuideDependency(kind='document', id=str(n)) for n in range(4097)))
     large = capture(*(member('sources', str(n), 'x' * 400) for n in range(2048)))
     with pytest.raises(ValueError, match='too much source history'):

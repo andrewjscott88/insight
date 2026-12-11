@@ -16,7 +16,9 @@ from .theme import tlp_badge
 from .typography import heading
 from .workspace import Workspace
 
-_NAMES = {'techniques': 'Techniques', 'hunts': 'Hunt examples', 'sources': 'Sources', 'indicators': 'Indicators'}
+_NAMES = {
+    'techniques': 'Techniques', 'hunts': 'Hunt examples', 'sources': 'Sources', 'indicators': 'Indicators'
+}
 
 
 def render_guide_changes(
@@ -24,10 +26,18 @@ def render_guide_changes(
 ) -> None:
     if not ws.authorized() or not ws.allowed(Permission.READ):
         return
-    with ui.column().classes('w-full gap-2').mark('hunt-guide-changes'):
+    client = ui.context.client
+    with ui.column().classes('w-full gap-2').mark('hunt-guide-changes') as panel:
         heading('Guide changes', 3)
         state: GuideChanges | None = None
         reviewed_hash: str | None = None
+        current_dialog: ui.dialog | None = None
+
+        def clear_preview() -> None:
+            nonlocal current_dialog
+            if current_dialog is not None:
+                current_dialog.delete()
+                current_dialog = None
 
         def ceiling() -> str | None:
             return services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
@@ -45,7 +55,9 @@ def render_guide_changes(
             ui.label(f'Review again by: {state.before.valid_until}').classes('muted prose')
             ui.label(f'Guide focus: {state.before.kind} · {state.before.ref}').classes('prose break-value')
             if state.expired:
-                ui.label('The saved review window has ended. Review the current guide.').classes('text-warn prose')
+                ui.label('The saved review window has ended. Review the current guide.').classes(
+                    'text-warn prose'
+                )
             if state.content_changed:
                 ui.label('The guide content changed since this review.').classes('text-warn prose')
             else:
@@ -69,12 +81,17 @@ def render_guide_changes(
                     'as history; it does not change package items or run a query.'
                 ).classes('muted prose')
                 ui.button('Open current guide', on_click=preview).props('outline').mark('hunt-guide-current')
-                save = ui.button('Save this guide review', on_click=review).props('outline').mark('hunt-guide-review')
+                save = (
+                    ui.button('Save this guide review', on_click=review)
+                    .props('outline')
+                    .mark('hunt-guide-review')
+                )
                 if reviewed_hash != state.after.content_hash:
                     save.disable()
 
-        def check() -> None:
+        def read_changes() -> None:
             nonlocal state, reviewed_hash
+            clear_preview()
             state = None
             reviewed_hash = None
             if not ws.authorized() or not ws.allowed(Permission.READ):
@@ -91,8 +108,10 @@ def render_guide_changes(
                 error.set_text('')
             detail.refresh()
 
-        def preview() -> None:
-            nonlocal state, reviewed_hash
+        def open_preview() -> None:
+            nonlocal state, reviewed_hash, current_dialog
+            clear_preview()
+            reviewed_hash = None
             if (
                 not ws.authorized() or not ws.allowed(Permission.READ)
                 or state is None or state.before is None or state.after is None
@@ -109,7 +128,9 @@ def render_guide_changes(
                         or checked.after.content_hash != state.after.content_hash
                     ):
                         raise ValueError('Guide changed')
-                    current = services.hunt_guide(db, checked.after.kind, checked.after.ref, max_tlp=ceiling())
+                    current = services.hunt_guide(
+                        db, checked.after.kind, checked.after.ref, max_tlp=ceiling()
+                    )
                 if current.content_hash != checked.after.content_hash:
                     raise ValueError('Guide changed')
             except (LookupError, ValueError):
@@ -118,15 +139,21 @@ def render_guide_changes(
                 error.set_text('The guide is no longer available as shown. Check its changes again.')
                 return
             state = checked
-            with ui.dialog().props('aria-label="Current guide"').mark('hunt-guide-current-dialog') as dialog, ui.card().classes('dialog-card w-full'):
+            with (
+                panel,
+                ui.dialog().props('aria-label="Current guide"').mark('hunt-guide-current-dialog') as dialog,
+                ui.card().classes('dialog-card w-full'),
+            ):
                 render_hunt_guide(ws, current)
                 ui.button('Done', on_click=dialog.close)
+            current_dialog = dialog
             reviewed_hash = current.content_hash
             detail.refresh()
             dialog.open()
 
-        def review() -> None:
+        def save_review() -> None:
             nonlocal state, reviewed_hash
+            clear_preview()
             if (
                 not ws.authorized() or not ws.allowed(Permission.HUNTING) or not editable
                 or state is None or state.before is None or state.after is None
@@ -154,6 +181,20 @@ def render_guide_changes(
                 state, reviewed_hash = None, None
                 on_review()
                 tell('Guide review saved. Earlier reviews are kept.', 'success')
+
+        # Callbacks may refresh their own panel. Keep the event's active slot at the surviving
+        # client root, and attach the preview to the outer panel rather than its refreshed detail.
+        def check() -> None:
+            with client:
+                read_changes()
+
+        def preview() -> None:
+            with client:
+                open_preview()
+
+        def review() -> None:
+            with client:
+                save_review()
 
         ui.button('Check guide changes', on_click=check).props('outline').mark('hunt-guide-check-changes')
         detail()

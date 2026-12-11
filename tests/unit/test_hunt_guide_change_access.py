@@ -13,7 +13,6 @@ from insight import services
 from insight.hunt_guide_changes import decode_snapshot
 from insight.models import (
     ActorDocument,
-    database,
     Document,
     DocumentTechnique,
     Entity,
@@ -22,6 +21,7 @@ from insight.models import (
     HuntGuideSnapshot,
     Observation,
     ThreatActor,
+    database,
 )
 from insight.schemas import ActorInput, ActorLinkInput, AssessmentInput, CampaignInput, ThreatLinkInput
 from insight.services import hunt_snapshot_build, hunt_snapshot_sources
@@ -53,18 +53,20 @@ def test_lost_source_access_is_uniform_missing_even_for_equal_hashes(
         identity = model.id if model is Document else model.document_id
         db.execute(update(model).where(identity == doc_id).values(tlp='AMBER'))
     db.flush()
-    with pytest.raises(LookupError, match='^Saved guide comparison is unavailable$'):
+    with pytest.raises(LookupError, match=r'^Saved guide comparison is unavailable$'):
         services.compare_hunt_guide_hashes(db, package_id, content_hash, content_hash, max_tlp='GREEN')
-    with pytest.raises(LookupError, match='^Saved guide comparison is unavailable$'):
+    with pytest.raises(LookupError, match=r'^Saved guide comparison is unavailable$'):
         services.compare_hunt_guide_hashes(db, 'missing', content_hash, content_hash, max_tlp='GREEN')
 
 
 def test_sources_beyond_rendered_indicator_and_report_caps_still_authorize(db: Session) -> None:
     """Regression: a late accepted value or report can affect a limit/label without being rendered."""
-    doc = report(db, 'Many indicators', ' '.join(f'guide-{n:03}.example.net' for n in range(101)), tlp='GREEN')
+    doc = report(
+        db, 'Many indicators', ' '.join(f'guide-{n:03}-fixture.net' for n in range(101)), tlp='GREEN'
+    )
     accept_all(db, doc)
     services.link_report(db, 'G1017', ActorLinkInput(document_id=doc.id, tlp='GREEN'))
-    extra_entity = db.scalars(select(Entity).where(Entity.value == 'guide-100.example.net')).one()
+    extra_entity = db.scalars(select(Entity).where(Entity.value == 'guide-100-fixture.net')).one()
     services.assess_entity(
         db, extra_entity.id, AssessmentInput(verdict='malicious', reason='Reviewed', tlp='GREEN')
     )
@@ -89,10 +91,10 @@ def test_sources_beyond_rendered_indicator_and_report_caps_still_authorize(db: S
 
 def test_excluded_and_unrendered_indicator_verdicts_remain_dependencies(db: Session) -> None:
     """Regression: an exclusion or the hundred-item cap must not discard its label contributor."""
-    doc = report(db, 'Many indicators', ' '.join(f'cap-{n:03}.example.net' for n in range(101)), tlp='GREEN')
+    doc = report(db, 'Many indicators', ' '.join(f'cap-{n:03}-fixture.net' for n in range(101)), tlp='GREEN')
     accept_all(db, doc)
     services.link_report(db, 'G1017', ActorLinkInput(document_id=doc.id, tlp='GREEN'))
-    entity = db.scalars(select(Entity).where(Entity.value == 'cap-100.example.net')).one()
+    entity = db.scalars(select(Entity).where(Entity.value == 'cap-100-fixture.net')).one()
     assessment = services.assess_entity(
         db, entity.id, AssessmentInput(verdict='benign', reason='Excluded candidate', tlp='GREEN')
     )
@@ -107,14 +109,16 @@ def test_excluded_and_unrendered_indicator_verdicts_remain_dependencies(db: Sess
         services.get_hunt_guide_changes(db, package.id, max_tlp='GREEN')
 
 
-@pytest.mark.parametrize('field', ['payload', 'payload_sha256', 'content_hash', 'schema_version', 'created_at'])
+@pytest.mark.parametrize(
+    'field', ['payload', 'payload_sha256', 'content_hash', 'schema_version', 'created_at']
+)
 def test_corrupt_storage_never_exposes_partial_members(db: Session, field: str) -> None:
     """Regression: malformed or mismatched capture metadata must have the same sanitized result as missing."""
     package_id, _ = saved_actor(db)
     snapshot = db.scalars(select(HuntGuideSnapshot)).one()
     setattr(snapshot, field, 'invalid' if field != 'created_at' else '2020-01-01T00:00:00+00:00')
     db.flush()
-    with pytest.raises(LookupError, match='^Saved guide comparison is unavailable$'):
+    with pytest.raises(LookupError, match=r'^Saved guide comparison is unavailable$'):
         services.get_hunt_guide_changes(db, package_id, max_tlp='GREEN')
 
 
@@ -134,7 +138,7 @@ def test_complete_dependency_overflow_fails_the_whole_capture(
 def test_second_session_changes_cannot_hide_behind_cached_orm_sources(
     database_url: str, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
-    """Regression: scalar TLP checks alone did not refresh Session.get() titles/descriptions during capture."""
+    """Regression: scalar TLP checks did not refresh Session.get() titles/descriptions during capture."""
     engine, sessions = database(database_url)
     try:
         with sessions.begin() as db:
@@ -166,20 +170,22 @@ def test_second_session_changes_cannot_hide_behind_cached_orm_sources(
         with sessions() as db:
             # Strong references keep both identity-map entries alive for the whole capture.
             cached_doc, cached_actor = db.get(Document, doc_id), db.get(ThreatActor, actor_id)
-            assert cached_doc is not None and cached_actor is not None
+            assert cached_doc is not None
+            assert cached_actor is not None
             expected = (LookupError, HuntPackageConflict) if change == 'tlp' else HuntPackageConflict
             with pytest.raises(expected):
                 hunt_snapshot_build._build_capture(
                     db, 'actor', actor_id, max_tlp='GREEN', when=datetime.now(UTC)
                 )
-            assert injected and count(db, HuntGuideSnapshot) == 0
+            assert injected
+            assert count(db, HuntGuideSnapshot) == 0
     finally:
         engine.dispose()
 
 
 @pytest.mark.parametrize('kind', ['cve', 'document', 'indicator'])
 def test_non_sweep_subject_mentions_are_retained_without_exploit_signals(db: Session, kind: str) -> None:
-    """Regression: a candidate CVE had no source observation because it was neither a sweep IOC nor a signal."""
+    """Regression: a candidate CVE had no source observation without a sweep IOC or exploit signal."""
     doc = report(db, 'A flaw to review', 'CVE-2026-12345 affects a product.', tlp='GREEN')
     entity = db.scalars(select(Entity).where(Entity.value == 'CVE-2026-12345')).one()
     observation = db.scalars(select(Observation).where(Observation.entity_id == entity.id)).one()
@@ -198,14 +204,16 @@ def test_non_sweep_subject_mentions_are_retained_without_exploit_signals(db: Ses
     assert compared.available
     db.delete(observation)
     db.flush()
-    with pytest.raises(LookupError, match='^Saved guide comparison is unavailable$'):
+    with pytest.raises(LookupError, match=r'^Saved guide comparison is unavailable$'):
         services.compare_hunt_guide_hashes(
             db, package.id, data.content_hash, data.content_hash, max_tlp='GREEN'
         )
 
 
 @pytest.mark.parametrize('state', ['rejected', 'superseded'])
-def test_campaign_indicator_links_capture_their_historical_label_contributors(db: Session, state: str) -> None:
+def test_campaign_indicator_links_capture_their_historical_label_contributors(
+    db: Session, state: str
+) -> None:
     """Regression: campaign links accept retained observations that current-only source collection omitted."""
     doc = report(db, 'Retained campaign source', 'historical-campaign.example.net.', tlp='AMBER')
     observation = db.scalars(select(Observation).where(Observation.document_id == doc.id)).one()
@@ -225,16 +233,19 @@ def test_campaign_indicator_links_capture_their_historical_label_contributors(db
     assert ('document', doc.id) in {(dependency.kind, dependency.id) for dependency in data.dependencies}
     db.execute(update(Document).where(Document.id == doc.id).values(tlp='RED'))
     with pytest.raises(LookupError):
-        services.compare_hunt_guide_hashes(db, package.id, data.content_hash, data.content_hash, max_tlp='AMBER')
+        services.compare_hunt_guide_hashes(
+            db, package.id, data.content_hash, data.content_hash, max_tlp='AMBER'
+        )
     result = services.compare_hunt_guide_hashes(db, package.id, data.content_hash, data.content_hash)
     assert result.tlp == 'RED'
-    assert result.before is not None and result.before.captured_tlp == 'AMBER'
+    assert result.before is not None
+    assert result.before.captured_tlp == 'AMBER'
 
 
 def test_join_multiplication_cannot_silently_truncate_exploit_dependencies(
     db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Regression: a bounded joined result could omit relation IDs while deduped dependencies stayed under cap."""
+    """Regression: a bounded join could omit relation IDs while unique dependencies stayed under cap."""
     cve = 'CVE-2026-12345'
     doc = report(db, 'Repeated flaw mentions', ' '.join([cve] * 6), tlp='GREEN')
     entity = db.scalars(select(Entity).where(Entity.value == cve)).one()
@@ -271,7 +282,9 @@ def test_theme_overflow_selector_tag_removal_is_historical_but_deletion_denies(d
     db.delete(tag)
     db.flush()
     with pytest.raises(LookupError):
-        services.compare_hunt_guide_hashes(db, package.id, data.content_hash, data.content_hash, max_tlp='GREEN')
+        services.compare_hunt_guide_hashes(
+            db, package.id, data.content_hash, data.content_hash, max_tlp='GREEN'
+        )
 
 
 def test_exploit_signal_deletion_is_not_reconstructed_from_a_readable_report(db: Session) -> None:
@@ -287,7 +300,9 @@ def test_exploit_signal_deletion_is_not_reconstructed_from_a_readable_report(db:
     }
     db.execute(delete(ExploitSignal).where(ExploitSignal.document_id == doc.id))
     with pytest.raises(LookupError):
-        services.compare_hunt_guide_hashes(db, package.id, data.content_hash, data.content_hash, max_tlp='GREEN')
+        services.compare_hunt_guide_hashes(
+            db, package.id, data.content_hash, data.content_hash, max_tlp='GREEN'
+        )
 
 
 def test_sector_match_beyond_the_hundred_retained_reports_is_still_authorized(db: Session) -> None:
@@ -303,4 +318,6 @@ def test_sector_match_beyond_the_hundred_retained_reports_is_still_authorized(db
     assert ('document', older.id) in {(dependency.kind, dependency.id) for dependency in data.dependencies}
     db.execute(update(Document).where(Document.id == older.id).values(tlp='AMBER'))
     with pytest.raises(LookupError):
-        services.compare_hunt_guide_hashes(db, package.id, data.content_hash, data.content_hash, max_tlp='GREEN')
+        services.compare_hunt_guide_hashes(
+            db, package.id, data.content_hash, data.content_hash, max_tlp='GREEN'
+        )

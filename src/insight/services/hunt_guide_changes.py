@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session
 
 from ..hunt_guide_changes import (
     MAX_GUIDE_HISTORY,
-    decode_snapshot,
-    encode_snapshot,
-    guide_deltas,
     GuideCaptureInfo,
     GuideChanges,
     GuideSnapshotData,
+    decode_snapshot,
+    encode_snapshot,
+    guide_deltas,
 )
 from ..models import HuntGuideSnapshot, HuntPackage, uid
 from ..schemas import HuntGuideReviewInput, most_restrictive
@@ -179,7 +179,9 @@ def _store_capture(
         raise HuntPackageConflict('Another guide review was saved. Open the comparison again.')
     revision = int(latest['revision']) + 1 if latest else 1
     if revision > MAX_GUIDE_HISTORY:
-        raise HuntPackageConflict('This package has 32 guide reviews. Save a new package to start another history.')
+        raise HuntPackageConflict(
+            'This package has 32 guide reviews. Save a new package to start another history.'
+        )
     label = most_restrictive(
         str(parent['tlp']), data.tlp, _authorize_dependencies(db, data.dependencies, max_tlp)
     )

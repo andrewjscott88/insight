@@ -43,7 +43,10 @@ def _members(
                 members.append(
                     _member(
                         'hunts', playbook.template.key, playbook.template.title,
-                        {'techniques': playbook.technique_ids, 'queries': [asdict(query) for query in queries]},
+                        {
+                            'techniques': playbook.technique_ids,
+                            'queries': [asdict(query) for query in queries],
+                        },
                     )
                 )
     members.extend(
@@ -82,18 +85,19 @@ def _build_capture(
     db: Session, kind: str, ref: str, *, max_tlp: str | None, when: datetime,
 ) -> tuple[HuntGuide, list[ReportRef], tuple[str, ...], tuple[SweepEntry, ...], GuideSnapshotData]:
     """One source clock, current scalar dependency checks, then a second authoritative guide digest."""
-    # Expiring is safe only after flushing the caller's pending writes. Every selector,
-    # including Session.get(), must read current row state rather than cached ORM objects.
+    # Fresh identity maps see the caller's flushed writes and current rows without expiring
+    # unrelated caller objects. Closing rollback_only readers leaves the owning transaction
+    # (including its savepoint) intact; these readers never commit, begin or roll back.
     db.flush()
-    db.expire_all()
-    guide = hunt_guide(db, kind, ref, max_tlp=max_tlp, now=when)
-    _, reports, techniques, sweep = _guide_parts(db, kind, ref, max_tlp=max_tlp, now=when)
-    dependencies = _guide_dependencies(db, guide, reports, max_tlp, when)
-    members = _members(db, guide, reports, sweep, max_tlp)
-    label = most_restrictive(guide.tlp, _authorize_dependencies(db, dependencies, max_tlp))
-    db.flush()
-    db.expire_all()
-    current = hunt_guide(db, kind, ref, max_tlp=max_tlp, now=when)
+    connection = db.connection()
+    with Session(bind=connection, join_transaction_mode='rollback_only', info=db.info) as reader:
+        guide = hunt_guide(reader, kind, ref, max_tlp=max_tlp, now=when)
+        _, reports, techniques, sweep = _guide_parts(reader, kind, ref, max_tlp=max_tlp, now=when)
+        dependencies = _guide_dependencies(reader, guide, reports, max_tlp, when)
+        members = _members(reader, guide, reports, sweep, max_tlp)
+        label = most_restrictive(guide.tlp, _authorize_dependencies(reader, dependencies, max_tlp))
+    with Session(bind=connection, join_transaction_mode='rollback_only', info=db.info) as reader:
+        current = hunt_guide(reader, kind, ref, max_tlp=max_tlp, now=when)
     if current.content_hash != guide.content_hash:
         raise HuntPackageConflict('The guide changed. Build it again before saving a review.')
     snapshot = GuideSnapshotData.model_validate(

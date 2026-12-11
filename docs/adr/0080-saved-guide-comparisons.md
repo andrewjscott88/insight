@@ -35,7 +35,9 @@ observations, expired verdicts, removed-but-retained technique tags and supersed
 historical dependencies; removed indicators are expressly former membership, not active IOC advice.
 Deleted relationships or sources are unavailable. Current guides retain current/accepted selection.
 
-Pending writes are flushed before expiring ORM state for each authoritative capture build. The second
+Pending writes are flushed before capture. Each authoritative build uses a separate fresh ORM identity
+map on the owner's connection. The `rollback_only` reader Sessions only close; they never begin, commit or
+roll back the owning transaction or savepoint, and never expire unrelated caller objects. The second
 fresh build must match, and final authorization must not raise a label above the encoded floor. Review
 writers acquire a package write lock before reading the expected prior snapshot. The expected hash and
 snapshot ID prevent unseen evidence or a concurrent review from being acknowledged. Package/item/

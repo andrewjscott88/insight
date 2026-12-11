@@ -56,14 +56,19 @@ def _entity_exists(identifier: Any, levels: tuple[str, ...]) -> Any:
 
 
 def _parent_exists(table: Any, column: Any, levels: tuple[str, ...]) -> Any:
-    return or_(column.is_(None), exists(select(table.c.id).where(table.c.id == column, table.c.tlp.in_(levels))))
+    return or_(
+        column.is_(None), exists(select(table.c.id).where(table.c.id == column, table.c.tlp.in_(levels)))
+    )
 
 
 def _source_conditions(kind: SourceKind, table: Any, levels: tuple[str, ...]) -> list[Any]:
     conditions: list[Any] = []
     if 'tlp' in table.c:
         conditions.append(table.c.tlp.in_(levels))
-    if kind in ('actor_link', 'software_link', 'claim', 'threat_link', 'observation', 'technique_tag', 'exploit_signal'):
+    if kind in (
+        'actor_link', 'software_link', 'claim', 'threat_link',
+        'observation', 'technique_tag', 'exploit_signal',
+    ):
         conditions.append(
             or_(table.c.document_id.is_(None), _document_exists(table.c.document_id, levels))
         )
