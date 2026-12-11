@@ -41,6 +41,8 @@ class _Reports:
     mention_ids: frozenset[str]
     linked_ids: frozenset[str]
     group_last_report: dict[str, str]
+    authorization_reports: tuple[str, ...]
+    authorization_links: tuple[str, ...]
 
 
 def _sector_reports(
@@ -75,6 +77,7 @@ def _sector_reports(
     scan_capped = len(rows) > _SCAN_CAP
     # The scan-limit flag describes the visible collection, so keep the labels that contributed to it.
     labels = [row[2] for row in rows] if scan_capped else []
+    scan_ids = tuple(row[0] for row in rows)
     rows = rows[:_SCAN_CAP]
     linked_ids: set[str] = set()
     link_labels: dict[str, list[str]] = {}
@@ -83,6 +86,7 @@ def _sector_reports(
     group_last_report: dict[str, str] = {}
     links = db.execute(
         select(
+            ActorDocument.id,
             ActorDocument.document_id,
             ActorDocument.group_ref,
             ActorDocument.tlp,
@@ -92,7 +96,9 @@ def _sector_reports(
             ActorDocument.tlp.in_(visible_levels(max_tlp)),
         )
     )
-    for doc_id, group_ref, label in links:
+    authorization_links = []
+    for link_id, doc_id, group_ref, label in links:
+        authorization_links.append(link_id)
         linked_ids.add(doc_id)
         link_labels.setdefault(doc_id, []).append(label)
         by_group[group_ref] += 1
@@ -132,6 +138,8 @@ def _sector_reports(
         frozenset(mention_ids),
         frozenset(linked_ids),
         group_last_report,
+        scan_ids if scan_capped else tuple(sorted(report_labels)),
+        tuple(sorted(authorization_links)),
     )
 
 

@@ -21,7 +21,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from ..attack import technique
-from ..models import DetectionRule, HuntPackage, HuntPackageItem, now
+from ..models import DetectionRule, HuntGuideSnapshot, HuntPackage, HuntPackageItem, now
 from ..schemas import (
     HuntPackageInput,
     HuntPackageItemInput,
@@ -59,9 +59,12 @@ def _changeable(db: Session, package_id: str, max_tlp: str | None) -> HuntPackag
 
 
 def _item_labels(db: Session, package_id: str) -> list[str]:
-    return list(
-        db.scalars(select(HuntPackageItem.tlp).where(HuntPackageItem.package_id == package_id).distinct())
-    )
+    return [
+        *db.scalars(select(HuntPackageItem.tlp).where(HuntPackageItem.package_id == package_id).distinct()),
+        *db.scalars(
+            select(HuntGuideSnapshot.tlp).where(HuntGuideSnapshot.package_id == package_id).distinct()
+        ),
+    ]
 
 
 def _resolve(db: Session, kind: HuntPackageItemKind, ref: str, max_tlp: str | None) -> tuple[str, str]:

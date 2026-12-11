@@ -195,6 +195,10 @@ def world(app: FastAPI) -> dict[str, Any]:
         services.create_requirement(
             db, RequirementInput(kind='rfi', question=f'{MARKER} request?', tlp='AMBER')
         )
+        guide_green = services.create_hunt_package_from_guide(db, 'document', green.id, max_tlp='GREEN')
+        guide_amber = services.create_hunt_package_from_guide(db, 'document', amber.id, max_tlp='AMBER')
+        green_hash = services.hunt_guide(db, 'document', green.id, max_tlp='GREEN').content_hash
+        amber_hash = services.hunt_guide(db, 'document', amber.id, max_tlp='AMBER').content_hash
         _, token = services.create_api_key(db, name='siem', access='read-write', max_tlp='GREEN')
         _, mcp_token = services.create_api_key(db, name='mcp-reader', scopes=['mcp'], max_tlp='GREEN')
     return {
@@ -203,6 +207,10 @@ def world(app: FastAPI) -> dict[str, Any]:
         'hidden_actor': hidden_actor.id,
         'hidden_source': hidden_source.key,
         'hunt_package': hunt.id,
+        'guide_green': guide_green.id,
+        'guide_amber': guide_amber.id,
+        'guide_green_hash': green_hash,
+        'guide_amber_hash': amber_hash,
         'requirement': open_req.id,
         'cited': cited.id,
         'green': green.id,
@@ -455,6 +463,12 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
         f'/api/sightings?entity_id={world["shared_entity"]}',
         f'/api/hunt-packages/{world["hunt_package"]}',
         f'/api/hunt-packages/{world["hunt_package"]}/stix',
+        f'/api/hunt-packages/{world["guide_green"]}/guide-changes',
+        f'/api/hunt-packages/{world["guide_amber"]}/guide-changes',
+        f'/api/hunt-packages/{world["guide_green"]}/guide-changes/compare'
+        f'?from_hash={world["guide_green_hash"]}&to_hash={world["guide_green_hash"]}',
+        f'/api/hunt-packages/{world["guide_amber"]}/guide-changes/compare'
+        f'?from_hash={world["guide_amber_hash"]}&to_hash={world["guide_amber_hash"]}',
         '/taxii2/insight/collections/9d3f6b1a-2c4e-4a7b-8e5d-1f0a3c6b9e27/objects/',
         '/api/source-ratings',
         f'/api/entities/{world["shared_entity"]}/confidence',

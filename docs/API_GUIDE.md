@@ -676,6 +676,52 @@ curl -fsS -X POST "$INSIGHT_URL/api/hunt-packages/$PKG_ID/retire" -H "Authorizat
 curl -fsS -X DELETE "$INSIGHT_URL/api/hunt-packages/$PKG_ID" -H "Authorization: Bearer $INSIGHT_API_KEY"
 ```
 
+### Saved guide comparisons
+
+Only an explicit save or review records history. Review the downloaded JSON before these writes; a hash
+is a content precondition and grants no access. Use a key with the existing hunt-package write grant.
+Browser sessions also need `X-CSRF-Token`. Read-only keys can compare within their current TLP ceiling.
+
+```bash
+# Build and review a current guide, then explicitly save it as a package with a first capture.
+curl -fsS "$INSIGHT_URL/api/hunt-guides/theme/ransomware" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o guide-to-review.json
+guide_hash=$(jq -r .content_hash guide-to-review.json)
+jq -n --arg expected_hash "$guide_hash" \
+  '{kind:"theme", ref:"ransomware", expected_hash:$expected_hash}' > guide-save.json
+curl -fsS -X POST "$INSIGHT_URL/api/hunt-packages/from-guide" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -H 'Content-Type: application/json' \
+  --data-binary @guide-save.json -o saved-guide-package.json
+guide_package_id=$(jq -r .id saved-guide-package.json)
+
+# Compare the latest explicit review with evidence visible now. This read creates no capture.
+curl -fsS "$INSIGHT_URL/api/hunt-packages/$guide_package_id/guide-changes" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o guide-changes.json
+old_guide_hash=$(jq -r .before.content_hash guide-changes.json)
+current_guide_hash=$(jq -r .after.content_hash guide-changes.json)
+previous_snapshot_id=$(jq -r .before.snapshot_id guide-changes.json)
+curl -fsS --get "$INSIGHT_URL/api/hunt-packages/$guide_package_id/guide-changes/compare" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  --data-urlencode "from_hash=$old_guide_hash" --data-urlencode "to_hash=$current_guide_hash"
+
+# Obtain and review the current guide. expected_hash refuses unseen movement between these steps.
+curl -fsS --get "$INSIGHT_URL/api/hunt-guides/theme/ransomware" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  --data-urlencode "expected_hash=$current_guide_hash" -o current-guide-to-review.json
+jq -n --arg expected_hash "$current_guide_hash" --arg previous_snapshot_id "$previous_snapshot_id" \
+  '{expected_hash:$expected_hash, previous_snapshot_id:$previous_snapshot_id}' > guide-review.json
+curl -fsS -X POST "$INSIGHT_URL/api/hunt-packages/$guide_package_id/guide-reviews" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -H 'Content-Type: application/json' \
+  --data-binary @guide-review.json
+```
+
+For `available: false`, stop: a legacy package has no saved baseline. A `409` means content, review revision
+or package state changed, or history is full; read and review current state before retrying. Hidden or
+missing sources and unknown hashes give the same `404`. Visible rejection/supersession can appear as a
+historical removal, not an active IOC recommendation. Reads reauthorize all retained source dependencies.
+Same-hash explicit re-reviews retain separate clocks; hash lookup picks the newest matching revision.
+[Limits, membership scope and migration](GUIDE_CHANGES.md).
+
 ### Hunt guide previews and downloads
 
 Coverage is a separate read-only projection; it does not change the guide JSON or file formats.

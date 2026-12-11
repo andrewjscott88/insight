@@ -24,6 +24,13 @@
   unchanged. Internal provenance removes old playbook copies even after typed titles, order or membership
   change, while preserving independent narrative and the exact legacy fields. No dependency or migration
   is added. [Contract and migration guide](docs/HUNT_GUIDE_SCHEMA.md).
+
+- **R11:** industry hunt guides order cited groups by catalog source, latest visible linked-report
+  date, catalog update date and stable ID. Techniques use all eligible sector groups, including those
+  outside the first five; repeated references to one catalog group count once. Selected report tags
+  stay first, followed by sector prevalence and existing starter/tactic tie-breakers. JSON explains
+  the sector counts, and private links or decisions cannot influence a lower-TLP guide.
+  [Selection policy](docs/THREAT_HUNT.md#sector-evidence-order-r11). No migration or dependency is needed.
 - **R16:** source-backed name candidates distinguish the same cluster from partial activity overlap.
   Seven candidates cover three groups whose bundled alias lists are empty. An analyst must approve a
   current candidate before its name enters searches or report-mention matching; rejection stops its use.
@@ -33,12 +40,17 @@
   Downgrading removes these reviews, so the candidate names cease to participate in matching.
   [Review workflow and limits](docs/ACTOR_ALIAS_REVIEW.md).
 
-- **R11:** industry hunt guides order cited groups by catalog source, latest visible linked-report
-  date, catalog update date and stable ID. Techniques use all eligible sector groups, including those
-  outside the first five; repeated references to one catalog group count once. Selected report tags
-  stay first, followed by sector prevalence and existing starter/tactic tie-breakers. JSON explains
-  the sector counts, and private links or decisions cannot influence a lower-TLP guide.
-  [Selection policy](docs/THREAT_HUNT.md#sector-evidence-order-r11). No migration or dependency is needed.
+- **R40 / migration 0038:** explicit package saves and guide reviews retain bounded, immutable semantic
+  snapshots. Saved packages compare added/removed techniques, typed hunt plans, sources and
+  indicators with current evidence or another captured hash. Expired or changed guides require another
+  review; unchanged hashes can have new review clocks. Every comparison reauthorizes the package and
+  complete retained source dependencies under the current caller/instance TLP ceiling. Legacy packages
+  explicitly have no recoverable baseline. Four authenticated routes and the package review flow preserve
+  current scopes, roles and CSRF; no preview creates history and no query is run.
+  Back up before migration. Downgrade removes captures while keeping packages/items. This migration follows
+  R16's `0037` alias reviews in one reversible sequence.
+  [Contract, bounds and upgrade notes](docs/GUIDE_CHANGES.md); [ADR 0080](docs/adr/0080-saved-guide-comparisons.md).
+
 - **R37:** every guide preview shows technique scope, actual static-playbook coverage and separate
   reference/family/playbook cap reasons. The full ranked list is paged with current access checks.
   Counts and copied examples follow the authoritative typed display and its final output bounds.

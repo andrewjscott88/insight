@@ -349,6 +349,11 @@ API tests pass through authentication, scope/role checks, CSRF, strict payload v
 GREEN-key hidden-data sweep. The workspace test approves and rejects a sourced overlap name. The migration
 and release-fixture suites include the new `0037` table.
 
+The migration suite also upgrades existing alias reviews through guide-snapshot migration `0038` and
+rolls it back to `0037`, checking that the review rows, packages and package items remain unchanged.
+Rolling back to `0036` removes alias reviews as documented; upgrading again creates empty review tables
+without inventing approvals or historical guide captures. The release fixture populates both tables.
+
 ```sh
 pytest tests/unit/test_actor_alias_candidates.py tests/unit/test_actor_alias_decisions.py \
   tests/api/test_actor_alias_candidates_api.py tests/ui/test_actor_alias_candidates_ui.py

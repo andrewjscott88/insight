@@ -1122,6 +1122,27 @@ class HuntPackage(Base):
     actor: Mapped[str] = mapped_column(String(80), default='')
 
 
+class HuntGuideSnapshot(Base):
+    """Immutable, explicitly reviewed guide membership attached to a saved package (ADR 0080)."""
+
+    __tablename__ = 'hunt_guide_snapshots'
+    __table_args__ = (
+        UniqueConstraint('package_id', 'revision'),
+        CheckConstraint('revision >= 1 AND revision <= 32', name='hunt_guide_snapshot_revision'),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    package_id: Mapped[str] = mapped_column(ForeignKey('hunt_packages.id', ondelete='CASCADE'), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    content_hash: Mapped[str] = mapped_column(String(64), index=True)
+    schema_version: Mapped[str] = mapped_column(String(80))
+    tlp: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[str] = mapped_column(UtcTimestamp())
+    valid_until: Mapped[str] = mapped_column(UtcTimestamp())
+    payload: Mapped[str] = mapped_column(Text)
+    payload_sha256: Mapped[str] = mapped_column(String(64))
+    actor: Mapped[str] = mapped_column(String(80))
+
+
 class HuntPackageItem(Base):
     """An ATT&CK technique, indicator, detection rule or report in a hunt package. Deleting the target removes
     the item (and marks the package changed first, so TAXII clients get a new version)."""
