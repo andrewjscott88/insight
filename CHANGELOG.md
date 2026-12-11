@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Guide annotation performance:** skip token scanning when a section has no approved references or
+  identifiers. Long unmarked catalog text remains fully defanged; no sharing or export contract changes.
+
 - **R15:** hunt guides carry a stable subject ID, schema version, content SHA-256, build commit, ATT&CK
   release and review deadline. Workspace downloads preserve the reviewed version when current content
   still matches. Changed or expired previews refresh with a warning and require another click.
