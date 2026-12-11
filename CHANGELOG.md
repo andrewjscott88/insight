@@ -205,6 +205,12 @@
 
 ### Fixed
 
+- Baseline ZAP scans retain original-response context for recorded PII findings through a bounded,
+  read-only Automation Framework observer. Only sanitized labels and counts are retained; response
+  bodies travel over a private in-memory socket and are never written by the observer. A pinned-image
+  synthetic compatibility check and a separate availability gate detect missing diagnostics. Existing
+  scanner rules, authentication, reports, exit policy and browser-header checks remain in force.
+  Historical findings without their original response remain unclassified. See [CI/CD](docs/CI_CD.md).
 - Remove the unpatched orjson runtime dependency through a narrow, source-built backport of NiceGUI's
   upstream meteorjson change. The framework is identified as `3.19.0+insight.1`; browser assets and the
   framework's public JSON interface remain unchanged. Strict package, licence, audit and CSP checks cover the
