@@ -1,4 +1,4 @@
-"""Select reviewed hunt starters from exact actor evidence; no inference, data access or execution."""
+"""Select hunt starters from stored technique IDs and pinned detection witnesses; no query execution."""
 
 from __future__ import annotations
 
@@ -8,12 +8,14 @@ from dataclasses import dataclass
 from .attack import technique
 from .hunt_guide import GuideSection, PlaybookSection, query_languages
 from .hunt_guide_limits import query_overview
+from .hunt_guide_matches import TemplateMatch, match_notes
 from .hunt_guide_software import EMPTY_CATALOG, software_methods, software_section
 from .hunt_queries import FIELD_IDENTIFIERS, TEMPLATES, HuntTemplate
 from .hunt_query_elastic import ECS_DLL, ECS_PROCESS, ECS_REGISTRY, EQL_SYNTAX, LUCENE_SYNTAX, ONION_HUNT
+from .hunt_template_matching import template_matches
 from .threat_library import Software
 
-MAX_PLAYBOOKS = 4
+MAX_PLAYBOOKS = 6
 SECURITY_ONION_DOCS = 'https://docs.securityonion.net/en/2.4/'
 
 
@@ -23,6 +25,7 @@ class ActorPlaybook:
     technique_ids: tuple[str, ...]
     catalog_ids: tuple[str, ...]
     report_matches: tuple[tuple[str, tuple[str, ...]], ...]
+    matches: tuple[TemplateMatch, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +49,8 @@ def _matches(
     known = catalog | {tid for tid, refs in reports.items() if refs}
     found = []
     for template in templates:
-        ids = tuple(sorted(known.intersection(template.technique_ids)))
+        matches = template_matches(template, known)
+        ids = tuple(dict.fromkeys(match.technique_id for match in matches))
         if ids:
             found.append(
                 ActorPlaybook(
@@ -54,9 +58,18 @@ def _matches(
                     ids,
                     tuple(tid for tid in ids if tid in catalog),
                     tuple((tid, reports[tid]) for tid in ids if reports.get(tid)),
+                    matches,
                 )
             )
-    return sorted(found, key=lambda p: (not p.report_matches, p.template.priority, p.template.key))
+    return sorted(
+        found,
+        key=lambda p: (
+            not p.report_matches,
+            not any(match.relation == 'exact' for match in p.matches),
+            p.template.priority,
+            p.template.key,
+        ),
+    )
 
 
 def select_playbooks(
@@ -64,13 +77,13 @@ def select_playbooks(
     reports: Mapping[str, tuple[str, ...]],
     templates: tuple[HuntTemplate, ...] = TEMPLATES,
 ) -> ActorSelection:
-    """Expose the exact selector's inputs and choices, without parsing its rendered explanations."""
+    """Expose witnessed matching and one selection per telemetry family, without reading prose."""
     matches = _matches(catalog, reports, templates)
     selected, families = [], set()
     for match in matches:
-        if match.template.family not in families:
+        if match.template.telemetry_family not in families:
             selected.append(match)
-            families.add(match.template.family)
+            families.add(match.template.telemetry_family)
         if len(selected) == MAX_PLAYBOOKS:
             break
     return ActorSelection(tuple(matches), tuple(selected))
@@ -82,7 +95,7 @@ def _section(
     template = playbook.template
     lines = [
         f'Hypothesis: {template.hypothesis}',
-        'Exact technique matches: ' + ', '.join(playbook.technique_ids),
+        *match_notes(playbook.matches, template.telemetry_family),
     ]
     if playbook.catalog_ids:
         lines.append(
@@ -178,11 +191,12 @@ def actor_plan(
     empty_catalog: bool = False,
     templates: tuple[HuntTemplate, ...] = TEMPLATES,
 ) -> ActorPlan:
-    """Match the whole exact evidence set before choosing at most four distinct behaviour families.
+    """Match the whole evidence set before choosing at most six distinct telemetry families.
 
     Callers supply only current, explicitly linked reports within the reader's ceiling. A report tag is
-    context, not a claim that an actor used that method. Parent techniques, software and procedure prose
-    never supply extra query matches. An empty catalog group may add separately labelled software-derived
+    context, not a claim that an actor used that method. Parent/child matching is a labelled planning
+    inference backed by pinned detection metadata. Software and procedure prose never select a query.
+    An empty catalog group may add separately labelled software-derived
     planning methods. Templates contain fixed reviewed text; no report text enters a query.
     """
     direct = tuple(catalog_ids)
@@ -208,8 +222,8 @@ def actor_plan(
         *query_overview(languages),
         f'Reviewed {len(known)} exact technique IDs from catalog history and tags on '
         f'{report_count} current linked {"report" if report_count == 1 else "reports"}.',
-        'Linked report matches come first, then the reviewed playbook order. Each playbook covers a '
-        'different type of behaviour.',
+        'Linked report matches come first, then exact matches and the reviewed playbook order. '
+        'Each playbook uses a different telemetry family, with at most six shown.',
         f'{len(selected_ids)} of {len(known)} technique IDs have a playbook shown. '
         f'{len(known - supported)} have no starter query in this set; '
         f'{len(supported - set(selected_ids))} match a playbook that was not selected.',
@@ -220,8 +234,8 @@ def actor_plan(
         )
     if not selected:
         overview.append(
-            'No reviewed playbook matches these exact technique IDs. Use the source reports and technique '
-            'pages to plan a check.'
+            'No reviewed playbook matches these technique IDs and data needs. '
+            'Use the source reports and technique pages to plan a check.'
         )
     query_references = (
         *((EQL_SYNTAX,) if 'elastic-eql' in languages else ()),

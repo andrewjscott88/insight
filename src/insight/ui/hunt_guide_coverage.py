@@ -27,6 +27,11 @@ def render_guide_coverage(
         heading('Guide coverage', 4)
         ui.label(f'Techniques in scope: {summary.techniques_in_scope}').mark('coverage-in-scope')
         ui.label(f'With a shown playbook: {summary.techniques_with_examples}').mark('coverage-with-example')
+        if summary.techniques_with_inferred_examples:
+            ui.label(
+                f'Matched through a parent or sub-technique: {summary.techniques_with_inferred_examples}. '
+                'These are planning inferences.'
+            ).mark('coverage-inferred')
         ui.label('Runnable here: Not assessed').mark('coverage-readiness')
         ui.label('These are planning examples. Query checks and local log coverage are not known.').classes(
             'muted prose'
@@ -37,7 +42,7 @@ def render_guide_coverage(
         ui.label(
             f'Left out by the {summary.playbook_cap}-playbook cap: {summary.omitted_by_playbook_cap}'
         ).mark('coverage-playbook-cap')
-        ui.label(f'Left out by the one-per-family rule: {summary.omitted_by_family_cap}').mark(
+        ui.label(f'Left out by the one-per-telemetry-family rule: {summary.omitted_by_family_cap}').mark(
             'coverage-family-cap'
         )
         if summary.omitted_by_render_bounds:
@@ -101,6 +106,17 @@ def render_guide_coverage(
                         new_tab_link(f'{item.id}: {item.name}', item.source_url).classes('break-value')
                         ui.label(f'Rank {item.rank}. {item.detail_reason}').classes('prose break-value')
                         ui.label(item.hunt_reason).classes('prose break-value')
+                        for matched in item.template_matches:
+                            if matched.match.relation != 'exact':
+                                relation = (
+                                    'Parent match'
+                                    if matched.match.relation == 'parent'
+                                    else 'Sub-technique match'
+                                )
+                                ui.label(
+                                    f'{relation} to {matched.match.template_technique_id} '
+                                    f'({matched.template_id}). This is a planning inference.'
+                                ).classes('prose break-value')
                 with ui.row().classes('w-full gap-2'):
                     previous = ui.button('Previous', on_click=lambda: show_page(max(0, offset - _PAGE_SIZE)))
                     previous.mark('coverage-previous').set_enabled(offset > 0)

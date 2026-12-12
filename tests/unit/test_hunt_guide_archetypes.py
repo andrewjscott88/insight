@@ -45,7 +45,7 @@ def test_golden_manifest_keeps_every_requested_case_and_explicit_provenance() ->
     assert len(CASES) == len(EXPECTED_SUBJECTS) == 13
     assert {(case['kind'], case['ref']) for case in CASES} == EXPECTED_SUBJECTS
     manifest = json.loads(GOLDENS.read_text())
-    assert manifest['reviewed_on'] == '2026-12-09'
+    assert manifest['reviewed_on'] == '2026-12-11'
     with isolated_catalog() as catalog:
         assert manifest['catalog_attack_version'] == catalog.attack_version
     for case in CASES:
@@ -94,8 +94,8 @@ def test_archetype_family_golden(case: GoldenCase) -> None:
 
 def test_baseline_counts_do_not_claim_unimplemented_families() -> None:
     counts = Counter(case['kind'] for case in CASES if not case['baseline']['selected_playbooks'])
-    assert counts == {'actor': 3, 'theme': 1, 'industry': 1, 'cve': 1, 'document': 1}
-    assert sum(case['baseline']['unrated_query_examples'] for case in CASES) == 52
+    assert counts == {'actor': 2, 'theme': 1, 'industry': 1, 'cve': 1, 'document': 1}
+    assert sum(case['baseline']['unrated_query_examples'] for case in CASES) == 36
     assert {
         case['ref'] for case in CASES if any(f['domain'] == 'ics' for f in case['expected_hunt_families'])
     } == {'G0034', 'G0088'}

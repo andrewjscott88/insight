@@ -231,7 +231,7 @@ def test_section_hunt_query_and_timestamp_bounds_are_enforced() -> None:
         elif change == 'sections':
             data['sections'] *= 26
         elif change == 'hunts':
-            data['hunts'] *= 5
+            data['hunts'] = [{**data['hunts'][0], 'id': f'hunt:{i}'} for i in range(7)]
         elif change == 'queries':
             data['hunts'][0]['detections'] *= 5
         elif change == 'naive-time':

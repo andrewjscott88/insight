@@ -11,7 +11,7 @@ from pypdf import PdfReader
 
 from insight import services
 from insight.hunt_queries import TEMPLATES
-from insight.schemas import ActorLinkInput
+from insight.schemas import ActorInput, ActorLinkInput
 
 from .test_threat_guides_api import ingest, key
 
@@ -55,14 +55,14 @@ def test_actor_playbooks_and_queries_export_under_the_current_key_ceiling(
             assert guide['schema_version'] == 'insight-hunt-guide-1'
             assert 'hunts' not in guide
             blocks = [section for section in guide['sections'] if section['queries']]
-            assert len(blocks) == 4
+            assert len(blocks) == 3
             assert any('T1574.001' in line for line in blocks[0]['lines'])
             examples = [block['queries'] for block in blocks]
         else:
             assert guide['schema_version'] == 'insight-hunt-guide-2'
             assert not any(section['queries'] for section in guide['sections'])
             hunts = guide['hunts']
-            assert len(hunts) == 4
+            assert len(hunts) == 3
             assert 'T1574.001' in hunts[0]['technique_ids']
             assert any(
                 item['kind'] == 'report_tag'
@@ -90,3 +90,41 @@ def test_actor_playbooks_and_queries_export_under_the_current_key_ceiling(
     else:
         assert 'Playbook 1' in content
         assert 'DeviceImageLoadEvents' in content
+
+
+def test_parent_match_keeps_report_provenance_and_matches_current_coverage(
+    app: FastAPI, client: TestClient
+) -> None:
+    """Regression: a broad report tag must not be exported as a specific actor method."""
+    visible = ingest(app, 'Parent method', 'T1059', 'GREEN')
+    hidden = ingest(app, 'Private exact method', 'T1059.001', 'AMBER')
+    with app.state.session_factory.begin() as db:
+        actor = services.create_actor(db, ActorInput(name='Synthetic parent source', tlp='GREEN'))
+        for document_id in (visible, hidden):
+            services.link_report(db, actor.id, ActorLinkInput(document_id=document_id))
+        actor_id = actor.id
+    headers = key(app, access='read', max_tlp='GREEN')
+    response = client.get(f'/api/hunt-guides/actor/{actor_id}', headers=headers)
+    assert response.status_code == 200, response.text
+    guide = response.json()
+    hunt = guide['hunts'][0]
+    assert hunt['technique_ids'] == ['T1059']
+    assert hunt['template_matches'][0]['relation'] == 'parent'
+    assert hunt['template_matches'][0]['template_technique_id'] == 'T1059.001'
+    assert hunt['telemetry_family'] == 'endpoint-process'
+    assert {item['technique_id'] for item in hunt['evidence'] if item['kind'] == 'report_tag'} == {'T1059'}
+    assert hidden not in response.text
+    assert visible in response.text
+    assert all(query['verification'] == 'unverified' for query in hunt['detections'])
+    coverage = client.get(
+        f'/api/hunt-guides/actor/{actor_id}/coverage',
+        params={'expected_hash': guide['content_hash']},
+        headers=headers,
+    )
+    assert coverage.status_code == 200, coverage.text
+    page = coverage.json()
+    assert page['summary']['techniques_in_scope'] == page['summary']['techniques_with_examples'] == 1
+    assert page['items'][0]['template_matches'][0]['match'] == hunt['template_matches'][0]
+    markdown = client.get(f'/api/hunt-guides/actor/{actor_id}', params={'format': 'md'}, headers=headers)
+    assert 'Parent match: subject T1059; template T1059.001.' in markdown.text
+    assert hidden not in markdown.text

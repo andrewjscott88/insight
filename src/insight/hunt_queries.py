@@ -27,6 +27,9 @@ class HuntTemplate:
     sources: tuple[str, ...]
     queries: tuple[GuideQuery, ...]
     effort: HuntEffort | None = None
+    data_components: tuple[str, ...] = ()
+    telemetry_family: str = ''
+    platforms: tuple[str, ...] = ()
 
 
 PROCESS = 'https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table'
@@ -84,6 +87,9 @@ TEMPLATES: tuple[HuntTemplate, ...] = tuple(
         record.sources,
         QUERY_PAIRS[record.id],
         effort=record.effort,
+        data_components=tuple(component.id for component in record.data_components),
+        telemetry_family=record.telemetry_family,
+        platforms=record.platforms,
     )
     for record in sorted(catalog(), key=lambda record: (record.priority, record.id))
 )

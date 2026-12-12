@@ -94,7 +94,9 @@ def test_coverage_exists_for_all_nine_guide_kinds(app: FastAPI, client: TestClie
         assert page['ref'] == ref
         assert page['tlp'] == 'GREEN'
         assert page['items'][0]['id'] == 'T1059.008', kind
-        assert page['summary']['techniques_with_examples'] == 0, kind
+        assert page['summary']['techniques_with_examples'] == (1 if kind == 'actor' else 0), kind
+        assert page['summary']['techniques_with_exact_examples'] == 0
+        assert page['summary']['techniques_with_inferred_examples'] == (1 if kind == 'actor' else 0)
         assert page['summary']['runnable_here'] is None
 
 
@@ -142,7 +144,9 @@ def test_changed_evidence_restarts_pagination(app: FastAPI, client: TestClient) 
     assert response.json()['detail']['current_hash'] != first['content_hash']
     assert 'items' not in response.json()['detail']
     current = client.get(path, headers=headers).json()
-    assert current['summary']['techniques_with_examples'] == 1
+    assert current['summary']['techniques_with_examples'] == 2
+    assert current['summary']['techniques_with_exact_examples'] == 1
+    assert current['summary']['techniques_with_inferred_examples'] == 1
     assert current['items'][0]['id'] == 'T1059.001'
 
 

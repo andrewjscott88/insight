@@ -63,6 +63,25 @@ async def test_generic_guide_has_the_panel_and_no_claim_of_runnable_queries(user
     await user.should_see('This kind of guide has no query playbooks yet.')
 
 
+async def test_parent_inference_is_visible_in_the_guide_and_full_technique_list(
+    user: User, ui_env: SimpleNamespace
+) -> None:
+    with ui_env.app.state.session_factory.begin() as db:
+        doc, _ = services.ingest(
+            db,
+            DocumentInput(title='Parent method source', body='T1059', source_name='Fixture', tlp='GREEN'),
+        )
+        services.link_report(db, 'G0016', ActorLinkInput(document_id=doc.id))
+    await build_actor(user)
+    with user.scope(marker='hunt-guide-preview'):
+        await user.should_see('Parent match: subject T1059; template T1059.001.')
+        await user.should_see('This is a planning inference, not a new method attributed to the subject.')
+    await user.should_see(marker='coverage-open')
+    user.find(marker='coverage-open').click()
+    with user.scope(marker='coverage-technique-T1059'):
+        await user.should_see('Parent match to T1059.001 (encoded-powershell). This is a planning inference.')
+
+
 async def test_a_lowered_limit_clears_old_rows_and_restarts_review(
     user: User, ui_env: SimpleNamespace
 ) -> None:

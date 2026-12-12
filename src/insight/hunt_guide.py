@@ -134,7 +134,7 @@ def bounded(guide: HuntGuide, *, text_budget: int = 40_000) -> HuntGuide:
         queries = []
         omitted = len(section.queries) > 4
         for query in section.queries[:4]:
-            if query_sections == 4 or query_count == 16 or not _valid_query(query):
+            if query_sections == 6 or query_count == 24 or not _valid_query(query):
                 omitted = True
             else:
                 queries.append(query)
@@ -186,7 +186,7 @@ def query_languages(sections: tuple[GuideSection, ...]) -> frozenset[str]:
         if found:
             languages.update(found)
             query_sections += 1
-            if query_sections == 4:
+            if query_sections == 6:
                 break
     return frozenset(languages)
 

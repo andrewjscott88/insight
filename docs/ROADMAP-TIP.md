@@ -25,9 +25,14 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   records while retaining all 32 query texts and the existing `HuntTemplate`/`GuideQuery` boundary.
   Each declares pinned ATT&CK components, platforms, a telemetry family, backend overrides, a Sigma
   source draft and synthetic fixture expectations. Eight drafts and 27 expectations remain explicitly
-  unverified; source-format checks provide no conversion or execution evidence. R17 is the planned
-  schema consumer, but this loader does not require its unmerged implementation. R20/R21 still own
-  conversion equivalence and verification tiers ([ADR 0078](adr/0078-data-driven-hunt-templates.md)).
+  unverified; source-format checks provide no conversion or execution evidence. R17 supplies the typed
+  guide consumer. R20/R21 still own conversion equivalence and verification tiers ([ADR 0078](adr/0078-data-driven-hunt-templates.md)).
+- [x] **R19** ([#164](https://github.com/andrewjscott88/insight/issues/164)):
+  [component-aware selection](THREAT_HUNT.md#actor-playbooks) keeps one fixed playbook per telemetry family,
+  up to six. Exact and immediate parent/sub-technique matching needs pinned detection witnesses for all
+  required components and platforms. Typed provenance keeps actual subject methods distinct from template
+  methods, and coverage separates exact from inferred examples. No query gains a verification tier.
+  [ADR 0082](adr/0082-component-and-telemetry-selection.md).
 - [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps
@@ -42,7 +47,7 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their
-  gaps stay visible. The baseline has 32 case-family expectations, 26 with no matching query example;
+  gaps stay visible. The baseline has 32 case-family expectations, 29 with no matching query example;
   full family coverage and verification remain open.
 - [x] **R05** ([#160](https://github.com/andrewjscott88/insight/issues/160)):
   [static, sourced archetype labels](ACTOR_ARCHETYPES.md) cover every one of the 178 bundled groups with

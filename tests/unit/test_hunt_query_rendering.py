@@ -92,10 +92,10 @@ def test_query_language_and_count_limits_preserve_old_section_contract() -> None
     wrong = GuideQuery('Unknown language', cast(Literal['kql', 'spl'], 'html'), 'x')
     assert not bounded(sample(wrong)).sections[0].queries
     query = GuideQuery('Example', 'kql', QUERY)
-    guide = replace(sample(), sections=tuple(GuideSection(str(i), (), (query,) * 5) for i in range(6)))
+    guide = replace(sample(), sections=tuple(GuideSection(str(i), (), (query,) * 5) for i in range(8)))
     result = bounded(guide)
-    assert [len(section.queries) for section in result.sections] == [4, 4, 4, 4, 0, 0]
-    assert sum(len(section.queries) for section in result.sections) == 16
+    assert [len(section.queries) for section in result.sections] == [4, 4, 4, 4, 4, 4, 0, 0]
+    assert sum(len(section.queries) for section in result.sections) == 24
     assert any('omitted' in line for section in result.sections for line in section.lines)
 
 

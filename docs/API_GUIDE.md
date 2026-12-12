@@ -790,9 +790,11 @@ Items contain `{source_id, title, url, publisher, published_at, linked}`; unknow
 are empty strings. Link state reflects only current reports and associations within your TLP limit.
 Other kinds return an empty array. [Full field semantics and workspace linking](HUNT_GUIDE_SOURCES.md).
 
-Actor guides include up to four evidence-backed playbooks and static Defender KQL, Splunk SPL, Elastic EQL
+Actor guides include up to six telemetry-family playbooks and static Defender KQL, Splunk SPL, Elastic EQL
 and Security Onion Hunt examples. Version 2 puts their exact text in `hunts[].detections`; both file
 formats derive their playbook display from the same typed records. Legacy JSON keeps `sections[].queries`.
+R19 adds `telemetry_family` and `template_matches` with the subject/template IDs, exact or parent/child
+relation, and pinned data-component witnesses. These explain selection, not actor attribution.
 Every hunt is `unverified_planning`, every example is `unverified`, and required-data availability is
 `not_assessed`. No schema or template membership claims silver/gold verification.
 In version 2, inspect `hunts[].effort` for authored level, minute bounds, useful skills and suggested roles.

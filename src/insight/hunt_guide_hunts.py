@@ -8,6 +8,7 @@ from pydantic import ConfigDict, Field, field_validator
 from pydantic.dataclasses import dataclass
 
 from .hunt_effort import HuntEffort, effort_lines
+from .hunt_guide_matches import TemplateMatch
 
 TLP = Literal['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED']
 QueryLanguage = Literal['kql', 'spl', 'elastic-eql', 'security-onion']
@@ -203,6 +204,8 @@ class PlannedHunt:
     steps: Annotated[tuple[Text, ...], Field(max_length=32)] = ()
     selection_notes: Annotated[tuple[Text, ...], Field(max_length=80)] = ()
     effort: HuntEffort | None = None
+    telemetry_family: Annotated[str, Field(strict=True, max_length=80)] = ''
+    template_matches: Annotated[tuple[TemplateMatch, ...], Field(max_length=512)] = ()
 
     def __post_init__(self) -> None:
         """Evidence references are local to this hunt and never imply a verification event."""
@@ -225,6 +228,16 @@ class PlannedHunt:
         selected = set(self.technique_ids)
         if len(selected) != len(self.technique_ids):
             raise ValueError('A hunt technique list must not contain duplicates')
+        if self.template_matches:
+            if not self.template_id or not self.telemetry_family:
+                raise ValueError('Template matches require a template and telemetry family')
+            if {match.technique_id for match in self.template_matches} != selected:
+                raise ValueError('Template matches must describe the selected subject techniques')
+            identities = [
+                (match.technique_id, match.template_technique_id) for match in self.template_matches
+            ]
+            if len(identities) != len(set(identities)):
+                raise ValueError('Template match relationships must be unique')
         technique_links: tuple[Hypothesis | DetectionExample, ...] = (*self.hypotheses, *self.detections)
         if any(not set(item.technique_ids) <= selected for item in technique_links):
             raise ValueError('A hypothesis or example references an unselected hunt technique')

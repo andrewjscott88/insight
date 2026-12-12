@@ -14,7 +14,7 @@ from .test_threat_guides_api import key
 
 
 @pytest.mark.parametrize('format', ['json', 'md', 'pdf'])
-@pytest.mark.parametrize('ref', ['G1045', 'G0069'], ids=['no-queries', 'with-queries'])
+@pytest.mark.parametrize('ref', ['G1004', 'G0069'], ids=['no-queries', 'with-queries'])
 def test_limits_and_query_notes_follow_the_actual_guide(
     app: FastAPI, client: TestClient, ref: str, format: str
 ) -> None:
@@ -38,7 +38,7 @@ def test_limits_and_query_notes_follow_the_actual_guide(
         assert response.json()['tlp'] == 'CLEAR'
     else:
         assert 'TLP:CLEAR' in content
-    if ref == 'G1045':
+    if ref == 'G1004':
         assert not re.search(r'\b(?:KQL|SPL|EQL|Lucene)\b', content, re.IGNORECASE)
         assert 'Example queries keep their original syntax' not in content
     else:

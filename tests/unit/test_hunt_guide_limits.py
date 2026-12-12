@@ -23,7 +23,7 @@ LANGUAGES = re.compile(r'\b(?:KQL|SPL|EQL|Lucene)\b', re.IGNORECASE)
 @pytest.mark.parametrize('catalog', [False, True], ids=['analyst-actor', 'catalog-actor'])
 def test_zero_query_actor_has_no_query_language_notes(db: Session, catalog: bool) -> None:
     """Regression: actors without a matching playbook still advertised all four query languages."""
-    ref = 'G1045' if catalog else services.create_actor(db, ActorInput(name='Sparse actor', tlp='CLEAR')).id
+    ref = 'G1004' if catalog else services.create_actor(db, ActorInput(name='Sparse actor', tlp='CLEAR')).id
     guide = services.hunt_guide(db, 'actor', ref, max_tlp='CLEAR')
     assert not any(section.queries for section in guide.sections)
     for content in (
@@ -110,7 +110,7 @@ def test_language_notes_share_the_renderers_whole_query_and_section_caps(db: Ses
     for sections in (
         (GuideSection('Examples', (), (good,) * 4 + (absent,)),),
         (
-            *(GuideSection('Examples', (), (good,)) for _ in range(4)),
+            *(GuideSection('Examples', (), (good,)) for _ in range(6)),
             GuideSection('Overflow section', (), (absent,)),
         ),
         (GuideSection('Examples', (), (good,)),)

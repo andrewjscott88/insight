@@ -48,7 +48,7 @@ def test_provenance_survives_copies_and_bounds_without_adding_wire_fields() -> N
     expected = asdict(guide)
     for copied in (deepcopy(guide), replace(guide), bounded(guide), bounded(bounded(guide))):
         marked = tuple(section for section in copied.sections if isinstance(section, LegacyPlaybookSection))
-        assert len(marked) == len(guide.hunts) == 4
+        assert len(marked) == len(guide.hunts) == 3
         assert asdict(copied) == expected
         assert to_document(copied) == document
         assert v2_payload(copied) == v2_payload(guide)
@@ -94,7 +94,7 @@ def test_typed_edits_never_restore_obsolete_compatibility_sections(change: str) 
         for query in section.queries
     )
     assert actual == expected
-    assert len(actual) <= 16
+    assert len(actual) <= 24
     assert to_markdown(document).count('```') == 2 * len(expected)
     assert v2_payload(bounded(guide)) == v2_payload(guide)
     assert payload_hash(document.model_dump(mode='json'), version=2) == guide.content_hash

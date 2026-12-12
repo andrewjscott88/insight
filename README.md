@@ -157,9 +157,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   API: `/api/attack/*` and `/api/documents/{id}/techniques`.
   Select a domain to browse its offline catalog or export a matching Navigator layer. Existing API calls
   default to Enterprise. [Domain catalogs](docs/adr/0042-mobile-and-ics-attack-catalogs.md)
-- **Actionable actor hunts** ([docs/THREAT_HUNT.md](docs/THREAT_HUNT.md#actor-playbooks)): up to four
-  evidence-backed playbooks with concrete steps, log needs, benign causes and follow-up checks. Each offers
+- **Actionable actor hunts** ([docs/THREAT_HUNT.md](docs/THREAT_HUNT.md#actor-playbooks)): up to six
+  evidence-backed playbooks, one per telemetry family, with concrete steps, log needs, benign causes and follow-up checks. Each offers
   Defender KQL, Splunk SPL, Elastic EQL and Security Onion Hunt examples, preserved in PDF and Markdown.
+  Exact or labelled parent/sub-technique matches need pinned data-component and platform evidence.
   Security Onion also has conditional alert, network, packet and host pivots. Insight never runs the queries.
   The [packaged template catalog](docs/HUNT_TEMPLATES.md) keeps all eight starters and 32 examples in
   validated data files, with pinned ATT&CK data components, eight Sigma source drafts and 27 synthetic

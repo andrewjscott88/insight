@@ -119,11 +119,11 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
         if row['ref'] in ('G1045', 'G0046', 'telecommunications')
     }
     for dataset, kind, ref, playbooks, covered, available, points in (
-        ('empty', 'actor', 'G1045', 0, 0, 58, 15),
-        ('empty', 'actor', 'G0046', 2, 2, 67, 55),
+        ('empty', 'actor', 'G1045', 1, 1, 58, 55),
+        ('empty', 'actor', 'G0046', 2, 3, 67, 55),
         ('empty', 'industry', 'telecommunications', 0, 0, 319, 15),
-        ('seeded', 'actor', 'G1045', 3, 3, 74, 55),
-        ('seeded', 'actor', 'G0046', 3, 3, 80, 55),
+        ('seeded', 'actor', 'G1045', 2, 2, 74, 55),
+        ('seeded', 'actor', 'G0046', 2, 3, 80, 55),
         ('seeded', 'industry', 'telecommunications', 0, 0, 325, 15),
     ):
         sample = worked[dataset, kind, ref]

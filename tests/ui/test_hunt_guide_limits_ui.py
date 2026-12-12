@@ -12,7 +12,7 @@ pytestmark = pytest.mark.ui
 
 
 @pytest.mark.parametrize(
-    ('ref', 'name', 'has_queries'), [('G1045', 'Salt Typhoon', False), ('G0069', 'MuddyWater', True)]
+    ('ref', 'name', 'has_queries'), [('G1004', 'LAPSUS$', False), ('G0069', 'MuddyWater', True)]
 )
 async def test_preview_has_one_limits_block_and_only_available_platform_notes(
     user: User, ref: str, name: str, has_queries: bool

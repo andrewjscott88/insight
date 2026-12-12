@@ -725,6 +725,21 @@
             }
           ],
           "default": null
+        },
+        "telemetry_family": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Telemetry Family",
+          "type": "string"
+        },
+        "template_matches": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TemplateMatch"
+          },
+          "maxItems": 512,
+          "title": "Template Matches",
+          "type": "array"
         }
       },
       "required": [
@@ -1062,6 +1077,73 @@
       ],
       "title": "TechniqueReferenceEvidence",
       "type": "object"
+    },
+    "TemplateMatch": {
+      "additionalProperties": false,
+      "description": "The subject's actual method and a separate template method, with pinned detection witnesses.",
+      "properties": {
+        "technique_id": {
+          "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+          "title": "Technique Id",
+          "type": "string"
+        },
+        "template_technique_id": {
+          "pattern": "^T[0-9]{4}(?:\\.[0-9]{3})?$",
+          "title": "Template Technique Id",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "exact",
+            "parent",
+            "subtechnique"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "component_ids": {
+          "items": {
+            "pattern": "^DC[0-9]{4}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Component Ids",
+          "type": "array"
+        },
+        "detection_ids": {
+          "items": {
+            "pattern": "^DET[0-9]{4}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Detection Ids",
+          "type": "array"
+        },
+        "attack_version": {
+          "maxLength": 20,
+          "minLength": 1,
+          "title": "Attack Version",
+          "type": "string"
+        },
+        "attack_source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Attack Source Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique_id",
+        "template_technique_id",
+        "relation",
+        "component_ids",
+        "detection_ids",
+        "attack_version",
+        "attack_source_sha256"
+      ],
+      "title": "TemplateMatch",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1179,7 +1261,7 @@
       "items": {
         "$ref": "#/$defs/PlannedHunt"
       },
-      "maxItems": 4,
+      "maxItems": 6,
       "title": "Hunts",
       "type": "array"
     }

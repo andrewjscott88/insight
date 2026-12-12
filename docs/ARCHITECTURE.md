@@ -312,7 +312,8 @@ candidate and its inputs. Detailed renders group the top twelve by tactic; a com
 and reserved text budget preserve overflow evidence. See [ADR 0063](adr/0063-evidence-first-guide-ranking.md).
 
 Pure `hunt_guide_coverage.py` measures the bounded guide separately from its export contract. It reuses
-the exact actor selector and credits a method only when its selected query bundle is present unchanged.
+the component-qualified actor selector and credits a method only when its selected query bundle is
+present unchanged.
 Reference, family and playbook caps have distinct reasons; unavailable provenance and local readiness
 stay explicit. The service rebuilds under current TLP limits for each paginated API read. The workspace
 rechecks current access, hash and preview age before each list page, clearing old rows on a changed
@@ -341,15 +342,21 @@ is never an activity date. Software never inherits related actors' sectors or ac
 only currently visible sector-decision metadata and include its effective TLP even for exclusions or
 rows omitted by the context cap. Private reasons and report bodies never enter that projection
 ([ADR 0064](adr/0064-sourced-hunt-guide-context.md)).
-For actors, pure `hunt_playbooks.py` selects exact technique matches from `hunt_queries.py` before the
-12-technique reference cap. Current linked-report matches precede catalog-only matches; at most four
-distinct behavior families are selected. `hunt_template_catalog.py` validates packaged JSON-subset YAML
-records, pinned ATT&CK component/platform links, authored Sigma drafts and unevaluated synthetic fixtures.
+For actors, pure `hunt_playbooks.py` uses `hunt_template_matching.py` before the 12-technique reference cap.
+Exact and immediate parent/sub-technique matches need component/platform witnesses from the bundled
+ATT&CK snapshot. Current linked-report matches precede catalog-only matches, then exact matches precede
+inference. At most six distinct telemetry families are selected. Typed `TemplateMatch` records retain
+actual subject IDs separately from template IDs, with detection IDs, components and source identity.
+`hunt_guide_coverage.py` uses the same candidates and selection, counts exact and inferred examples
+separately, and still excludes software-only methods. See
+[ADR 0082](adr/0082-component-and-telemetry-selection.md). `hunt_template_catalog.py` validates packaged
+JSON-subset YAML records, pinned ATT&CK component/platform links, authored Sigma drafts and unevaluated synthetic fixtures.
 Closed schemas, bounded reads and exact source hashes fail explicitly before exposing the catalog.
 The `hunt_queries.py`, `hunt_query_text.py` and `hunt_query_elastic.py` compatibility projections preserve
-the existing `HuntTemplate` and `GuideQuery` contracts and all legacy text. Four platform overrides per
+all legacy template text and the `GuideQuery` contract; `HuntTemplate` adds component, platform and
+telemetry metadata with defaults for older callers. Four platform overrides per
 playbook remain literal data; no Sigma conversion, rule evaluation or evidence interpolation occurs.
-Telemetry-family metadata does not change behavior-family selection. See the
+R19 uses telemetry-family metadata for selection while behavior-family metadata remains descriptive. See the
 [authoring contract](HUNT_TEMPLATES.md) and [ADR 0078](adr/0078-data-driven-hunt-templates.md).
 Structured `GuideQuery` blocks keep
 code separate from escaped/defanged prose. Whole-query bounds, raw Markdown fences and preformatted

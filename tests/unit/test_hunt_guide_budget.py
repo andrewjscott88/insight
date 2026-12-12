@@ -44,7 +44,7 @@ def maximal_guide(source_sections: int = 16) -> tuple[HuntGuide, Library, Subjec
         ranked = rank_techniques(ids, reports)
         plan = actor_plan(ids, reports, attack_version=catalog.attack_version, report_count=1)
         planning = (*plan.sections, *planning_sections(ids, ranking=ranked)[1:])
-        assert sum(len(section.queries) for section in planning) == 16
+        assert sum(len(section.queries) for section in planning) == 12
         limits, selection = evidence_sections(
             'actor', attack_version=catalog.attack_version, has_queries=bool(query_languages(planning))
         )

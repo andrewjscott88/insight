@@ -107,20 +107,21 @@ incomplete** for structured query provenance; R03's quality threshold is separat
 
 These values were computed with `guide-census-fixture-1`, `actor-archetypes-1`, the bundled ATT&CK
 20.1 catalog and fixed time `2026-12-04T12:00:00+00:00`. They describe the current synthetic census,
-not live tenant coverage or threat-actor prevalence. The grouped values were rechecked with the R09
-context and R10 catalog-source display; those additions preserve the technique counts and scores below.
+not live tenant coverage or threat-actor prevalence. These values were rechecked after R19 with the
+current bundled catalog, software-planning boundaries and displayed source metadata. Covered methods
+include labelled parent planning matches; no inferred template child becomes an actor attribution.
 
 | Tag | Actors | Empty: actors with playbooks | Empty: covered / available actor-technique pairs | Empty: mean partial score |
 | --- | ---: | ---: | ---: | ---: |
-| `ecrime` | 49 | 34 | 74 / 1468 | 42.7551 |
-| `ransomware` | 18 | 16 | 33 / 587 | 50.5555 |
+| `ecrime` | 49 | 35 | 57 / 1468 | 43.5714 |
+| `ransomware` | 18 | 16 | 23 / 587 | 50.5555 |
 | `identity-cloud` | 10 | 4 | 6 / 361 | 31 |
-| `endpoint-apt` | 66 | 56 | 132 / 2223 | 48.9393 |
-| `endpoint-intrusion` | 51 | 30 | 56 / 876 | 38.3333 |
-| `edge-network` | 7 | 6 | 14 / 310 | 49.2857 |
-| `ics` | 2 | 1 | 3 / 79 | 32.5 |
+| `endpoint-apt` | 66 | 57 | 108 / 2223 | 49.5454 |
+| `endpoint-intrusion` | 51 | 32 | 55 / 939 | 40.098 |
+| `edge-network` | 7 | 7 | 8 / 310 | 55 |
+| `ics` | 2 | 1 | 1 / 101 | 35 |
 | `hacktivist` | 1 | 0 | 0 / 12 | 15 |
-| `mobile` | 4 | 2 | 3 / 44 | 33.75 |
+| `mobile` | 4 | 2 | 3 / 60 | 35 |
 
 The seeded fixture deliberately attaches the same synthetic report's methods to every actor. It makes
 all 178 seeded actor guides earn 55 documentation points, including the small ICS and mobile buckets.
