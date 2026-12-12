@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from .hunt_effort import HuntEffort
 from .hunt_guide import GuideQuery
 from .hunt_query_elastic import QUERY_PAIRS as ELASTIC_QUERIES
 from .hunt_query_text import QUERY_PAIRS as DEFENDER_SPLUNK_QUERIES
@@ -25,6 +26,7 @@ class HuntTemplate:
     limits: str
     sources: tuple[str, ...]
     queries: tuple[GuideQuery, ...]
+    effort: HuntEffort | None = None
 
 
 PROCESS = 'https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table'
@@ -81,6 +83,7 @@ TEMPLATES: tuple[HuntTemplate, ...] = tuple(
         record.limits,
         record.sources,
         QUERY_PAIRS[record.id],
+        effort=record.effort,
     )
     for record in sorted(catalog(), key=lambda record: (record.priority, record.id))
 )

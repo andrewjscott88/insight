@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
+from .hunt_effort import effort_lines
 from .hunt_guide import GuideCatalogSource, GuideQuery, GuideSection, GuideTechnique, HuntGuide, bounded
 from .hunt_guide_hunts import PlannedHunt, ReportReferenceEvidence, ReportTagEvidence
 from .hunt_guide_schema import HuntGuideV2, NarrativeSection
 from .hunt_queries import FIELD_IDENTIFIERS
+
+
+@dataclass(frozen=True, slots=True)
+class RenderedHuntSection(GuideSection):
+    """Display-only identity retained through final bounds; never part of a guide payload."""
+
+    hunt_id: str = ''
 
 
 def _context(section: NarrativeSection) -> GuideSection:
@@ -18,8 +28,13 @@ def _context(section: NarrativeSection) -> GuideSection:
     )
 
 
-def _hunt_section(hunt: PlannedHunt, number: int) -> GuideSection:
-    lines = [*(f'Hypothesis: {item.statement}' for item in hunt.hypotheses), *hunt.selection_notes]
+def hunt_section(hunt: PlannedHunt, number: int) -> RenderedHuntSection:
+    """Render one typed hunt for the workspace and file exports without rereading any source."""
+    lines = [
+        *effort_lines(hunt.effort),
+        *(f'Hypothesis: {item.statement}' for item in hunt.hypotheses),
+        *hunt.selection_notes,
+    ]
     lines.extend(f'Requires: {item.description}' for item in hunt.data_requirements)
     lines.extend(f'Step {i}. {item}' for i, item in enumerate(hunt.steps, 1))
     lines.extend(
@@ -42,18 +57,19 @@ def _hunt_section(hunt: PlannedHunt, number: int) -> GuideSection:
         )
     )
     lines.extend(f'Source: {url}' for url in references)
-    return GuideSection(
+    return RenderedHuntSection(
         f'Playbook {number}: {hunt.title}' if hunt.template_id else hunt.title,
         tuple(lines),
         tuple(GuideQuery(item.title, item.language, item.text) for item in hunt.detections),
         references,
         FIELD_IDENTIFIERS,
+        hunt.id,
     )
 
 
 def rendering_sections(document: HuntGuideV2) -> tuple[GuideSection, ...]:
     """Derive authoritative v2 display sections before the final rendering bounds are applied."""
-    hunts = tuple(_hunt_section(hunt, number) for number, hunt in enumerate(document.hunts, 1))
+    hunts = tuple(hunt_section(hunt, number) for number, hunt in enumerate(document.hunts, 1))
     sections: list[GuideSection] = []
     inserted = False
     for section in document.sections:

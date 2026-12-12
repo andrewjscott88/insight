@@ -1010,6 +1010,11 @@ and data availability is `not_assessed`. The six evidence kinds distinguish repo
 catalog mappings, technique references, software relationships and source references. Evidence references
 must resolve locally and may not lower the guide label. Objects reject undeclared fields. The
 [typed contract](HUNT_GUIDE_SCHEMA.md) documents field shapes, semantic validation, limits and examples.
+Template-backed `hunts[].effort` contains authored `difficulty`, `min_minutes`, `max_minutes`, `skills`
+and `roles`. Older documents and generic planning outlines may have no rating (`null`). These fields
+are covered by the version 2 content hash, not by the version 1 compatibility projection. Estimates
+assume the required logs already exist; they are neither query verification nor local readiness.
+
 
 Version 2 removes the duplicate old playbook prose from `sections`. Playbook queries are in
 `hunts[].detections`; their display is derived from typed fields for the workspace and both file formats.

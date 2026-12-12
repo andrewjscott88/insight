@@ -140,6 +140,34 @@ does not certify a Sigma 2.1 converter or detection engine.
 
 ## Authoring and validation
 
+### Difficulty and time estimates (RM-66)
+
+Each published template requires an `effort` object. All eight shipped templates have values; authors
+review them as part of a template change. They are planning estimates, not measured completion times.
+
+| Field | Contract |
+| --- | --- |
+| `difficulty` | `foundation`, `intermediate` or `advanced` |
+| `min_minutes`, `max_minutes` | Whole minutes from 5 through 480; minimum must not exceed maximum |
+| `skills` | One to eight distinct useful skills, each at most 80 printable characters |
+| `roles` | One to eight distinct suggested analyst roles, with the same text limits |
+
+Estimates assume one scoped review with the needed logs already present. Log setup, large result sets,
+missing evidence and escalation can take longer. Suggested roles do not grant application permissions.
+Neither the level nor the estimate changes a template's `unverified` status or claims it runs locally.
+
+The workspace shows these values on hunt cards. A time filter compares the available minutes with the
+estimate's maximum, not its minimum. Level filters use exact matches. Sorting preserves the guide's
+order within ties. Generic query-free planning outlines and old documents without these values show
+**Not rated**, sort after rated hunts and match only unrestricted filters.
+
+Filters affect on-screen hunts only. Downloads and package creation still use the complete guide
+under their existing content and sharing rules. Every interaction rechecks access and the preview's current content and lifetime.
+Effort participates in version 2 identity and saved comparison digests; changed estimates need another
+review. Old saved comparisons are never rewritten. See [ADR 0083](adr/0083-authored-hunt-effort.md).
+
+### Editing a template
+
 1. Review the fixed hunt intent and primary ATT&CK component/platform relationship. Keep behavior-family
    selection and telemetry-family metadata distinct. Do not infer a missing source relationship.
 2. Edit the metadata, source draft and synthetic expectations together. Preserve existing IDs. Describe

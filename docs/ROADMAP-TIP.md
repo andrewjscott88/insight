@@ -850,6 +850,11 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-66. Difficulty levels and estimated time
 
+**Delivered (unreleased):** all eight shipped templates now supply authored difficulty, minute bounds,
+skills and suggested roles. Typed JSON and file exports retain these fields; current-access hunt cards
+filter by exact level or available time and sort stably by level/time. Generic query-free outlines and
+older documents remain explicitly unrated. [Contract and limits](HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
+
 - **Phase:** Next (1–3 months) · **Theme:** HG · **Effort:** S · **Impact:** Medium
 - **Depends on:** R18 (#146)
 - **Links:** —
@@ -2267,7 +2272,7 @@ Three items from the 0.5.0 review are prerequisites that this plan does not list
 
 - [ ] **RM-64** (L) Guided-hunt flow: hypothesis to write-up
 - [ ] **RM-65** (M) Decision trees for benign versus malicious
-- [ ] **RM-66** (S) Difficulty levels and estimated time
+- [x] **RM-66** (S) Difficulty levels and estimated time
 - [ ] **RM-67** (M) Progress tracker and checklists
 - [ ] **RM-68** (L) Query formats, one-click copy and export, and field-mapping profiles
 - [ ] **RM-69** (M) ATT&CK technique context and visuals

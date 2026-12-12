@@ -423,3 +423,10 @@ The password sign-in defaults to MFA; an SSO-only provider keeps its own second 
 access requires loopback and is compiled out of the default Docker wheel through `INSIGHT_RELEASE_IMAGE`.
 The session-only admin page `/settings/self-check` projects every settings gap with a fixed help link.
 It reads no intelligence and writes nothing. [ADR 0055](adr/0055-secure-defaults.md).
+
+`hunt_effort.py` defines bounded immutable author estimates and pure level/time selection. Packaged
+templates require difficulty, minute bounds, skills and roles; typed guides keep them in `PlannedHunt`
+and include them in canonical identity and saved-hunt semantic members. Generic outlines and earlier
+documents remain unrated. The workspace reauthorizes and checks preview identity before filtering
+only displayed hunt cards. Shared rendered bounds, complete exports and current-source controls remain
+in force. [ADR 0083](adr/0083-authored-hunt-effort.md).

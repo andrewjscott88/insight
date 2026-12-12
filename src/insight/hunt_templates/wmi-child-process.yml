@@ -97,5 +97,18 @@
     "sha256": "89da8bd0faab9128b200cc89080c0ede0db0c371ee6e0e3f90ec12c56987b3a0",
     "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
   },
-  "tier": "unverified"
+  "tier": "unverified",
+  "effort": {
+    "difficulty": "intermediate",
+    "min_minutes": 45,
+    "max_minutes": 90,
+    "skills": [
+      "Review Windows remote management",
+      "Compare process trees with admin activity"
+    ],
+    "roles": [
+      "Windows security analyst",
+      "Threat hunter"
+    ]
+  }
 }

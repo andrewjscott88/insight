@@ -142,6 +142,64 @@
       "title": "FixtureReference",
       "type": "object"
     },
+    "HuntEffort": {
+      "additionalProperties": false,
+      "description": "A template author's estimate for one scoped review, not a measured completion time.",
+      "properties": {
+        "difficulty": {
+          "enum": [
+            "foundation",
+            "intermediate",
+            "advanced"
+          ],
+          "title": "Difficulty",
+          "type": "string"
+        },
+        "min_minutes": {
+          "maximum": 480,
+          "minimum": 5,
+          "title": "Min Minutes",
+          "type": "integer"
+        },
+        "max_minutes": {
+          "maximum": 480,
+          "minimum": 5,
+          "title": "Max Minutes",
+          "type": "integer"
+        },
+        "skills": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Skills",
+          "type": "array"
+        },
+        "roles": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Roles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "difficulty",
+        "min_minutes",
+        "max_minutes",
+        "skills",
+        "roles"
+      ],
+      "title": "HuntEffort",
+      "type": "object"
+    },
     "SigmaReference": {
       "additionalProperties": false,
       "description": "An authored source draft; a source file is not evidence that a backend query is equivalent.",
@@ -354,6 +412,9 @@
       "const": "unverified",
       "title": "Tier",
       "type": "string"
+    },
+    "effort": {
+      "$ref": "#/$defs/HuntEffort"
     }
   },
   "required": [
@@ -378,7 +439,8 @@
     "sigma_source",
     "backend_overrides",
     "fixtures",
-    "tier"
+    "tier",
+    "effort"
   ],
   "title": "HuntTemplateRecord",
   "type": "object"

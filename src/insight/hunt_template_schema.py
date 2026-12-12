@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt, StrictStr, model_validator
 
+from .hunt_effort import HuntEffort
+
 
 def _plain(value: str) -> str:
     if value != value.strip() or not value.isprintable():
@@ -133,6 +135,7 @@ class HuntTemplateRecord(_Record):
     backend_overrides: Annotated[tuple[BackendOverride, ...], Field(min_length=1, max_length=4)]
     fixtures: FixtureReference
     tier: Literal['unverified']
+    effort: HuntEffort
 
     @model_validator(mode='after')
     def _unique_members(self) -> Self:

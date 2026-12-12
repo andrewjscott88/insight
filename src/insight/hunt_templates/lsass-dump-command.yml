@@ -97,5 +97,18 @@
     "sha256": "aa8f8e6291aadbee5bc2d2147b87aa500b61276177b06c42b94f9b447b6e0704",
     "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
   },
-  "tier": "unverified"
+  "tier": "unverified",
+  "effort": {
+    "difficulty": "advanced",
+    "min_minutes": 60,
+    "max_minutes": 120,
+    "skills": [
+      "Review Windows access rights",
+      "Distinguish approved memory tools"
+    ],
+    "roles": [
+      "Threat hunter",
+      "Windows security analyst"
+    ]
+  }
 }
