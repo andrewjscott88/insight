@@ -291,18 +291,49 @@ async def test_removed_or_hidden_focus_clears_preview_and_cannot_download(
 async def test_a_revoked_session_cannot_build_or_download_a_guide(
     user: User, ui_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Regression: a ready notification preceded queued preview guards and broke exact redirect counts."""
     await choose(user, 'hunt-guide-subject', 'ransomware')
     await user.should_see(marker='hunt-guide-build')
     user.find(marker='hunt-guide-build').click()
     await user.should_see('Your guide is ready.')
+    # The notification does not await refreshable rendering. Establish an actual reviewed preview first.
+    await user.should_see(marker='hunt-effort-card-1')
     downloads = record_navigation(user, monkeypatch)
+    files = record_downloads(user, monkeypatch)
+    read_calls: list[tuple[str, str]] = []
+    real_guide = services.hunt_guide
+
+    def read_guide(
+        db: Session,
+        kind: str,
+        ref: str,
+        *,
+        max_tlp: str | None = None,
+        now: datetime | None = None,
+    ) -> HuntGuide:
+        read_calls.append((kind, ref))
+        return real_guide(db, kind, ref, max_tlp=max_tlp, now=now)
+
+    monkeypatch.setattr(services, 'hunt_guide', read_guide)
     with ui_env.app.state.session_factory.begin() as db:
         services.end_all_operator_sessions(db)
+    with ui_env.app.state.session_factory() as db:
+        audit_ids = db.scalars(select(AuditEvent.id)).all()
     await user.should_see(marker='hunt-guide-pdf')
     user.find(marker='hunt-guide-pdf').click()
-    user.find(marker='hunt-guide-build').click()
-    await eventually(lambda: len(downloads) == 2, 'both refused clicks to redirect')
+    await eventually(lambda: bool(downloads), 'the refused PDF click to redirect')
     assert {target for target, _ in downloads} == {'/login'}
+    assert not files
+    assert not read_calls
+    count = len(downloads)
+    await user.should_see(marker='hunt-guide-build')
+    user.find(marker='hunt-guide-build').click()
+    await eventually(lambda: len(downloads) > count, 'the refused Build click to redirect')
+    assert {target for target, _ in downloads} == {'/login'}
+    assert not files
+    assert not read_calls
+    with ui_env.app.state.session_factory() as db:
+        assert db.scalars(select(AuditEvent.id)).all() == audit_ids
 
 
 async def test_a_revoked_session_cannot_search_or_select_a_stale_actor_result(
