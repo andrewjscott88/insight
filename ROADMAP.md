@@ -109,7 +109,12 @@ telemetry execution inside Insight.
   [Selection policy](docs/THREAT_HUNT.md#actor-playbooks); [ADR 0082](docs/adr/0082-component-and-telemetry-selection.md).
 - [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18. Also covers RM-20: every stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed subprocess.
 - [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
-- [ ] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
+- [x] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
+  Current accepted sources honour explicit exclusions and omit documentation/reference values.
+  Report-added dates stay distinct from unknown activity dates; daily half-life weights mark stale
+  values for retro-hunts only and participate in guide hashes and saved comparisons.
+  [Policy and limits](docs/THREAT_HUNT.md#precision-first-indicators-r22);
+  [ADR 0084](docs/adr/0084-precision-first-guide-indicators.md).
 
 **P3 Template families**
 

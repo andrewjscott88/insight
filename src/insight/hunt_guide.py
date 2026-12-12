@@ -123,7 +123,11 @@ def bounded(guide: HuntGuide, *, text_budget: int = 40_000) -> HuntGuide:
         for line in section.lines[:150]:
             clean = ' '.join(line.split())
             budget = remaining if section.title in priority else max(0, remaining - reserved)
-            capped = clean[: min(1_200, budget)]
+            capped = clean[: min(1_200, budget)].rstrip()
+            # An indicator and its date/age/use guidance form one unit, including in reconstructed v2
+            # displays. Never leave a value printed without its required context at a budget boundary.
+            if section.title == 'Reviewed indicators to check' and len(capped) != len(clean):
+                capped = ''
             if section.title in priority:
                 reserved -= min(1_200, len(clean))
             shortened |= len(capped) != len(clean)

@@ -146,6 +146,41 @@ Indicators flagged as private, reserved or documentation values, indicators with
 verdicts past their `valid until` date are left out. Every row says which report it came from. It is a list of
 things to search for, not a list of things the group used.
 
+R22 also omits reference domains/URL hosts and values in an explicit source exclusion or reference
+section. Exclusions stay local to the current report, including a repeated negative mention that was
+not accepted; an independent positive report can still supply the value. Hidden sources cannot affect
+the result. [Supported patterns and handling](THREAT_HUNT.md#precision-first-indicators-r22).
+
+The existing `first_seen` and `last_seen` values are the earliest/latest **dates contributing reports
+were added**, not observed activity times. The UI and Markdown label them accordingly. Source activity
+dates are not stored, so the activity window is **unknown**. Daily UTC age weights use ADR 0033's kind
+defaults and visible source half-life settings. An otherwise eligible value at one half-life or older
+is marked **Retro-hunt only**. This sweep still excludes explicit expired verdicts and keeps its
+existing look-back policy; the separate hunt builder also retains verdict default-lifetime exclusions.
+
+`insight-sweep-v1` remains the format marker, including when nested in the actor guide. JSON adds the
+fields below. CSV retains its original first nine columns, in order: `kind`, `value`, `verdict`,
+`verdict_until`, `first_seen`, `last_seen`, `via`, `tlp`, `reports`. It appends these fields in table order.
+Null values become empty CSV cells; existing formula protection and the opening TLP comment remain.
+Clients should select CSV columns by header and tolerate additive JSON keys.
+
+| Appended field | Meaning |
+| --- | --- |
+| `age_as_of` | UTC date used for the age factor |
+| `age_days` | Whole UTC dates since the chosen report was added, clamped to zero for future dates |
+| `half_life_days` | Chosen source override or kind default; null for a hash |
+| `age_weight` | Age factor between 0 and 1, rounded to six decimal places |
+| `age_report_id` | Visible contributing report that supplies the strongest age weight |
+| `stale` | True at one half-life or older, or when the added date is invalid |
+| `recommended_use` | `review_before_use` or `retro_hunt_only` |
+| `date_basis` | Always `report_added` |
+| `observed_first_seen` | Null: source activity start is not stored |
+| `observed_last_seen` | Null: source activity end is not stored |
+
+Old in-memory entries without age metadata export null age/use fields and remain explicitly
+unassessed. These additions change neither hunt-guide version 1 field shapes nor older version 2
+input defaults. No database migration is needed.
+
 ### Rules
 
 Open **Detection rules** in a report to attach a saved rule or add new YARA, Sigma, Suricata or Snort text. You can also
