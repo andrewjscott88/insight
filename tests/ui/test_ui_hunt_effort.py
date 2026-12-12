@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -9,6 +10,8 @@ from typing import Any
 
 import pytest
 from nicegui import ui
+from nicegui.awaitable_response import AwaitableResponse
+from nicegui.functions.refreshable import refreshable
 from nicegui.testing.user import User
 from sqlalchemy import func, select
 
@@ -20,9 +23,10 @@ from insight.hunt_guide_identity import identify
 from insight.models import AuditEvent
 from insight.ui.workspace import Workspace
 
-from .hunt_downloads import download_text, record_downloads, wait_for_downloads
+from .hunt_downloads import download_text, eventually, record_downloads, wait_for_downloads
 from .test_hunt_download_boundaries import build_theme
 from .test_threat_hunt import choose
+from .test_workspace import record_navigation
 
 pytestmark = pytest.mark.ui
 
@@ -274,3 +278,56 @@ async def test_final_render_bounds_do_not_reappear_as_unbounded_cards(
     await user.should_not_see(marker='hunt-effort-panel')
     await user.should_not_see('Advanced chain review')
     await user.should_not_see(marker='hunt-query-0')
+
+
+async def test_pending_preview_checks_revocation_before_showing_hunt_cards(
+    user: User, ui_env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, effort_guides: SimpleNamespace
+) -> None:
+    """Regression: queued initial renders must deny access when a session ends after the ready message."""
+    release = asyncio.Event()
+    pending: list[AwaitableResponse] = []
+    completed: list[AwaitableResponse] = []
+    original_refresh = refreshable.refresh
+
+    def hold_preview(self: Any, *args: Any, **kwargs: Any) -> AwaitableResponse:
+        response = original_refresh(self, *args, **kwargs)
+        if self.func.__name__ == 'preview':
+            pending.append(response)
+            render = response.fire_and_forget
+
+            async def delayed() -> None:
+                await release.wait()
+                await render()
+                completed.append(response)
+
+            response.fire_and_forget = delayed
+        return response
+
+    monkeypatch.setattr(refreshable, 'refresh', hold_preview)
+    try:
+        await choose(user, 'hunt-guide-subject', 'ransomware')
+        await user.should_see(marker='hunt-guide-build')
+        user.find(marker='hunt-guide-build').click()
+        await user.should_see('Your guide is ready.')
+        await user.should_not_see(marker='hunt-effort-card-1')
+        assert pending
+        assert not completed
+        navigation = record_navigation(user, monkeypatch)
+        files = record_downloads(user, monkeypatch)
+        reads = len(effort_guides.calls)
+        with ui_env.app.state.session_factory.begin() as db:
+            services.end_all_operator_sessions(db)
+        with ui_env.app.state.session_factory() as db:
+            audit_ids = db.scalars(select(AuditEvent.id)).all()
+        release.set()
+        await eventually(lambda: len(completed) == len(pending), 'all held preview guards to finish')
+        assert len(navigation) >= len(completed)
+        assert {target for target, _ in navigation} == {'/login'}
+        assert not files
+        assert len(effort_guides.calls) == reads
+        await user.should_not_see(marker='hunt-effort-panel')
+        await user.should_not_see(marker='hunt-query-0')
+        with ui_env.app.state.session_factory() as db:
+            assert db.scalars(select(AuditEvent.id)).all() == audit_ids
+    finally:
+        release.set()
