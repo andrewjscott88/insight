@@ -95,5 +95,18 @@
     "sha256": "a23a4228e0a9fc717c700f3cb5539044859c0bca91b50fd08c1498b223bb6b8b",
     "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
   },
-  "tier": "unverified"
+  "tier": "unverified",
+  "effort": {
+    "difficulty": "advanced",
+    "min_minutes": 60,
+    "max_minutes": 120,
+    "skills": [
+      "Review Windows module loads",
+      "Check file paths and signatures"
+    ],
+    "roles": [
+      "Threat hunter",
+      "Windows security analyst"
+    ]
+  }
 }

@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 from pydantic import ConfigDict, Field, field_validator
 from pydantic.dataclasses import dataclass
 
+from .hunt_effort import HuntEffort, effort_lines
+
 TLP = Literal['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED']
 QueryLanguage = Literal['kql', 'spl', 'elastic-eql', 'security-onion']
 Text = Annotated[str, Field(strict=True, min_length=1, max_length=1_200, pattern=r'\S')]
@@ -200,6 +202,7 @@ class PlannedHunt:
     readiness: Literal['unverified_planning'] = 'unverified_planning'
     steps: Annotated[tuple[Text, ...], Field(max_length=32)] = ()
     selection_notes: Annotated[tuple[Text, ...], Field(max_length=80)] = ()
+    effort: HuntEffort | None = None
 
     def __post_init__(self) -> None:
         """Evidence references are local to this hunt and never imply a verification event."""
@@ -238,6 +241,7 @@ def hunt_narrative_characters(hunts: tuple[PlannedHunt, ...]) -> int:
     total = 0
     for hunt in hunts:
         lines = (
+            *effort_lines(hunt.effort),
             *(item.statement for item in hunt.hypotheses),
             *(item.description for item in hunt.data_requirements),
             *hunt.steps,

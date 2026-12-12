@@ -96,5 +96,18 @@
     "sha256": "92c7abf7e52d3ee7743030879d08d1dc46af155063dd8118f545831e06b77979",
     "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
   },
-  "tier": "unverified"
+  "tier": "unverified",
+  "effort": {
+    "difficulty": "foundation",
+    "min_minutes": 30,
+    "max_minutes": 60,
+    "skills": [
+      "Read Windows registry paths",
+      "Check approved startup software"
+    ],
+    "roles": [
+      "Triage analyst",
+      "Windows security analyst"
+    ]
+  }
 }

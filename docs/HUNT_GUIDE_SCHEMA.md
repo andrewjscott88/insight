@@ -69,6 +69,7 @@ is added by the typed projection.
 | `pivots` | `{description, evidence_ids}` follow-up checks |
 | `guardrails` | `{category, statement, evidence_ids}` limits and interpretation guidance |
 | `evidence` | Tagged source records described below; evidence IDs are unique within this hunt |
+| `effort` | Authored difficulty, minute bounds, skills and roles; `null` for an unrated outline or older document |
 
 `hypotheses[].basis` accepts `fixed_planning`, `catalog_mapping`, `report_tag` or `software_planning`.
 The current builder uses fixed planning hypotheses with separate source references. A recorded catalog
@@ -82,6 +83,21 @@ details were not supplied. Insight does not inspect a telemetry inventory or ass
 Current actor guides project their selected static playbooks. Other guides, and actors with no selected
 playbook, contain a plan with no fabricated query examples. Fixed success and null-result guidance makes
 clear that a match needs review and that no match describes only the systems, dates and coverage checked.
+
+## Authored effort and older documents
+
+Template-backed hunts include `effort: {difficulty, min_minutes, max_minutes, skills, roles}` from the
+packaged template. Difficulty is `foundation`, `intermediate` or `advanced`; the inclusive minute bounds
+are strict integers from 5 to 480 with minimum no greater than maximum. Skills and roles each have one
+to eight distinct printable labels of at most 80 characters. These estimates assume the logs are ready
+and do not measure execution time, query quality or local readiness.
+
+Older version 2 documents may omit `effort`; validation defaults it to `null`, without consulting today's
+template catalog. Generic query-free outlines also retain `null` and display **Not rated** in the workspace. File exports make no time or level claim for these plans.
+Newly built
+documents consistently include the field. All populated effort fields participate in the version 2
+hash and saved-hunt semantic digest. Their rendered text shares the narrative budget. Version 1 JSON
+retains its previous fields and hash domain. [Authoring policy](HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
 
 ## Evidence kinds
 

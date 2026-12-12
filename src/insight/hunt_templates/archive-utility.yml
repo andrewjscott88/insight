@@ -97,5 +97,18 @@
     "sha256": "ace71eb9a07fd101211477521ef7a7a272f93b2ba3b75a7bbce3018d6de79b60",
     "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
   },
-  "tier": "unverified"
+  "tier": "unverified",
+  "effort": {
+    "difficulty": "foundation",
+    "min_minutes": 30,
+    "max_minutes": 60,
+    "skills": [
+      "Read process command lines",
+      "Check approved file handling"
+    ],
+    "roles": [
+      "Triage analyst",
+      "Threat hunter"
+    ]
+  }
 }

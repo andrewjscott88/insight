@@ -113,6 +113,7 @@ def _actor_hunt(playbook: ActorPlaybook, guide: HuntGuide, lib: Library, group: 
         id=f'template:{template.key}',
         title=template.title,
         template_id=template.key,
+        effort=template.effort,
         technique_ids=playbook.technique_ids,
         hypotheses=(
             Hypothesis(template.hypothesis, technique_ids=playbook.technique_ids, evidence_ids=refs),

@@ -551,3 +551,16 @@ The five selected methods per theme are broad, human-reviewed planning examples,
 verified silver/gold hunts; these themes may still have **zero runnable queries** until R21
 and the later template-family work. R01 census denominators now include these starter
 methods, without changing the existing report-selection semantics.
+
+## Choose a hunt for your time and skills (RM-66)
+
+Template-backed hunt cards show a level, an estimated time range, useful skills and suggested roles.
+Choose a level or the time available to narrow the displayed hunts, then sort by level or time if useful.
+A time filter uses the top of the estimated range. Ties keep the guide order. **Not rated** identifies a
+generic planning outline or an older document whose effort is unknown; restricted filters omit it.
+
+These are authored estimates for a scoped review when the logs are already ready. Log setup, extra
+results and escalation can take longer. A level or time badge does not certify a query or grant access.
+Filters leave the full guide used for downloads and package creation unchanged. Each filter or sort
+checks current access, content and the review deadline; changed guides require another review.
+[Template data and bounds](HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).

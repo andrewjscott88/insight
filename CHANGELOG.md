@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **RM-66:** all eight shipped hunt templates carry authored difficulty, minimum/maximum time estimates,
+  useful skills and suggested roles. Hunt cards can be filtered by level or available time and sorted by
+  level or time; controls recheck current access, content and preview age. Filters affect the displayed
+  hunts, leaving the full guide used for downloads and package creation unchanged. Version 2 JSON, Markdown and
+  PDF retain the same estimates, and estimate changes invalidate previews and appear in saved comparisons.
+  Older version 2 documents and query-free outlines remain explicitly unrated. Version 1 JSON and query
+  text are unchanged. Estimates assume available logs and do not establish verified or runnable hunts.
+  No migration or dependency is needed. [Authoring and limits](docs/HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
+
 ## 1.2.0 - 2026-12-11
 
 ### Added

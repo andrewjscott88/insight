@@ -320,6 +320,64 @@
       "title": "Guardrail",
       "type": "object"
     },
+    "HuntEffort": {
+      "additionalProperties": false,
+      "description": "A template author's estimate for one scoped review, not a measured completion time.",
+      "properties": {
+        "difficulty": {
+          "enum": [
+            "foundation",
+            "intermediate",
+            "advanced"
+          ],
+          "title": "Difficulty",
+          "type": "string"
+        },
+        "min_minutes": {
+          "maximum": 480,
+          "minimum": 5,
+          "title": "Min Minutes",
+          "type": "integer"
+        },
+        "max_minutes": {
+          "maximum": 480,
+          "minimum": 5,
+          "title": "Max Minutes",
+          "type": "integer"
+        },
+        "skills": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Skills",
+          "type": "array"
+        },
+        "roles": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Roles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "difficulty",
+        "min_minutes",
+        "max_minutes",
+        "skills",
+        "roles"
+      ],
+      "title": "HuntEffort",
+      "type": "object"
+    },
     "Hypothesis": {
       "additionalProperties": false,
       "properties": {
@@ -656,6 +714,17 @@
           "maxItems": 80,
           "title": "Selection Notes",
           "type": "array"
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HuntEffort"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

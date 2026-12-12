@@ -97,6 +97,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   criteria and sources have explicit fields. Markdown and PDF use those same validated planning facts.
   All examples remain unverified. API clients can request the previous JSON shape with `version=1`
   for one transition release. [Typed contract, schema and client transition](docs/HUNT_GUIDE_SCHEMA.md).
+  Template-backed hunt cards show level, time estimates, useful skills and suggested roles. Filter by
+  level or available time, or sort by level/time. Estimates assume the required logs are ready; generic
+  planning outlines remain **Not rated**. Filters leave the full guide used for downloads and package creation unchanged.
+  [Effort estimates and limits](docs/HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
   It never runs a hunt or calls an AI service. **Saved hunt packages** and **Advanced: intelligence reports**
   hold the existing workflows.
   [Workflow and limits](docs/THREAT_HUNT.md)

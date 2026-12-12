@@ -233,7 +233,10 @@ Reconciled with the hunt-guide plan, not duplicated:
 
 - [ ] **RM-64** (L) Guided-hunt flow: hypothesis to write-up. Depends on: R01–R16, R17 (#145), R38 (#180).
 - [ ] **RM-65** (M) Decision trees for benign versus malicious. Depends on: R18 (#146).
-- [ ] **RM-66** (S) Difficulty levels and estimated time. Depends on: R18 (#146).
+- [x] **RM-66** (S) Difficulty levels and estimated time. Depends on: R18 (#146).
+  All eight shipped templates carry authored level/time/skill/role data in typed guides and file exports.
+  Current-access cards support level/time filters and stable sorting; generic outlines stay unrated.
+  [Contract and limits](docs/HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
 - [ ] **RM-67** (M) Progress tracker and checklists. Depends on: RM-64, R38 (#180). Stays; needs the hunt and incident support ADR (approved in principle, not written) that amends ADR 0036.
 - [ ] **RM-68** (L) Query formats, one-click copy and export, and field-mapping profiles. Depends on: R20 (#147).
 - [ ] **RM-69** (M) ATT&CK technique context and visuals. Depends on: RM-21, R37 (#179).

@@ -795,6 +795,11 @@ and Security Onion Hunt examples. Version 2 puts their exact text in `hunts[].de
 formats derive their playbook display from the same typed records. Legacy JSON keeps `sections[].queries`.
 Every hunt is `unverified_planning`, every example is `unverified`, and required-data availability is
 `not_assessed`. No schema or template membership claims silver/gold verification.
+In version 2, inspect `hunts[].effort` for authored level, minute bounds, useful skills and suggested roles.
+An unrated planning outline has `effort: null`; an old document may omit it. These values also print in
+Markdown/PDF and affect the reviewed content hash. Workspace level/time filters only change the view;
+API exports and package creation still use the complete guide.
+
 Choose dates, indexes and required log mappings in your own tool before using an example. For a catalog
 actor, use a returned reference such as `actor/G1054` with the same `format=json`, `md` or `pdf` routes below.
 
