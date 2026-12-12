@@ -54,7 +54,7 @@ def test_playbook_then_inverse_frequency_then_tactic_spread_with_stable_id_ties(
 def test_empty_unknown_and_parent_tags_do_not_invent_specific_methods() -> None:
     ranked = rank_techniques(('T1059', 'T9999'), {'T9999': ('ref',), 'T1059.001': ()})
     assert [item.id for item in ranked] == ['T1059']
-    assert not ranked[0].has_playbook
+    assert ranked[0].has_playbook  # A labelled parent match does not add its template's child ID.
     assert rank_techniques((), {}) == ()
 
 

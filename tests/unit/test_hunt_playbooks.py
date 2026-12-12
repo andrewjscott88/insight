@@ -14,8 +14,8 @@ from insight.threat_library import library
 @pytest.mark.parametrize(
     ('ref', 'expected'),
     [
-        ('G0069', ('T1059.001', 'T1003.001', 'T1053.005', 'T1560.001')),
-        ('G1054', ('T1003.001', 'T1556.002', 'T1047', 'T1560.001')),
+        ('G0069', ('T1059.001', 'T1547.001', 'T1574.001')),
+        ('G1054', ('T1003.001', 'T1556.002', 'T1574.001')),
     ],
 )
 def test_actor_selection_uses_the_whole_catalog_and_distinct_families(
@@ -32,8 +32,8 @@ def test_actor_selection_uses_the_whole_catalog_and_distinct_families(
         catalog_modified=group.modified,
     )
     assert tuple(p.technique_ids[0] for p in plan.playbooks) == expected
-    assert len({p.template.family for p in plan.playbooks}) == len(plan.playbooks) == 4
-    assert plan.techniques[:4] == expected
+    assert len({p.template.telemetry_family for p in plan.playbooks}) == len(plan.playbooks) == 3
+    assert plan.techniques[:3] == expected
     assert set(plan.techniques) == set(group.techniques)
     assert any(tid not in sorted(group.techniques)[:12] for tid in expected)
     for playbook, section in zip(plan.playbooks, (s for s in plan.sections if s.queries), strict=True):
@@ -94,14 +94,14 @@ def test_visible_linked_report_promotes_a_match_without_inventing_catalog_suppor
     assert first.report_matches == (('T1059.001', ('report-a', 'report-b')),)
     assert not any('catalog history lists' in line for line in plan.sections[1].lines)
     assert any('Report IDs: report-a, report-b' in line for line in plan.sections[1].lines)
-    assert sum(p.template.family == first.template.family for p in plan.playbooks) == 1
+    assert sum(p.template.telemetry_family == first.template.telemetry_family for p in plan.playbooks) == 1
 
 
-def test_report_backed_dll_replaces_default_execution_and_selection_is_stable() -> None:
+def test_report_backed_dll_precedes_process_examples_and_selection_is_stable() -> None:
     group = library().groups['G0069']
     plan = actor_plan(group.techniques, {'T1574.001': ('report',)}, attack_version='20.1')
     assert plan.playbooks[0].technique_ids == ('T1574.001',)
-    assert 'T1059.001' not in {tid for p in plan.playbooks for tid in p.technique_ids}
+    assert 'T1059.001' in {tid for p in plan.playbooks for tid in p.technique_ids}
     shuffled = actor_plan(
         reversed(group.techniques),
         {'T1574.001': ('report',)},
@@ -111,14 +111,16 @@ def test_report_backed_dll_replaces_default_execution_and_selection_is_stable() 
     assert shuffled == plan
 
 
-def test_exact_match_does_not_expand_parents_or_fill_unsupported_plans() -> None:
-    """Regression: a parent, missing tag or unrelated method must not add a more specific actor technique."""
+def test_parent_match_is_explicit_and_never_adds_the_child_to_subject_methods() -> None:
+    """Regression: a parent planning match must not invent a more specific actor technique."""
     powershell = next(t for t in TEMPLATES if t.technique_ids == ('T1059.001',))
     plan = actor_plan(('T1059', 'T1016'), {'T1059.001': ()}, attack_version='20.1', templates=(powershell,))
-    assert not plan.playbooks
-    assert plan.techniques == ('T1016', 'T1059')
-    assert any('No reviewed playbook matches' in line for line in plan.sections[0].lines)
-    assert not any(section.queries for section in plan.sections)
+    assert len(plan.playbooks) == 1
+    assert plan.playbooks[0].technique_ids == ('T1059',)
+    assert plan.playbooks[0].matches[0].relation == 'parent'
+    assert set(plan.techniques) == {'T1016', 'T1059'}
+    assert any('Parent match:' in line for section in plan.sections for line in section.lines)
+    assert 'T1059.001' not in plan.playbooks[0].catalog_ids
 
 
 def test_priority_ties_use_template_keys_and_one_template_per_family() -> None:

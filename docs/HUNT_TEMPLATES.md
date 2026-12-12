@@ -2,7 +2,8 @@
 
 Insight's eight Windows starters are data files in `src/insight/hunt_templates/`. Their existing
 playbook prose, selection priorities and 32 Defender KQL, Splunk SPL, Elastic EQL and Security Onion
-Hunt examples are preserved. Guide builders consume the same `HuntTemplate` and `GuideQuery` DTOs.
+Hunt examples are preserved. Guide builders consume `HuntTemplate` and `GuideQuery` DTOs; R19 adds
+component, platform and telemetry metadata to the template projection and uses it for selection.
 The catalog has no upload endpoint, telemetry connection, model call or detection-rule execution.
 
 Each template also supplies an authored Sigma source draft and synthetic event expectations for later
@@ -51,11 +52,11 @@ All fields are required; unknown fields are errors at every declared object boun
 | --- | --- |
 | `format`, `id`, `order` | `insight-hunt-template-1`, stable identity, and unique catalog order from 0 to 63. |
 | `title`, `hypothesis`, `prerequisites`, `steps`, `false_positives`, `triage`, `limits` | Existing fixed analyst guidance, with bounded nonblank printable text. |
-| `technique_ids` | Exact ATT&CK techniques; no parent/sub-technique inference. |
+| `technique_ids` | Exact authored ATT&CK techniques; R19 records any subject parent/sub-technique inference separately. |
 | `data_components` | Exact component IDs and names from the pinned primary ATT&CK snapshot. |
-| `telemetry_family`, `platforms` | Named log family and platforms needed by the template. These are distinct from selection behavior families. |
+| `telemetry_family`, `platforms` | Named log family and platforms needed by the template. R19 selects one playbook per telemetry family. |
 | `attack_source` | Primary snapshot version, immutable commit URL and SHA-256. |
-| `family`, `priority` | Existing behavior-family and priority selection policy, retained without change. |
+| `family`, `priority` | Descriptive behavior family and fixed selection priority; telemetry family controls deduplication. |
 | `sources` | Existing public HTTPS references, with no credentials, port, fragment or whitespace. References are not fetched. |
 | `sigma_source` | Source-only status, path, exact file SHA-256, stable rule UUID, derivation and limitations. |
 | `backend_overrides` | One to four unique supported languages, each with a title, schema profile, literal query text, exact text SHA-256 and override reason. |

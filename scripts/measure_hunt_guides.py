@@ -24,6 +24,7 @@ from typing import Any
 
 from insight import actor_archetypes
 from insight.hunt_guide import HuntGuide
+from insight.hunt_guide_coverage import guide_coverage
 from insight.hunt_guide_sources import source_line
 from insight.services.hunt_guides import _guide_parts
 from insight.threat_library import Library
@@ -98,6 +99,8 @@ def metrics(
         if line.startswith('Exact technique matches: ')
         for tid in _TECHNIQUE.findall(line)
     }
+    if guide.hunts:
+        covered = {row.id for row in guide_coverage(guide).techniques if row.hunt_status == 'example_shown'}
     examples = [query for section in guide.sections for query in section.queries]
     description = ' '.join(subject.description.split())
     source_section = sections.get('Catalog sources')

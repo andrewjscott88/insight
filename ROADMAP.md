@@ -102,7 +102,11 @@ telemetry execution inside Insight.
   eight Sigma source drafts and 27 unevaluated fixture expectations. Closed schemas and installed-package
   checks validate the inputs. The loader feeds R17 typed plans through the existing DTO boundary;
   conversion equivalence and verification tiers remain R20/R21. [Catalog contract](docs/HUNT_TEMPLATES.md).
-- [ ] [#164](https://github.com/andrewjscott88/insight/issues/164) **R19** (M) Selection by data component and telemetry family. Depends on: R18.
+- [x] [#164](https://github.com/andrewjscott88/insight/issues/164) **R19** (M) Selection by data component and telemetry family. Depends on: R18.
+  Exact and labelled parent/sub-technique matches require pinned detection components and platforms.
+  Up to six distinct telemetry families share one selection across typed facts, exports and coverage;
+  original subject methods stay separate from template methods. Examples remain unverified.
+  [Selection policy](docs/THREAT_HUNT.md#actor-playbooks); [ADR 0082](docs/adr/0082-component-and-telemetry-selection.md).
 - [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18. Also covers RM-20: every stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed subprocess.
 - [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
 - [ ] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
@@ -388,7 +392,7 @@ with a new-report review filter and return-to-results navigation
 ([ADR 0050](docs/adr/0050-unified-investigate-workspace.md)). It preserves report links, review permissions
 and the separate Threat Hunt builder; it requires no migration and completes no additional TIP milestone.
 
-The unreleased actor-guide enhancement adds up to four evidence-backed playbooks, four-platform query
+The unreleased actor-guide enhancement adds up to six telemetry-family playbooks, four-platform query
 examples and a Security Onion analyst workflow ([ADR 0049](docs/adr/0049-actionable-actor-hunts.md)).
 It improves plans and exports; it does not add telemetry execution or complete another TIP milestone.
 

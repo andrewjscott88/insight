@@ -212,7 +212,7 @@ within 120 seconds; exceeding that budget fails instead of emitting a partial su
 | Field | Meaning and limits |
 | --- | --- |
 | `playbooks`, `query_examples` | Sections with printed query blocks, and the count of those blocks. Examples are also counted per language. No query is executed. |
-| `techniques` | Available, printed reference and playbook-covered technique IDs. Available includes the full relevant bundled catalog plus the selected fixture report tags, before display caps; industry denominators include every cited group, not just the five shown. |
+| `techniques` | Available, printed reference and playbook-covered technique IDs. R19 uses the coverage projection for typed guides, including labelled parent planning matches without adding template child IDs to the subject. Available includes the full relevant bundled catalog plus the selected fixture report tags, before display caps; industry denominators include every cited group, not just the five shown. |
 | `log_sources` | Unique mapped data components and named log sources available from those techniques, and the exact values printed in **Logs and data to gather**. The guide's explicit parent-technique fallback is included; no environment coverage is inferred. |
 | `references` | Available catalog, technique, detection and selected-report URLs, and how many actually appear. Other printed documentation URLs are counted separately as `additional_shown`, so they cannot inflate catalog-reference coverage. |
 | `description` | Length of the normalized source description and whether the complete text is printed. A missing source description is `null`, not a successful coverage result. Publisher bodies are not treated as required descriptions. |
@@ -264,17 +264,17 @@ report is linked to a real actor. The tests reuse R01's bundled-catalog isolatio
 in-memory SQLite databases; configured databases and synced catalogs are never opened, and sockets
 are refused. Builds remain read-only and repeat exactly at the fixed clock.
 
-The reviewed ATT&CK 20.1 baseline is:
+The reviewed ATT&CK 20.1 baseline after R19 is (11 December 2026):
 
 | Case | Current selected template families, in order | Representative unrepresented targets |
 | --- | --- | --- |
 | FIN7 | execution, persistence | remote access; ransomware impact |
 | Scattered Spider | execution | identity authentication; cloud account control; remote access |
-| Akira | execution, collection | remote access; ransomware impact |
+| Akira | execution | remote access; data staging; ransomware impact |
 | APT29 | execution, persistence | cloud account control; cloud token access |
-| Volt Typhoon | execution, credential access, collection | network pivoting |
-| Salt Typhoon | none | network device control; traffic collection; identity access |
-| Sandworm | execution, credential access, persistence | destructive impact; industrial control |
+| Volt Typhoon | execution | network pivoting; credential access |
+| Salt Typhoon | persistence (parent inference) | network device control; traffic collection; identity access |
+| Sandworm | execution | destructive impact; credential access; industrial control |
 | TEMP.Veles | none | industrial safety |
 | LAPSUS$ | none | identity authentication; cloud account control; data theft and destruction |
 | Ransomware theme | none | ransomware impact |
@@ -282,12 +282,17 @@ The reviewed ATT&CK 20.1 baseline is:
 | Synthetic CVE | none | public-facing exploitation |
 | Synthetic document | none | endpoint execution; credential access |
 
-There are **13 current playbooks and 52 unrated platform examples** across these cases. Of **32 desired
-case-family expectations, 26 have no matching example technique**. The remaining six have at least one
+There are **9 current playbooks and 36 unrated platform examples** across these cases. Of **32 desired
+case-family expectations, 29 have no matching example technique**. The remaining three have at least one
 representative exact technique with an example; this does not establish complete family coverage,
 effective detection, silver/gold status or relevance to a deployment. The fixture records individual
-missing techniques even within those six expectations. ICS expectations cite the reviewed public source;
+missing techniques even within those three expectations. ICS expectations cite the reviewed public source;
 they do not insert campaign or software methods into the bundled enterprise actor relationships.
+
+R19 intentionally replaces behavior-family deduplication with one playbook per telemetry family.
+The fixture preserves every desired-family target and now records typed exact/parent match witnesses.
+The [R19 decision](adr/0082-component-and-telemetry-selection.md) records the changed selections and
+reduced example counts; these are a selection-policy tradeoff, not a quality improvement claim.
 
 **R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families
 and R21 establishes verification. A green snapshot test is not evidence that those future features exist.

@@ -54,9 +54,10 @@ def test_all_legacy_records_query_bytes_and_public_dictionary_orders_are_unchang
     assert len(TEMPLATES) == 8
     assert sum(len(template.queries) for template in TEMPLATES) == 32
     for template, expected in zip(TEMPLATES, legacy['templates'], strict=True):
-        historical = asdict(template)
-        historical.pop('effort')
-        payload = json.dumps(historical, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+        original = asdict(template)
+        for added in ('effort', 'data_components', 'telemetry_family', 'platforms'):
+            original.pop(added)
+        payload = json.dumps(original, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
         assert hashlib.sha256(payload.encode()).hexdigest() == expected['record_sha256'], template.key
         assert template.queries == DEFENDER_SPLUNK[template.key] + ELASTIC[template.key]
         for query, digest in zip(template.queries, expected['queries'], strict=True):

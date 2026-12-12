@@ -12,6 +12,7 @@ from insight.hunt_guide_coverage import coverage_page, guide_coverage
 from insight.hunt_guide_ranking import rank_techniques
 from insight.hunt_playbooks import actor_plan
 from insight.hunt_queries import TEMPLATES, HuntTemplate
+from insight.hunt_template_matching import template_matches
 
 IDS = tuple(dict.fromkeys(tid for template in TEMPLATES for tid in template.technique_ids))
 
@@ -44,10 +45,10 @@ def test_catalog_availability_does_not_count_unselected_playbooks() -> None:
     assert all(item.has_playbook for item in guide.techniques)
     result = guide_coverage(guide)
     assert result.summary.techniques_in_scope == 8
-    assert result.summary.techniques_with_examples == 4
-    assert result.summary.shown_playbooks == 4
-    assert result.summary.shown_queries == 16
-    assert result.summary.omitted_by_family_cap == 4
+    assert result.summary.techniques_with_examples == 3
+    assert result.summary.shown_playbooks == 3
+    assert result.summary.shown_queries == 12
+    assert result.summary.omitted_by_family_cap == 5
     assert result.summary.omitted_by_playbook_cap == 0
     assert result.summary.unmapped_queries == 0
     rows = {row.id: row for row in result.techniques}
@@ -63,18 +64,23 @@ def test_current_report_priority_changes_the_family_choice() -> None:
     result = guide_coverage(actor(reports={'T1053.005': ('visible-report',)}))
     rows = {row.id: row for row in result.techniques}
     assert rows['T1053.005'].hunt_status == 'example_shown'
-    assert rows['T1556.002'].hunt_status == 'family_cap'
-    assert result.summary.techniques_with_examples == 4
+    assert rows['T1556.002'].hunt_status == 'example_shown'
+    assert rows['T1059.001'].hunt_status == 'family_cap'
+    assert result.summary.techniques_with_examples == 3
 
 
 def test_playbook_limit_and_detail_limit_have_separate_counts_and_reasons() -> None:
-    templates = tuple(replace(template, family=template.key) for template in TEMPLATES)
-    extra = tuple(tid for tid in all_techniques() if tid not in IDS)[:8]
+    templates = tuple(replace(template, telemetry_family=template.key) for template in TEMPLATES)
+    extra = tuple(
+        tid
+        for tid in all_techniques()
+        if not any(template_matches(template, (tid,)) for template in TEMPLATES)
+    )[:8]
     result = guide_coverage(actor((*IDS, *extra), templates=templates), templates=templates)
     assert result.summary.techniques_in_scope == 16
     assert result.summary.outside_detail_cap == 4
-    assert result.summary.techniques_with_examples == 4
-    assert result.summary.omitted_by_playbook_cap == 4
+    assert result.summary.techniques_with_examples == 6
+    assert result.summary.omitted_by_playbook_cap == 2
     assert result.summary.omitted_by_family_cap == 0
     assert result.summary.without_exact_template == 8
     assert all(row.detail_status == 'within_cap' for row in result.techniques[:12])
@@ -84,7 +90,11 @@ def test_playbook_limit_and_detail_limit_have_separate_counts_and_reasons() -> N
 
 
 def test_a_playbook_beyond_the_reference_cap_still_counts() -> None:
-    extra = tuple(tid for tid in all_techniques() if tid not in IDS)[:12]
+    extra = tuple(
+        tid
+        for tid in all_techniques()
+        if not any(template_matches(template, (tid,)) for template in TEMPLATES)
+    )[:12]
     result = guide_coverage(actor(('T1059.001', *extra), dict.fromkeys(extra, ('visible-report',))))
     row = next(row for row in result.techniques if row.id == 'T1059.001')
     assert row.rank == 13
@@ -180,7 +190,7 @@ def test_other_kinds_show_scope_without_inventing_queries(kind: str) -> None:
     assert all(row.hunt_status == 'guide_kind' for row in result.techniques)
 
 
-def test_parent_and_software_only_methods_do_not_select_actor_examples() -> None:
+def test_parent_matches_need_provenance_and_software_only_methods_stay_excluded() -> None:
     guide = actor(('T1059', 'T1059.001'))
     techniques = tuple(
         replace(item, software_ids=('S0001',)) if item.id == 'T1059.001' else item
@@ -188,8 +198,13 @@ def test_parent_and_software_only_methods_do_not_select_actor_examples() -> None
     )
     result = guide_coverage(replace(guide, techniques=techniques, sections=()))
     rows = {row.id: row for row in result.techniques}
-    assert rows['T1059'].hunt_status == 'no_template'
+    assert rows['T1059'].hunt_status == 'unknown_provenance'
+    assert rows['T1059'].template_matches[0].match.relation == 'parent'
     assert rows['T1059.001'].hunt_status == 'software_only'
+    assert rows['T1059.001'].template_ids == ('encoded-powershell',)
+    assert rows['T1059.001'].template_matches[0].match.relation == 'exact'
+    assert rows['T1059.001'].shown_template_ids == ()
+    assert result.summary.without_exact_template == 1  # Only the parent lacks an exact template.
     assert result.summary.techniques_with_examples == 0
 
 
@@ -217,7 +232,7 @@ def test_coverage_is_deterministic_and_does_not_change_the_guide_contract() -> N
     assert 'coverage' not in original
     overridden = guide_coverage(guide, rendered_sections=())
     assert overridden.summary.techniques_with_examples == 0
-    assert overridden.summary.without_exact_bundle == 4
+    assert overridden.summary.without_exact_bundle == 3
     assert asdict(guide) == original
 
 

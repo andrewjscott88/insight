@@ -47,7 +47,7 @@ unknown metadata explicitly; a plan without queries is a supported result.
 | `sections` | Bounded contextual prose, with existing query/reference/identifier annotations where applicable |
 | `techniques` | The complete ranked technique projection and its visible provenance |
 | `catalog_sources` | Public catalog citation metadata and current visible link state |
-| `hunts` | Up to four typed plans, with local evidence references and explicit readiness |
+| `hunts` | Up to six typed plans, with local evidence references and explicit readiness |
 
 The validation model permits empty internal identity/time metadata for isolated fixtures and planning
 objects. Services populate identity and review times for a generated API guide. Empty catalog metadata
@@ -60,6 +60,8 @@ is added by the typed projection.
 | --- | --- |
 | `id`, `title` | A stable local hunt identifier and display title; hunt IDs are unique within the guide |
 | `template_id`, `technique_ids` | The exact selected static template and techniques; a query example requires a nonempty template ID |
+| `telemetry_family` | Selected template's log family; empty on older documents and query-free plans |
+| `template_matches` | Bounded subject/template relationships with component and detection witnesses; empty on older documents |
 | `readiness` | Always `unverified_planning` in this version |
 | `hypotheses` | At least one `{statement, basis, technique_ids, evidence_ids}` record |
 | `data_requirements` | `{description, platforms, table_identifiers, field_identifiers, availability, evidence_ids}`; availability is always `not_assessed` |
@@ -74,6 +76,20 @@ is added by the typed projection.
 `hypotheses[].basis` accepts `fixed_planning`, `catalog_mapping`, `report_tag` or `software_planning`.
 The current builder uses fixed planning hypotheses with separate source references. A recorded catalog
 mapping or report tag is a selection basis, not a verified query-to-subject relevance finding.
+
+R19's optional `template_matches` records have `technique_id` (the actual subject method),
+`template_technique_id`, `relation` (`exact`, `parent` or `subtechnique`), `component_ids`, `detection_ids`,
+`attack_version` and `attack_source_sha256`. Every nonempty list describes exactly the hunt's selected
+subject methods, has unique subject/template pairs, and requires a template ID and telemetry family.
+Each match has 1–16 components and 1–64 detection IDs; a hunt has at most 512 matches. Structural validation
+checks relationship direction and duplicate witnesses without opening a catalog. The builder separately
+checks actual witnesses against the shipped snapshot. Parent inference does not create actor attribution.
+Both new fields participate in the guide content hash. No field asserts query verification.
+
+Current readers accept older version 2 exports using the documented empty or null defaults. Clients
+that pin an earlier closed version 2 JSON Schema must refresh the published schema before validating
+new guides: the new `effort`, `telemetry_family` and `template_matches` fields and six-hunt bounds require
+that updated contract. The format marker remains `insight-hunt-guide-2`.
 
 Criteria distinguish `origin: fixed_guidance` from `origin: template`. Guardrail categories are
 `authorization`, `execution`, `interpretation`, `sharing`, `coverage`, `false_positive` and `query_limit`.
@@ -125,10 +141,10 @@ combined budgets. Validating only JSON Schema is not a substitute for those sema
 ## Bounds and exact example text
 
 The existing report and indicator selection caps remain. The typed document adds explicit bounded
-collections: at most four hunts, 16 hypotheses per hunt, 32 data requirements, 32 pivots, 32 guardrails,
+collections: at most six hunts, 16 hypotheses per hunt, 32 data requirements, 32 pivots, 32 guardrails,
 512 evidence records per hunt, and 16 success or null criteria per collection. A hunt has at most four
-examples. Across narrative sections and typed hunts there are at most four query-bearing groups and
-16 examples. Context has at most 25 sections, including a generated limit notice, and 150 lines per
+examples. Across narrative sections and typed hunts there are at most six query-bearing groups and
+24 examples. Context has at most 25 sections, including a generated limit notice, and 150 lines per
 section. Typed and contextual narrative share the 40,000-character budget.
 
 Supported example languages remain `kql`, `spl`, `elastic-eql` and `security-onion`. R17 adds no Sigma

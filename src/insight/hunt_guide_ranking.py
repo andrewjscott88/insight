@@ -8,6 +8,7 @@ from collections.abc import Iterable, Mapping
 from .attack import all_techniques, catalog
 from .hunt_guide import GuideTechnique
 from .hunt_queries import TEMPLATES
+from .hunt_template_matching import template_matches
 from .threat_library import library
 
 
@@ -37,8 +38,10 @@ def rank_techniques(
         else (g.techniques for g in library().groups.values())
     )
     frequency = Counter(tid for group in groups for tid in set(group))
-    available = set(
-        playbook_ids if playbook_ids is not None else (tid for t in TEMPLATES for tid in t.technique_ids)
+    available = (
+        set(playbook_ids)
+        if playbook_ids is not None
+        else {match.technique_id for template in TEMPLATES for match in template_matches(template, pending)}
     )
     spread: Counter[str] = Counter()
     result = []

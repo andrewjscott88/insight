@@ -103,7 +103,7 @@ class HuntGuideV2(_DocumentModel):
     build_commit: Annotated[str, Field(strict=True, pattern=r'^(?:unknown|[0-9a-f]{40})?$')] = 'unknown'
     attack_release: _Reference = ''
     valid_until: _Time = ''
-    hunts: Annotated[tuple[PlannedHunt, ...], Field(max_length=4)] = ()
+    hunts: Annotated[tuple[PlannedHunt, ...], Field(max_length=6)] = ()
 
     @field_validator('created_at', 'valid_until')
     @classmethod
@@ -125,7 +125,7 @@ class HuntGuideV2(_DocumentModel):
         query_hunts = sum(bool(hunt.detections) for hunt in self.hunts)
         queries = sum(len(section.queries) for section in self.sections)
         queries += sum(len(hunt.detections) for hunt in self.hunts)
-        if query_sections + query_hunts > 4 or queries > 16:
+        if query_sections + query_hunts > 6 or queries > 24:
             raise ValueError('The guide exceeds the supported query group or example count')
         if len({hunt.id for hunt in self.hunts}) != len(self.hunts):
             raise ValueError('Hunt IDs must be unique within a guide')

@@ -311,7 +311,8 @@ def test_typed_evidence_and_hash_exclude_hidden_reports_and_hidden_associations(
     path = '/api/hunt-guides/actor/G0016'
     baseline = client.get(path, headers=reader)
     assert baseline.status_code == 200
-    hidden = ingest(app, 'HIDDEN-GUIDE-REPORT', 'BODY-PRIVATE T1003.001', 'AMBER')
+    # A separate telemetry family keeps this report selected beside the visible process example.
+    hidden = ingest(app, 'HIDDEN-GUIDE-REPORT', 'BODY-PRIVATE T1547.001', 'AMBER')
     association = ingest(app, 'HIDDEN-GUIDE-ASSOCIATION', 'BODY-PRIVATE T1059.001', 'CLEAR')
     with app.state.session_factory.begin() as db:
         services.link_report(db, 'G0016', ActorLinkInput(document_id=hidden, tlp='CLEAR'))

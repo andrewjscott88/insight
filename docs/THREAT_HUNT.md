@@ -249,7 +249,7 @@ gained a verification tier from this fallback. [Design decision](adr/0071-softwa
 
 ## Actor playbooks
 
-Actor guides choose up to four concrete Windows hunts. Each has a hypothesis, its exact evidence basis,
+Actor guides choose up to six playbooks from distinct telemetry families. Each has a hypothesis, its evidence basis,
 required logs, numbered steps, likely benign matches and follow-up checks. The initial catalog covers
 encoded PowerShell, possible LSASS dump commands, password-filter registry changes, scheduled tasks,
 Run/RunOnce keys, WMI child processes, DLL loads from user/data folders and archive tools. It is a reviewed
@@ -262,12 +262,25 @@ verification work. They have not been evaluated and do not establish equivalence
 All eight templates retain the `unverified` tier. Editing the catalog requires the documented schema,
 source-hash and relationship checks; no runtime upload or source download is added.
 
-Selection considers the actor's whole direct technique list in the pinned ATT&CK catalog, plus exact tags
-on current, visible reports explicitly linked to the actor. Linked-report matches come first, followed by
-a fixed priority; at most one playbook from each behavior family is selected. The plan explains supported
-and unselected methods. It never fills empty slots with unrelated checks. Software or campaign methods,
-parent techniques and reports that only name an actor do not supply missing actor evidence. Catalog history
-does not mean recent actor activity; a current report is its current revision, not proof of a recent attack.
+Selection considers the actor's whole direct technique list, plus exact tags on current, visible reports
+explicitly linked to the actor. A template needs an exact or immediate parent/sub-technique match and
+pinned ATT&CK detection witnesses for every required data component and platform. Siblings never match.
+Missing detection metadata leaves a gap. The shipped snapshot supplies these witnesses even after an
+operator syncs a fuller library; report prose cannot supply a technique or change a query.
+
+Linked-report matches come first, then exact matches, fixed priority and stable template ID. At most one
+playbook per telemetry family is selected, up to six. The current eight Windows templates use only process,
+registry and module-load telemetry, so a guide can show fewer examples than the earlier four-behavior-family
+policy. The full coverage list explains these omissions. R23–R29 remain responsible for broader families.
+
+A **Parent match** or **Sub-technique match** is an explicit planning inference. For example, a source's
+T1059 may support consideration of the T1059.001 template when the component/platform evidence agrees;
+it does not add T1059.001 to that source's reported actor methods. JSON keeps the source method, template
+method, relation, components, detection-strategy IDs and pinned source digest separately. Coverage also
+separates methods with shown exact examples from methods supported only by shown inferred examples.
+Software or campaign methods and reports that merely name an actor do not select actor examples.
+Catalog history does not mean recent actor activity; a current report is its current revision, not proof
+of a recent attack. [ADR 0082](adr/0082-component-and-telemetry-selection.md).
 
 Open the platform panel for the tool you use, then choose **Copy query**. Copy rechecks current access and
 requires the example to remain in the rebuilt guide. Both downloads include all supported formats:
@@ -291,7 +304,7 @@ address, process and time to scope follow-ups. Packet capture depends on sensor 
 encrypted traffic may hide content. Live host state does not reconstruct past activity. These are steps
 for the analyst's own tools, not connections or jobs that Insight runs.
 
-Code is kept separate from report text. There are at most sixteen examples, four per playbook, each up to
+Code is kept separate from report text. There are at most twenty-four examples, four per playbook, each up to
 2,500 characters, 40 lines and 100 columns. Unsupported/oversized code is omitted whole with a notice,
 never shortened into a different query. Markdown fences and PDF monospaced blocks preserve the syntax.
 Saved package hypotheses keep bounded prose and selected methods, with an explicit notice to use the live
@@ -496,31 +509,35 @@ examples against the same complete census; update the examples deliberately when
 
 | Dataset | Guide | Playbooks / queries | Actionability | Context | Telemetry | Partial score |
 | --- | --- | --- | --- | --- | --- | --- |
-| Empty | Salt Typhoon (`G1045`) | 0 / 0 | 0 | 15 | 0 | **15** |
+| Empty | Salt Typhoon (`G1045`) | 1 / 4 | 30 | 15 | 10 | **55** |
 | Empty | FIN7 (`G0046`) | 2 / 8 | 30 | 15 | 10 | **55** |
 | Empty | Telecommunications | 0 / 0 | 0 | 15 | 0 | **15** |
-| Synthetic seeded | Salt Typhoon (`G1045`) | 3 / 12 | 30 | 15 | 10 | **55** |
-| Synthetic seeded | FIN7 (`G0046`) | 3 / 12 | 30 | 15 | 10 | **55** |
+| Synthetic seeded | Salt Typhoon (`G1045`) | 2 / 8 | 30 | 15 | 10 | **55** |
+| Synthetic seeded | FIN7 (`G0046`) | 2 / 8 | 30 | 15 | 10 | **55** |
 | Synthetic seeded | Telecommunications | 0 / 0 | 0 | 15 | 0 | **15** |
 
 Verification, relevance and freshness are each zero with unavailable reasons in every row. On the empty
 database, FIN7 fills all ten actionability slots across its two printed playbooks: `30 × 10/10 = 30`.
 Both have requirements (`10 × 2/2 = 10`), and all three context slots are present (`15 × 3/3 = 15`).
 Its eight examples have no structured verification or relevance evidence, so the other 45 points remain
-unavailable. Salt Typhoon and telecom have no query sections: the zero-denominator rule leaves only
-their 15 documented context points. A contextual plan with no examples is not a runnable hunt.
+unavailable. Salt Typhoon now has a labelled parent-inferred planning example; its presence fills the
+same documentation slots without proving relevance or verification. Telecom has no query sections:
+the zero-denominator rule leaves only its 15 documented context points. A contextual plan with no
+examples is not a runnable hunt.
 
 Keep the full-catalog R01 measurements beside the partial score:
 
 | Dataset | Guide | Playbook-covered / available techniques | Shown / available logs | Shown / available references | Complete source description shown |
 | --- | --- | --- | --- | --- | --- |
-| Empty | Salt Typhoon | 0 / 58 | 30 / 115 | 31 / 123 | Yes |
-| Empty | FIN7 | 2 / 67 | 30 / 114 | 31 / 141 | Yes |
-| Empty | Telecommunications | 0 / 319 | 26 / 239 | 29 / 750 | Yes |
-| Synthetic seeded | Salt Typhoon | 3 / 74 | 30 / 126 | 32 / 156 | Yes |
+| Empty | Salt Typhoon | 1 / 58 | 30 / 115 | 31 / 123 | Yes |
+| Empty | FIN7 | 3 / 67 | 30 / 114 | 31 / 141 | Yes |
+| Empty | Telecommunications | 0 / 319 | 30 / 239 | 30 / 750 | Yes |
+| Synthetic seeded | Salt Typhoon | 2 / 74 | 30 / 126 | 32 / 156 | Yes |
 | Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 32 / 168 | Yes |
-| Synthetic seeded | Telecommunications | 0 / 325 | 30 / 239 | 30 / 763 | Yes |
+| Synthetic seeded | Telecommunications | 0 / 325 | 30 / 239 | 31 / 763 | Yes |
 
+Shown-method counts include R19's explicit parent planning matches, preserving source IDs. FIN7's
+PowerShell example can match both its source parent and source child without creating a third playbook.
 For example, FIN7's 55 points do not mean that its two selected playbooks cover all 67 methods.
 R09 displays its full bundled description, and R10 adds the public catalog citations to its printed
 references. Both are measured separately from the unchanged rationale-slot presence score.

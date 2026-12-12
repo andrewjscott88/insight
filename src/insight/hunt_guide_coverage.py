@@ -7,10 +7,12 @@ from typing import Literal
 
 from .hunt_guide import GuideSection, GuideTechnique, HuntGuide, LegacyPlaybookSection, bounded
 from .hunt_guide_display import rendering_sections
+from .hunt_guide_matches import TemplateMatch
 from .hunt_guide_payload import to_document
 from .hunt_guide_plan import MAX_TECHNIQUES
 from .hunt_playbooks import MAX_PLAYBOOKS, ActorSelection, select_playbooks
 from .hunt_queries import TEMPLATES, HuntTemplate
+from .hunt_template_matching import template_matches
 
 HuntStatus = Literal[
     'example_shown',
@@ -25,14 +27,20 @@ HuntStatus = Literal[
 
 _REASONS: dict[HuntStatus, str] = {
     'example_shown': 'The full set of example queries is shown. These queries are unverified.',
-    'family_cap': 'Another example for this type of behaviour was picked first.',
-    'playbook_cap': 'Higher-priority matches filled the four-playbook limit.',
+    'family_cap': 'Another example for this telemetry family was picked first.',
+    'playbook_cap': 'Higher-priority matches filled the six-playbook limit.',
     'render_bound': 'A match was picked, but its full query bundle is not in the bounded guide.',
     'unknown_provenance': 'No exact query bundle proves this template was used.',
     'software_only': 'Only linked software lists this method. It cannot select an actor example.',
     'guide_kind': 'This kind of guide has no query playbooks yet.',
-    'no_template': 'No template matches this exact technique ID.',
+    'no_template': 'No template has a matching technique and the required data components.',
 }
+
+
+@dataclass(frozen=True, slots=True)
+class CoverageMatch:
+    template_id: str
+    match: TemplateMatch
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +55,7 @@ class TechniqueCoverage:
     shown_template_ids: tuple[str, ...]
     hunt_status: HuntStatus
     hunt_reason: str
+    template_matches: tuple[CoverageMatch, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +76,8 @@ class CoverageSummary:
     runnable_here: None = None
     readiness: Literal['not_assessed'] = 'not_assessed'
     readiness_reason: str = 'Query checks and the logs available here have not been assessed.'
+    techniques_with_exact_examples: int = 0
+    techniques_with_inferred_examples: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,8 +128,8 @@ def _status(
         if any(playbook.template.key in supplied for playbook in selected):
             return 'render_bound'
         return 'unknown_provenance'
-    families = {playbook.template.family for playbook in selection.selected}
-    if all(template.family in families for template in matches):
+    families = {playbook.template.telemetry_family for playbook in selection.selected}
+    if all(template.telemetry_family in families for template in matches):
         return 'family_cap'
     return 'playbook_cap'
 
@@ -149,10 +160,11 @@ def guide_coverage(
     sections = guide.sections
     eligible = tuple(item for item in guide.techniques if not item.software_ids or item.report_ids)
     reports = {item.id: item.report_ids for item in eligible if item.report_ids}
+    available = select_playbooks({item.id for item in guide.techniques}, reports, templates)
     selection = (
         select_playbooks({item.id for item in eligible}, reports, templates)
         if guide.kind == 'actor'
-        else ActorSelection((), ())
+        else ActorSelection(available.matches, ())
     )
     shown = frozenset(
         playbook.template.key
@@ -177,7 +189,9 @@ def guide_coverage(
     queries = tuple(query for section in sections for query in section.queries)
     rows = []
     for rank, item in enumerate(guide.techniques, 1):
-        matches = tuple(template for template in templates if item.id in template.technique_ids)
+        matches = tuple(
+            playbook.template for playbook in available.matches if item.id in playbook.technique_ids
+        )
         row_shown = shown_matches[item.id]
         status = _status(item, guide.kind, matches, selection, row_shown, supplied)
         rows.append(
@@ -195,11 +209,31 @@ def guide_coverage(
                 tuple(template.key for template in matches if template.key in row_shown),
                 status,
                 _REASONS[status],
+                tuple(
+                    CoverageMatch(playbook.template.key, match)
+                    for playbook in available.matches
+                    for match in playbook.matches
+                    if match.technique_id == item.id
+                ),
             )
         )
+    exact = sum(
+        any(
+            matched.template_id in row.shown_template_ids and matched.match.relation == 'exact'
+            for matched in row.template_matches
+        )
+        for row in rows
+    )
+    covered = sum(row.hunt_status == 'example_shown' for row in rows)
+    exact_templates = {
+        match.technique_id
+        for template in templates
+        for match in template_matches(template, template.technique_ids)
+        if match.relation == 'exact'
+    }
     summary = CoverageSummary(
         len(rows),
-        sum(row.hunt_status == 'example_shown' for row in rows),
+        covered,
         len(shown),
         len(queries),
         sum(query not in recognized for query in queries),
@@ -210,7 +244,9 @@ def guide_coverage(
         sum(row.hunt_status == 'family_cap' for row in rows),
         sum(row.hunt_status == 'render_bound' for row in rows),
         sum(row.hunt_status == 'unknown_provenance' for row in rows),
-        sum(not row.template_ids for row in rows),
+        sum(row.id not in exact_templates for row in rows),
+        techniques_with_exact_examples=exact,
+        techniques_with_inferred_examples=covered - exact,
     )
     return GuideCoverage(guide.id, guide.content_hash, guide.kind, guide.ref, guide.tlp, summary, tuple(rows))
 

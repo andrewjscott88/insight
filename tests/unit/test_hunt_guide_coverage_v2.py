@@ -17,6 +17,7 @@ from insight.hunt_guide_render import to_markdown
 from insight.hunt_guide_structured import structured_hunts
 from insight.hunt_playbooks import actor_plan
 from insight.hunt_queries import TEMPLATES
+from insight.hunt_template_matching import template_matches
 from insight.threat_library import library
 
 IDS = tuple(dict.fromkeys(tid for template in TEMPLATES for tid in template.technique_ids))
@@ -52,9 +53,9 @@ def test_typed_examples_supply_coverage_without_a_legacy_query_copy() -> None:
     rendered = rendering_guide(document)
     result = guide_coverage(typed_only)
     assert not any(section.queries for section in typed_only.sections)
-    assert result.summary.shown_queries == sum(len(section.queries) for section in rendered.sections) == 16
-    assert result.summary.shown_playbooks == result.summary.techniques_with_examples == 4
-    assert result.summary.omitted_by_family_cap == 4
+    assert result.summary.shown_queries == sum(len(section.queries) for section in rendered.sections) == 12
+    assert result.summary.shown_playbooks == result.summary.techniques_with_examples == 3
+    assert result.summary.omitted_by_family_cap == 5
     assert result.summary.unmapped_queries == 0
     assert result.summary.readiness == 'not_assessed'
     assert result.summary.runnable_here is None
@@ -62,7 +63,7 @@ def test_typed_examples_supply_coverage_without_a_legacy_query_copy() -> None:
     assert result.content_hash == payload_hash(document.model_dump(mode='json'), version=2)
     assert result.content_hash != legacy_payload(typed_only)['content_hash']
     markdown = to_markdown(document)
-    assert markdown.count('```') == 32
+    assert markdown.count('```') == 24
     assert all(query.text in markdown for hunt in document.hunts for query in hunt.detections)
     assert asdict(typed_only) == before
     assert coverage_page(result, limit=1).summary == coverage_page(result, offset=7, limit=1).summary
@@ -124,7 +125,11 @@ def test_final_display_cap_records_a_complete_typed_bundle_without_crediting_it(
 
 def test_typed_coverage_retains_ranked_scope_beyond_the_reference_cap() -> None:
     """Regression: typed rendering must not restrict coverage pagination to the twelve detail rows."""
-    extra = tuple(tid for tid in all_techniques() if tid not in IDS)[:12]
+    extra = tuple(
+        tid
+        for tid in all_techniques()
+        if not any(template_matches(template, (tid,)) for template in TEMPLATES)
+    )[:12]
     guide = _guide(('T1059.001', *extra), dict.fromkeys(extra, ('visible-report',)))
     result = guide_coverage(guide)
     first = coverage_page(result, limit=12)
@@ -158,6 +163,6 @@ def test_removing_all_typed_hunts_does_not_credit_legacy_query_copies() -> None:
     assert not any(section.queries for section in rendering_guide(to_document(guide)).sections)
     result = guide_coverage(guide)
     assert result.summary.shown_queries == result.summary.techniques_with_examples == 0
-    assert result.summary.without_exact_bundle == 4
+    assert result.summary.without_exact_bundle == 3
     assert result.summary.omitted_by_render_bounds == 0
     assert result.summary.runnable_here is None

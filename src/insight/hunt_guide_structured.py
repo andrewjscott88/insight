@@ -26,7 +26,8 @@ from .hunt_guide_hunts import (
     SourceEvidence,
     TechniqueReferenceEvidence,
 )
-from .hunt_playbooks import ActorPlan, ActorPlaybook
+from .hunt_guide_matches import match_notes
+from .hunt_playbooks import MAX_PLAYBOOKS, ActorPlan, ActorPlaybook
 from .threat_library import Group, Library
 
 _SUCCESS = (
@@ -85,7 +86,7 @@ def _playbook_evidence(
 
 
 def _playbook_notes(playbook: ActorPlaybook, lib: Library, group: Group | None) -> tuple[str, ...]:
-    notes = ['Exact technique matches: ' + ', '.join(playbook.technique_ids)]
+    notes = list(match_notes(playbook.matches, playbook.template.telemetry_family))
     if playbook.catalog_ids:
         notes.append(
             f'Basis: ATT&CK {lib.attack_version} catalog history lists {", ".join(playbook.catalog_ids)} '
@@ -113,6 +114,8 @@ def _actor_hunt(playbook: ActorPlaybook, guide: HuntGuide, lib: Library, group: 
         id=f'template:{template.key}',
         title=template.title,
         template_id=template.key,
+        telemetry_family=template.telemetry_family,
+        template_matches=playbook.matches,
         effort=template.effort,
         technique_ids=playbook.technique_ids,
         hypotheses=(
@@ -214,7 +217,7 @@ def structured_hunts(
     catalog_group: Group | None = None,
     report_ids: tuple[str, ...] = (),
 ) -> HuntGuide:
-    """Attach at most four source-selected starters, or one explicit plan without query examples.
+    """Attach at most six source-selected starters, or one explicit plan without query examples.
 
     The caller supplies a bounded guide assembled under the current reader's limit. All evidence
     carries that aggregate label; the typed projection does not reach back into reports or change
@@ -222,7 +225,7 @@ def structured_hunts(
     """
     if plan and plan.playbooks:
         group = catalog_group or lib.groups.get(guide.ref)
-        hunts = tuple(_actor_hunt(playbook, guide, lib, group) for playbook in plan.playbooks[:4])
+        hunts = tuple(_actor_hunt(playbook, guide, lib, group) for playbook in plan.playbooks[:MAX_PLAYBOOKS])
     else:
         label = cast(TLP, guide.tlp)
         evidence, notes = _planning_evidence(guide, report_ids, label)

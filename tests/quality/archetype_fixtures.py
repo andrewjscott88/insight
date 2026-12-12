@@ -154,20 +154,27 @@ def family_snapshot(guide: HuntGuide, case: GoldenCase) -> dict[str, Any]:
             continue
         template = templates.get(section.queries)
         assert template is not None, f'{case["name"]}: unknown or incomplete static query bundle'
-        matches = [
-            line.removeprefix('Exact technique matches: ')
-            for line in section.lines
-            if line.startswith('Exact technique matches: ')
-        ]
-        assert len(matches) == 1, f'{case["name"]}: missing exact playbook provenance'
-        technique_ids = matches[0].split(', ')
-        assert set(technique_ids) <= set(template.technique_ids)
+        hunt = next(hunt for hunt in guide.hunts if hunt.template_id == template.key)
+        technique_ids = list(hunt.technique_ids)
+        assert {match.technique_id for match in hunt.template_matches} == set(technique_ids)
+        assert {match.template_technique_id for match in hunt.template_matches} <= set(template.technique_ids)
         example_ids.update(technique_ids)
         selected.append(
             {
                 'template': template.key,
                 'family': template.family,
+                'telemetry_family': template.telemetry_family,
                 'technique_ids': technique_ids,
+                'matches': [
+                    {
+                        'technique_id': match.technique_id,
+                        'template_technique_id': match.template_technique_id,
+                        'relation': match.relation,
+                        'components': list(match.component_ids),
+                        'detections': list(match.detection_ids),
+                    }
+                    for match in hunt.template_matches
+                ],
                 'languages': [query.language for query in section.queries],
             }
         )

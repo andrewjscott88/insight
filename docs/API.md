@@ -1005,7 +1005,7 @@ version 2 use separate canonical hash domains over their respective field sets.
 
 Each `hunts` item contains `id`, `title`, `template_id`, `technique_ids`, `readiness`, `hypotheses`,
 `data_requirements`, `detections`, `success_criteria`, `null_criteria`, `steps`, `selection_notes`, `pivots`,
-`guardrails` and `evidence`. Readiness is `unverified_planning`; detection verification is `unverified`,
+`guardrails`, `evidence`, `telemetry_family` and `template_matches`. Readiness is `unverified_planning`; detection verification is `unverified`,
 and data availability is `not_assessed`. The six evidence kinds distinguish report tags, report context,
 catalog mappings, technique references, software relationships and source references. Evidence references
 must resolve locally and may not lower the guide label. Objects reject undeclared fields. The
@@ -1028,7 +1028,7 @@ from report prose. A reference must use an exact supported HTTPS host. Each arra
 and only complete tokens still present after text caps survive. The [export policy](THREAT_HUNT.md#copyable-references-and-fields-r14)
 lists the host and syntax restrictions. `queries` is an empty array for sections
 without code. Actor playbooks use `kql` (Microsoft Kusto), `spl`, `elastic-eql` and `security-onion`
-(Hunt OQL/Lucene), with unchanged static query text. Up to four playbooks carry four queries each;
+(Hunt OQL/Lucene), with unchanged static query text. Up to six playbooks carry four queries each;
 each query is limited to 2,500 characters, 40 lines and 100 columns. Unsupported or oversized blocks are
 omitted whole with a notice. Markdown uses raw fenced code; PDF uses preformatted monospaced blocks.
 Guides include fixed planning steps, source-attributed catalog context and saved metadata. Report bodies,

@@ -4,6 +4,19 @@
 
 ### Added
 
+- **R19:** actor playbooks now require pinned ATT&CK data-component and platform witnesses. Exact and
+  immediate parent/sub-technique matches retain their separate source and template IDs; inferred matches
+  are labelled in previews, exports and the coverage list. Selection keeps one example per telemetry
+  family, up to six, with current linked-report evidence first. Typed guides carry match provenance and
+  coverage separates exact from inferred examples. All 32 fixed query texts remain unchanged and unverified.
+  **Client note:** version 2 adds optional `telemetry_family` and `template_matches` hunt fields and allows
+  six hunts / 24 examples. Current readers accept older exports; legacy JSON keeps its field shapes.
+  Clients that pin the earlier closed version 2 JSON Schema must refresh it to accept the new effort,
+  telemetry and match fields and the six-hunt bounds. The format remains `insight-hunt-guide-2`.
+  The eight current templates cover three telemetry families, so some guides show fewer examples under
+  this policy. No dependency or migration is needed. [Selection and limits](docs/THREAT_HUNT.md#actor-playbooks);
+  [ADR 0082](docs/adr/0082-component-and-telemetry-selection.md).
+
 - **RM-66:** all eight shipped hunt templates carry authored difficulty, minimum/maximum time estimates,
   useful skills and suggested roles. Hunt cards can be filtered by level or available time and sorted by
   level or time; controls recheck current access, content and preview age. Filters affect the displayed
