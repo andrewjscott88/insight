@@ -372,6 +372,20 @@ limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, cove
 caller ceiling. Hidden and absent subjects look the same; the aggregate label covers contributing evidence
 and cap metadata. Explicit links stay distinct from theme matches and never imply attribution.
 
+R22 shares precision and age selection through `services/threat_guides.py`. Current visible document
+metadata and at most 200 bodies are read once per sweep, separately from accepted observation offsets.
+Pure `guide_indicator_exclusions.py` derives report-local canonical identities and exclusion spans;
+explicit negative/reference context cannot affect another report or a lower-TLP reader. A final scalar
+metadata check refuses changed sources before guide projection, including exclusion-only sources;
+visible excluded verdicts still contribute their labels. Pure `guide_indicator_age.py` exposes ADR 0033's
+age factor at UTC-day granularity from report-added dates and source overrides. Activity dates remain
+unknown. The selected report, weight and half-life accompany stale retro-hunt-only guidance, without
+changing verdict expiry, full confidence scoring or blocklist policy. Guide hashes and new saved
+indicator-member digests include these facts. Oversize values point to source reports, and narrative
+bounds retain or omit each complete indicator line without altering whole query blocks. Sweep JSON/CSV
+adds metadata while preserving existing fields and CSV order; hunt-guide v1 shapes and v2 schema fields
+stay unchanged. [ADR 0084](adr/0084-precision-first-guide-indicators.md).
+
 R17's immutable records in `hunt_guide_hunts.py` model hypotheses, requirements, fixed examples, criteria,
 pivots, guardrails and six evidence kinds. `hunt_guide_structured.py` projects already selected templates
 and visible evidence into these records; it never parses rendered prose to recover facts.

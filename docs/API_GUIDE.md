@@ -612,6 +612,10 @@ curl -sS -OJ "$INSIGHT_URL/api/actors/G0016/guide?format=md&max_tlp=GREEN" \
 # ATT&CK Navigator layer, and the indicator sweep list (things to search for, not proof of the group)
 curl -sS -OJ "$INSIGHT_URL/api/actors/G0016/navigator" -H "Authorization: Bearer $INSIGHT_API_KEY"
 curl -sS -OJ "$INSIGHT_URL/api/actors/G0016/sweep?format=csv" -H "Authorization: Bearer $INSIGHT_API_KEY"
+# Report dates mean added dates; source activity dates are unknown. Stale values are retro-hunt only.
+curl -sS "$INSIGHT_URL/api/actors/G0016/sweep?format=json" -H "Authorization: Bearer $INSIGHT_API_KEY" \
+  | jq '.indicators[] | {kind, value, first_seen, last_seen, date_basis,
+      observed_first_seen, observed_last_seen, age_as_of, age_weight, half_life_days, recommended_use}'
 # By default only reports you linked feed the sweep list; opt in to reports that only name the group
 curl -sS -OJ "$INSIGHT_URL/api/actors/G0016/sweep?format=csv&linked_only=false" \
   -H "Authorization: Bearer $INSIGHT_API_KEY"
