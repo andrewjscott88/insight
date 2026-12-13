@@ -105,6 +105,14 @@ the coverage threshold. [ADR 0074](adr/0074-complete-sqlite-test-batches.md) rec
 
 ## Tier 2 - nightly (advisory)
 
+The weekly newest-allowed-dependencies job retains its upgraded dependency resolution and full default
+test inventory, including slow tests. It now uses the complete SQLite batch runner with the ordinary
+45-minute SQLite budget and combined 90% branch coverage gate. Its SQLite-only `--fresh-dependencies`
+profile preserves fail-fast behavior and disables `randomly`; ordinary CI runner calls are unchanged.
+Resolved requirements, installed versions, dependency drift and all batch evidence are retained even
+on failure. No incomplete inventory or partial coverage report can pass this job. See
+[the execution details](TESTING.md).
+
 Pull requests test the oldest supported Python, 3.14 and the image's 3.15; the versions in between run here every
 night, and in
 the milestone gate. The two slow jobs run weekly, on Sunday (review G1). **Run workflow** on *Nightly* runs

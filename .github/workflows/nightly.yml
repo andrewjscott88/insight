@@ -129,7 +129,8 @@ jobs:
     name: Newest allowed dependencies
     if: github.event.schedule != '17 3 * * *'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Match the ordinary complete SQLite gate while using its bounded process lifetimes and evidence.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -138,14 +139,33 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install "uv==${UV_VERSION}"
-      - name: Resolve the newest versions pyproject.toml allows and run the suite against them
+      - name: Resolve and install the newest versions pyproject.toml allows
         run: |
-          uv pip compile pyproject.toml --extra dev --upgrade -o /tmp/fresh.txt
-          diff <(grep '==' requirements-dev.lock | cut -d' ' -f1 | sort) <(grep '==' /tmp/fresh.txt | cut -d' ' -f1 | sort) \
-            > /tmp/changes.txt || true
-          { echo '## Dependency drift'; echo '```'; cat /tmp/changes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          pip install -r /tmp/fresh.txt && pip install --no-deps -e .
-          pytest -x -q -p no:randomly
+          fresh_dir="${RUNNER_TEMP}/fresh-dependencies"
+          mkdir -p "$fresh_dir"
+          uv pip compile pyproject.toml --extra dev --upgrade -o "$fresh_dir/requirements.txt"
+          diff <(grep '==' requirements-dev.lock | cut -d' ' -f1 | sort) \
+            <(grep '==' "$fresh_dir/requirements.txt" | cut -d' ' -f1 | sort) \
+            > "$fresh_dir/changes.txt" || true
+          { echo '## Dependency drift'; echo '```'; cat "$fresh_dir/changes.txt"; echo '```'; } \
+            >> "$GITHUB_STEP_SUMMARY"
+          pip install -r "$fresh_dir/requirements.txt" && pip install --no-deps -e .
+          pip check
+          pip list --format=json > "$fresh_dir/installed.json"
+      - name: Test the full SQLite inventory with upgraded dependencies and combined coverage
+        run: >-
+          python -m scripts.ci_test_batches --backend sqlite --fresh-dependencies
+          --output "${RUNNER_TEMP}/fresh-dependencies/batches"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results-fresh-dependencies
+          path: |
+            ${{ runner.temp }}/fresh-dependencies/requirements.txt
+            ${{ runner.temp }}/fresh-dependencies/changes.txt
+            ${{ runner.temp }}/fresh-dependencies/installed.json
+            ${{ runner.temp }}/fresh-dependencies/batches/
+          retention-days: 90
 
   image-rescan:
     name: Re-scan the latest released image
