@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- **Edition archive** now shows the latest visible update per day or Monday-start week. Choose
+  **Show all updates** to browse individual refreshes. Existing edition links, publication schedules and
+  saved snapshots are unchanged. No migration is required.
+
 ### Added
 
 - **R19:** actor playbooks now require pinned ATT&CK data-component and platform witnesses. Exact and

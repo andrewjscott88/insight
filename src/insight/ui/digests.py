@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from nicegui import ui
 
@@ -20,7 +20,19 @@ from .workspace import Workspace
 class _Selection:
     cadence: Cadence = 'daily'
     edition_id: str | None = None
-    offset: int = 0
+    show_all: bool = False
+    pages: list[int] = field(default_factory=lambda: [0])
+
+    def reset(self, edition_id: str | None = None) -> None:
+        self.edition_id = edition_id
+        self.pages = [0]
+
+
+def _archive_label(item: services.DigestEditionView, show_all: bool) -> str:
+    if show_all:
+        return digest_time(item.window_end, item.timezone)
+    day = item.archive_date.strftime('%d %b %Y')
+    return f'Week of {day}' if item.cadence == 'weekly' else day
 
 
 def build_digests(ws: Workspace) -> None:
@@ -38,7 +50,8 @@ def build_digests(ws: Workspace) -> None:
     def choose(cadence: Cadence) -> None:
         if not ws.authorized():
             return
-        selection.cadence, selection.edition_id, selection.offset = cadence, None, 0
+        selection.cadence = cadence
+        selection.reset()
         explorer.set_visibility(False)
         editions.set_visibility(True)
         for name, button in buttons.items():
@@ -58,12 +71,24 @@ def build_digests(ws: Workspace) -> None:
 
     def choose_edition(value: str) -> None:
         if ws.authorized():
-            selection.edition_id = None if value == 'latest' else value
+            if value == 'latest':
+                selection.reset()
+            else:
+                selection.edition_id = value
             edition.refresh()
 
-    def change_page(offset: int) -> None:
+    def change_page(offset: int | None = None) -> None:
         if ws.authorized():
-            selection.offset = max(0, offset)
+            if offset is not None:
+                selection.pages.append(offset)
+            elif len(selection.pages) > 1:
+                selection.pages.pop()
+            edition.refresh()
+
+    def change_view(show_all: bool) -> None:
+        if ws.authorized():
+            selection.show_all = show_all
+            selection.reset(selection.edition_id)
             edition.refresh()
 
     def publish(config: services.DigestScheduleView) -> None:
@@ -80,7 +105,7 @@ def build_digests(ws: Workspace) -> None:
                     weekday=config.weekday,
                     refresh_minutes=config.refresh_minutes,
                 )
-            selection.edition_id, selection.offset = saved.id, 0
+            selection.reset(saved.id)
             tell('This edition is now published.', 'success')
             ws.refresh_all()
         except services.DigestPublicationBlocked as exc:
@@ -111,7 +136,7 @@ def build_digests(ws: Workspace) -> None:
                     tell('Give a reason. The edition must still be available.', 'warning')
                     return
                 dialog.close()
-                selection.edition_id, selection.offset = None, 0
+                selection.reset()
                 tell('The edition has been withdrawn.', 'success')
                 ws.refresh_all()
 
@@ -124,14 +149,17 @@ def build_digests(ws: Workspace) -> None:
     def edition() -> None:
         if not ws.authorized():
             return
+        offset = selection.pages[-1]
+        limit = 20 if selection.show_all else 10
         with ws.read() as db:
             config = next(s for s in services.digest_schedules(db) if s.cadence == selection.cadence)
             archive_page = services.digest_archive_page(
                 db,
                 max_tlp=ws.reader_limit,
                 cadence=selection.cadence,
-                limit=20,
-                offset=selection.offset,
+                limit=limit,
+                offset=offset,
+                compact=not selection.show_all,
             )
             archive = archive_page.items
             current = None
@@ -143,14 +171,15 @@ def build_digests(ws: Workspace) -> None:
                         'muted prose'
                     ).mark('digest-unavailable')
                     return
-            elif selection.offset == 0 and archive:
+            elif offset == 0 and archive:
                 current = archive[0]
-            elif selection.offset:
+            elif offset:
                 latest = services.list_digest_editions(
                     db,
                     max_tlp=ws.reader_limit,
                     cadence=selection.cadence,
-                    limit=20,
+                    limit=limit,
+                    compact=not selection.show_all,
                 )
                 current = latest[0] if latest else None
             digest = (
@@ -168,7 +197,7 @@ def build_digests(ws: Workspace) -> None:
             )
         if (
             not selection.edition_id
-            and selection.offset == 0
+            and offset == 0
             and config.state in {'collecting', 'enriching', 'ready', 'blocked'}
         ):
             message = (
@@ -177,28 +206,35 @@ def build_digests(ws: Workspace) -> None:
                 else 'No scheduled edition is ready yet. This is a preview.'
             )
             ui.label(message).classes('muted prose').mark('digest-pending')
-        if archive or selection.offset or archive_page.next_offset is not None:
+        if archive or offset or current or archive_page.next_offset is not None:
             with ui.row().classes('digest-archive w-full items-center gap-3'):
                 options = {'latest': 'Latest edition'}
-                options.update(
-                    {item.id: digest_time(item.window_end, item.timezone) for item in archive[:20]}
-                )
-                if current is not None and selection.edition_id and current.id not in options:
+                latest_id = archive[0].id if not offset and archive else None
+                for item in archive:
+                    if item.id != latest_id:
+                        options[item.id] = _archive_label(item, selection.show_all)
+                selected = selection.edition_id if selection.edition_id != latest_id else None
+                if current is not None and selected and current.id not in options:
                     options[current.id] = digest_time(current.window_end, current.timezone)
                 ui.select(
                     options,
-                    value=selection.edition_id or 'latest',
+                    value=selected or 'latest',
                     label='Edition archive',
                     on_change=lambda e: choose_edition(str(e.value)),
-                ).props('outlined').classes('w-full sm:w-80').mark('digest-archive-select')
-                if selection.offset:
-                    ui.button('Newer editions', on_click=lambda: change_page(selection.offset - 20)).props(
+                ).props('outlined').classes('w-full sm:w-80').mark(
+                    'digest-archive-select', 'digest-all-updates' if selection.show_all else 'digest-periods'
+                )
+                ui.switch(
+                    'Show all updates',
+                    value=selection.show_all,
+                    on_change=lambda e: change_view(bool(e.value)),
+                ).mark('digest-show-all')
+                if offset:
+                    ui.button('Newer editions', on_click=lambda: change_page()).props('flat')
+                if archive_page.next_offset is not None:
+                    ui.button('Older editions', on_click=lambda: change_page(archive_page.next_offset)).props(
                         'flat'
                     )
-                if archive_page.next_offset is not None:
-                    ui.button(
-                        'Older editions', on_click=lambda: change_page(archive_page.next_offset or 0)
-                    ).props('flat')
         if config.enabled and config.refresh_minutes == 120 and not selection.edition_id:
             ui.label('Refresh: every two hours, after collection and checks.').classes('muted').mark(
                 'digest-refresh-status'
