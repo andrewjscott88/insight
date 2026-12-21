@@ -55,7 +55,7 @@ Make these **required status checks** on `main`: `Lint, types, locks, workflow s
 
 ### PostgreSQL test execution
 
-The PostgreSQL job retains its 35-minute budget and the 20 separate concurrent-publication regression
+The PostgreSQL job has a 60-minute budget ([ADR 0085](adr/0085-test-job-budgets.md)) and the 20 separate concurrent-publication regression
 invocations. Its full-suite step uses `python -m scripts.ci_test_batches` with the existing `not slow`
 marker expression and pytest configuration. It collects the complete inventory once, then runs whole
 files in their original order in fresh, sequential pytest processes. Planning targets 12 files or
@@ -82,7 +82,7 @@ Browser, security, packaging and milestone performance gates are unchanged. See
 
 The SQLite jobs use `python -m scripts.ci_test_batches --backend sqlite` with a new output directory.
 They retain the complete test selection, including slow tests, the same Python matrix and check names,
-and the 45-minute job budget. SQLite requires `INSIGHT_TEST_DATABASE_URL` to be absent or empty. The
+and the 75-minute job budget. SQLite requires `INSIGHT_TEST_DATABASE_URL` to be absent or empty. The
 PostgreSQL default and its `not slow` policy stay separate; SQLite accepts no marker or keyword filter.
 
 The same source-bound inventory, whole-file partitioning and phase/JUnit reconciliation require every
