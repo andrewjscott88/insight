@@ -61,6 +61,13 @@
   text are unchanged. Estimates assume available logs and do not establish verified or runnable hunts.
   No migration or dependency is needed. [Authoring and limits](docs/HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
 
+### Fixed
+
+- The weekly dependency check now has 75 minutes to run the full SQLite suite in sequential batches.
+  It requires 90% combined branch coverage and retains the resolved dependencies and batch results
+  on failure. The release image scan fails if it cannot identify a stable release. Weekly mutation
+  jobs reserve time to upload their results.
+
 ## 1.2.0 - 2026-12-11
 
 ### Added
