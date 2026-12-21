@@ -86,3 +86,4 @@ superseded ones are marked, never deleted.
 | [0084](0084-precision-first-guide-indicators.md) | Report-local source exclusions and honest, daily report-age guidance for accepted guide indicators | Accepted |
 | [0085](0085-test-job-budgets.md) | Test job budgets of 75 minutes (SQLite) and 60 minutes (PostgreSQL) | Accepted |
 | [0086](0086-build-time-sigma-conversion.md) | Build-time Sigma conversion with pinned pySigma backends; overrides stay reviewed exceptions | Accepted |
+| [0087](0087-hunt-verification-tiers.md) | Evidence-bound bronze, silver and gold hunt tiers with an append-only event log | Accepted |

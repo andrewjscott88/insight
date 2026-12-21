@@ -236,7 +236,7 @@ is not part of this command. See the
 
 R01 supplies the census foundation, R05 supplies static archetype groupings and partial R02 computes
 the documentation score. The census measures the bounded service guide DTO and continues to score its
-legacy planning sections; version 2's typed links earn no additional credit. Full R02 and R21 remain open.
+legacy planning sections. Version 2 links and R21 template tiers earn no extra credit. R02 remains open.
 It does not execute a browser, render every PDF, verify backend syntax, measure live tenant data or replace
 TLP/API/browser tests.
 Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,
@@ -294,8 +294,8 @@ The fixture preserves every desired-family target and now records typed exact/pa
 The [R19 decision](adr/0082-component-and-telemetry-selection.md) records the changed selections and
 reduced example counts; these are a selection-policy tradeoff, not a quality improvement claim.
 
-**R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families
-and R21 establishes verification. A green snapshot test is not evidence that those future features exist.
+**R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families.
+R21 checks the templates available today. A passing snapshot cannot establish coverage of missing families.
 Fixture archetype labels name review cases; R05 owns runtime catalog classification. The synthetic
 subjects make no claim about a real CVE, intrusion or actor. See
 [ADR 0061](adr/0061-golden-archetype-baselines.md) for this boundary.

@@ -119,7 +119,7 @@ to rebuild under current access before sending a file. No database migration or 
 
 The [typed contract](HUNT_GUIDE_SCHEMA.md) explains fields, evidence kinds, bounds and offline rendering.
 R02's documentation score is unchanged; typed source links earn no additional credit under that policy.
-R21's verification harness and tiers remain separate work.
+[R21 template tiers](HUNT_TEMPLATES.md#verification-tiers-r21) control which hunts print.
 
 ## Choose a starting point
 
@@ -520,9 +520,9 @@ The legacy query records measured by this policy contain a title, language and t
 explicit template, technique and local evidence references; those source links receive no extra credit
 under `guide-quality-documentation-1`. Adjacent **Exact technique matches** or **Basis** prose still
 cannot establish scored relevance. Words such as *silver* or *gold*, static-template membership, and
-recent, stale, future or unknown dates cannot raise verification or freshness. R21 must supply bound
-verification evidence before a later policy can award that credit. R17 supplies no verification event
-or expiry policy. Existing silver/gold census counts remain `null`, and examples stay unverified.
+recent, stale, future or unknown dates cannot raise verification or freshness. R21 records verification
+evidence per template. The current scoring policy does not consume those events. Silver/gold census
+counts remain `null`, and exported examples still carry the unverified label.
 
 ### Exact arithmetic and aggregation
 
@@ -617,9 +617,9 @@ Read the sources, confirm the technique applies to the environment and review ea
 | Insider threats | [T1078](https://attack.mitre.org/techniques/T1078/) valid accounts; [T1005](https://attack.mitre.org/techniques/T1005/) local data access; [T1114](https://attack.mitre.org/techniques/T1114/) mail collection; [T1048](https://attack.mitre.org/techniques/T1048/) data transfer by another protocol; [T1537](https://attack.mitre.org/techniques/T1537/) transfer to a cloud account. These may be legitimate actions and cannot alone establish insider intent. |
 
 All references are public MITRE ATT&CK Enterprise technique pages (bundled release 20.1).
-The five selected methods per theme are broad, human-reviewed planning examples, not
-verified silver/gold hunts; these themes may still have **zero runnable queries** until R21
-and the later template-family work. R01 census denominators now include these starter
+The five selected methods per theme are broad, human-reviewed planning examples. Themes may still have
+**zero runnable queries** until matching template families exist and pass R21 checks.
+R01 census denominators now include these starter
 methods, without changing the existing report-selection semantics.
 
 ## Choose a hunt for your time and skills (RM-66)

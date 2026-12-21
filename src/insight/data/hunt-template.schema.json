@@ -409,7 +409,11 @@
       "$ref": "#/$defs/FixtureReference"
     },
     "tier": {
-      "const": "unverified",
+      "enum": [
+        "bronze",
+        "silver",
+        "gold"
+      ],
       "title": "Tier",
       "type": "string"
     },

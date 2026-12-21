@@ -35,7 +35,7 @@ telemetry execution inside Insight.
 - [ ] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
   Partial: the [delivered census foundation](docs/TESTING.md#hunt-guide-census-r01) covers complete bundled
   catalogs and saved samples on empty and seeded databases. Fixed-time JSON measures actual printed
-  content. Verified runnable-tier outputs remain pending R21, so #156 stays open. The full census has
+  content. The census still lacks counts by R21 tier, so #156 stays open. The full census has
   a 120-second execution budget.
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
   Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
@@ -46,7 +46,7 @@ telemetry execution inside Insight.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
   Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
   selected families and separately record sourced family expectations and missing examples. Complete
-  archetype-family acceptance remains open for R23–R29 and R21; passing snapshots do not fill those gaps.
+  archetype-family acceptance still needs the missing R23–R29 families and their verification evidence.
 - [x] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
   [Reviewed static labels](docs/ACTOR_ARCHETYPES.md) give every bundled group one to three sourced
   operational tags. Exact-ID enrichment drives overlapping R01 coverage and partial R02 score buckets;
@@ -95,13 +95,13 @@ telemetry execution inside Insight.
   Default version 2 plans have typed hypotheses, requirements, examples, criteria, pivots, guardrails and
   local evidence links. Pure Markdown/PDF rendering and content hashes use those validated facts.
   Authenticated schema reads add no write; legacy JSON remains for one transition release with its own
-  hash. All examples stay unverified, and R02/R21 remain open.
+  hash. Exports still label examples unverified. R02 scoring does not use R21 template tiers.
   [Contract and compatibility](docs/HUNT_GUIDE_SCHEMA.md); [ADR 0077](docs/adr/0077-typed-hunt-guide-contract.md).
 - [x] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Depends on: R17.
   Eight packaged templates preserve all 32 legacy queries and add pinned data-component metadata,
-  eight Sigma source drafts and 27 unevaluated fixture expectations. Closed schemas and installed-package
-  checks validate the inputs. The loader feeds R17 typed plans through the existing DTO boundary;
-  conversion equivalence and verification tiers remain R20/R21. [Catalog contract](docs/HUNT_TEMPLATES.md).
+  eight Sigma source drafts and 27 fixture expectations. Closed schemas and installed-package checks
+  validate the inputs. R20 converts the drafts and R21 checks the templates.
+  [Catalog contract](docs/HUNT_TEMPLATES.md).
 - [x] [#164](https://github.com/andrewjscott88/insight/issues/164) **R19** (M) Selection by data component and telemetry family. Depends on: R18.
   Exact and labelled parent/sub-technique matches require pinned detection components and platforms.
   Up to six distinct telemetry families share one selection across typed facts, exports and coverage;
@@ -114,7 +114,11 @@ telemetry execution inside Insight.
   pinned diff test against the generated text. RM-20's stored report rules, extra backends and real-engine
   validation remain open. [Conversion contract](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20);
   [ADR 0086](docs/adr/0086-build-time-sigma-conversion.md).
-- [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
+- [x] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
+  Closed-subset syntax and schema-profile field checks (silver), a Sigma-subset fixture emulator plus a named
+  reviewer (gold), and an append-only, hash-chained event log that binds each tier to its evidence. Only
+  silver and gold hunts print. All eight templates are silver and gold-eligible.
+  [Tiers](docs/HUNT_TEMPLATES.md#verification-tiers-r21); [ADR 0087](docs/adr/0087-hunt-verification-tiers.md).
 - [x] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
   Current accepted sources honour explicit exclusions and omit documentation/reference values.
   Report-added dates stay distinct from unknown activity dates; daily half-life weights mark stale
@@ -146,7 +150,7 @@ telemetry execution inside Insight.
 - [ ] [#178](https://github.com/andrewjscott88/insight/issues/178) **R36** (M) Environment-aware builder. Depends on: R31. Also covers RM-70: a readiness panel (ready, partial or missing with the reason, a score, a "what to enable" list, a "show only hunts I can run" filter).
 - [x] [#179](https://github.com/andrewjscott88/insight/issues/179) **R37** (S) Coverage panel. Scope, exact
   shown-playbook counts, distinct cap reasons and a current-access full list for every guide kind.
-  Local readiness stays explicitly unassessed pending R21/R30/R36. [Contract](docs/HUNT_GUIDE_COVERAGE.md).
+  Local readiness still needs the R30 inventory and R36 assessment. [Contract](docs/HUNT_GUIDE_COVERAGE.md).
 - [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
 - [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
 - [x] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.

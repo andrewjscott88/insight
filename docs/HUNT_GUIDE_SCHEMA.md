@@ -236,9 +236,9 @@ fresh review under the existing [download rules](THREAT_HUNT.md#guide-identity-a
 
 ## Quality and remaining work
 
-R17 provides a typed contract, not a verification result. It rejects claimed silver/gold readiness,
-verification dates and other undeclared fields. R21's verification harness and tiers remain open. No
-example is promoted because it has a template ID, evidence references or valid JSON.
+R17 rejects claimed silver/gold readiness, verification dates and other undeclared fields.
+[R21 template tiers](HUNT_TEMPLATES.md#verification-tiers-r21) control which hunts print. The guide
+schema still labels exported examples unverified. A template ID alone earns no tier.
 
 The census still uses `guide-quality-documentation-1` over the legacy planning sections. Its weights,
 denominators and maximum current credit of 55/100 are unchanged. Typed references earn no extra

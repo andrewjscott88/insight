@@ -119,7 +119,7 @@ continues to apply.
   bounded guide JSON under the partial R02 policy ([ADR 0059](adr/0059-partial-guide-quality-score.md)).
   Missing query relevance, verification and freshness earn zero with reasons. This measurement code adds
   no runtime adapter, query execution or quality gate. R17's typed evidence links do not change that
-  scoring policy; full R02 and R21 verification remain open.
+  scoring policy. R21 gates which templates print. R02 still gives no credit for template tiers.
   R04's test-only golden projection records selected query bundles and separately sourced family gaps
   for 13 named cases ([ADR 0061](adr/0061-golden-archetype-baselines.md)). It changes no runtime selection.
   `guide_archetypes.py` groups R01 actor/item coverage counts and R02 macro-means by explicit, overlapping

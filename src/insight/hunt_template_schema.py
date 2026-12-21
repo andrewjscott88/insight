@@ -1,4 +1,4 @@
-"""Closed, bounded data contract for packaged hunt templates; no rule execution or tier promotion."""
+"""Closed, bounded data contract for packaged hunt templates; tiers are granted only through hunt_events."""
 
 from __future__ import annotations
 
@@ -134,7 +134,7 @@ class HuntTemplateRecord(_Record):
     sigma_source: SigmaReference
     backend_overrides: Annotated[tuple[BackendOverride, ...], Field(min_length=1, max_length=4)]
     fixtures: FixtureReference
-    tier: Literal['unverified']
+    tier: Literal['bronze', 'silver', 'gold']
     effort: HuntEffort
 
     @model_validator(mode='after')
