@@ -21,6 +21,7 @@ from tests.quality.fixture_db import FIXED_NOW, isolated_catalog
 
 from insight import services
 from insight.attack import technique
+from insight.hunt_events import effective_tier
 from insight.models import ActorDocument, AuditEvent, Document
 
 CASES = load_goldens()
@@ -96,6 +97,11 @@ def test_baseline_counts_do_not_claim_unimplemented_families() -> None:
     counts = Counter(case['kind'] for case in CASES if not case['baseline']['selected_playbooks'])
     assert counts == {'actor': 2, 'theme': 1, 'industry': 1, 'cve': 1, 'document': 1}
     assert sum(case['baseline']['unrated_query_examples'] for case in CASES) == 36
+    # R01/R21: the 36 examples are printed only because their 9 templates hold a current silver tier.
+    # "Unrated" keeps its R02 meaning: no verification credit and no query execution.
+    printed = [p['template'] for case in CASES for p in case['baseline']['selected_playbooks']]
+    assert len(printed) == 9
+    assert {effective_tier(template) for template in printed} == {'silver'}
     assert {
         case['ref'] for case in CASES if any(f['domain'] == 'ics' for f in case['expected_hunt_families'])
     } == {'G0034', 'G0088'}

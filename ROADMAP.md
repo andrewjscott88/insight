@@ -32,11 +32,11 @@ telemetry execution inside Insight.
 
 **P0 Measure**
 
-- [ ] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
-  Partial: the [delivered census foundation](docs/TESTING.md#hunt-guide-census-r01) covers complete bundled
-  catalogs and saved samples on empty and seeded databases. Fixed-time JSON measures actual printed
-  content. The census still lacks counts by R21 tier, so #156 stays open. The full census has
-  a 120-second execution budget.
+- [x] [#156](https://github.com/andrewjscott88/insight/issues/156) **R01** (S) Guide census script for every kind.
+  The [census](docs/TESTING.md#hunt-guide-census-r01) covers complete bundled catalogs and saved samples
+  on empty and seeded databases. Fixed-time JSON measures actual printed content and, since format 4,
+  counts printed hunts by current R21 tier for all nine kinds, listing hidden templates with reasons. The
+  full census has a 120-second execution budget (about 31 seconds locally).
 - [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
   Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
   all six weights and reports per-guide/per-kind results. Missing relevance, verification and freshness

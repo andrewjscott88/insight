@@ -6,6 +6,7 @@ from collections import Counter
 from typing import Any
 
 from insight.actor_archetypes import UNCLASSIFIED, catalog
+from scripts.guide_tiers import pooled
 
 
 def buckets(rows: list[dict[str, Any]], dataset: str) -> dict[str, list[dict[str, Any]]]:
@@ -43,13 +44,7 @@ def _coverage(rows: list[dict[str, Any]]) -> dict[str, Any]:
         'playbooks': sum(metrics['playbooks'] for metrics in built),
         'query_examples': sum(metrics['query_examples'] for metrics in built),
         'query_examples_by_language': dict(sorted(languages.items())),
-        'runnable_hunts_by_tier': {
-            'status': 'unverified_pending_r21',
-            'silver': None,
-            'gold': None,
-            'unrated_examples': sum(metrics['query_examples'] for metrics in built),
-            'queries_executed': False,
-        },
+        'runnable_hunts_by_tier': pooled([metrics['runnable_hunts_by_tier'] for metrics in built]),
         'techniques': {
             key: sum(metrics['techniques'][key] for metrics in built)
             for key in ('available', 'shown', 'playbook_covered')

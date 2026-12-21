@@ -3,7 +3,8 @@
     python scripts/measure_hunt_guides.py --output guide-census.json
 
 Only bundled catalogs and synthetic in-memory databases are used. The versioned partial quality score
-measures documentation coverage, not efficacy, backend query execution or tenant readiness.
+measures documentation coverage, not efficacy, backend query execution or tenant readiness. Printed hunts
+are counted by their current R21 tier; a tier is not a query run on real data.
 """
 
 from __future__ import annotations
@@ -43,8 +44,9 @@ from tests.quality.fixture_db import (
 
 from scripts.guide_archetypes import summarize_coverage
 from scripts.guide_quality import score_guide, summarize
+from scripts.guide_tiers import hunt_tiers, summarize_tiers, template_tiers
 
-FORMAT = 'insight-guide-census-3'
+FORMAT = 'insight-guide-census-4'
 MAX_SECONDS = 120
 HISTORICAL_COUNTS = {'actor': 178, 'theme': 13, 'industry': 15, 'software': 842}
 _TECHNIQUE = re.compile(r'\bT\d{4}(?:\.\d{3})?\b')
@@ -74,6 +76,7 @@ def metrics(
     technique_ids: Iterable[str],
     catalog: Library,
     report_urls: Iterable[str] = (),
+    tiers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Count what the bounded DTO actually prints, keeping unknown verification states explicit."""
     known = set(technique_ids) | set(subject.technique_ids)
@@ -115,13 +118,9 @@ def metrics(
         'playbooks': sum(bool(section.queries) for section in guide.sections),
         'query_examples': len(examples),
         'query_examples_by_language': dict(sorted(Counter(q.language for q in examples).items())),
-        'runnable_hunts_by_tier': {
-            'status': 'unverified_pending_r21',
-            'silver': None,
-            'gold': None,
-            'unrated_examples': len(examples),
-            'queries_executed': False,
-        },
+        'runnable_hunts_by_tier': hunt_tiers(
+            guide, tiers if tiers is not None else template_tier_map(template_tiers())
+        ),
         'techniques': {
             'available': len(known),
             'shown': len(shown_ids),
@@ -159,6 +158,10 @@ def metrics(
     }
 
 
+def template_tier_map(state: dict[str, Any]) -> dict[str, str]:
+    return {name: item['effective_tier'] for name, item in state['templates'].items()}
+
+
 def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
     """Build every catalog choice twice and attempt saved-subject samples even on the empty database."""
     if now.tzinfo is None or now.utcoffset() is None:
@@ -166,6 +169,8 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
     now = now.astimezone(UTC)
     started = time.monotonic()
     rows: list[dict[str, Any]] = []
+    tier_state = template_tiers()
+    tier_map = template_tier_map(tier_state)
     with isolated_catalog() as catalog:
         choices = subjects(catalog)
         counts = Counter(subject.kind for subject in choices)
@@ -209,7 +214,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
                         row.update(
                             status='built',
                             tlp=guide.tlp,
-                            metrics=metrics(guide, subject, techniques, catalog, report_urls),
+                            metrics=metrics(guide, subject, techniques, catalog, report_urls, tier_map),
                         )
                     rows.append(row)
         mapping = actor_archetypes.catalog()
@@ -249,7 +254,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'description': 'Full normalized catalog or campaign description; absent means not applicable',
             'references': 'Technique/detection, catalog and report URLs; other printed URLs are separate',
             'catalog_references': 'Actor citation associations, counting the same source for each actor',
-            'tier_verification': 'R21 pending; printed examples are not verified runnable hunts',
+            'tier_verification': 'Printed hunts by current R21 effective tier; a tier is not query execution',
             'quality_score': 'Partial R02 documentation policy; not efficacy, verified quality or readiness',
             'quality_limits': 'Relevance, verification and freshness earn zero without structured evidence',
             'archetypes': 'Static ID labels; overlapping operational tags, not attribution or query evidence',
@@ -267,6 +272,8 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             }
             for dataset in ('empty', 'seeded')
         },
+        'tiers': tier_state,
+        'tier_summary': summarize_tiers(rows),
         'quality_summary': summarize(rows),
         'archetype_summary': summarize_coverage(rows),
         'guides': rows,
