@@ -165,6 +165,8 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   The [packaged template catalog](docs/HUNT_TEMPLATES.md) keeps all eight starters and 32 examples in
   validated data files, with pinned ATT&CK data components, eight Sigma source drafts and 27 synthetic
   fixture expectations. These inputs are unverified; source-format checks do not establish query equivalence.
+  Pinned pySigma backends [convert the drafts at build time](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20)
+  to KQL, SPL, EQL and ES|QL; that output is unreviewed and never printed in place of the 32 reviewed queries.
 - **Industry threats and threat guides** ([docs/THREAT_GUIDES.md](docs/THREAT_GUIDES.md),
   [ADR 0025](docs/adr/0025-threat-guides.md)): pick an industry and see up to ten threat groups that a cited
   source (MITRE ATT&CK or the MISP galaxy) says target it, each with the quoted evidence. Open one for a threat

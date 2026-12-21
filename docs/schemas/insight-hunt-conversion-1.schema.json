@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:insight:hunt-conversion:1",
+  "$defs": {
+    "Conversion": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "enum": [
+            "kql",
+            "spl",
+            "elastic-eql",
+            "elastic-esql"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "backend": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$",
+          "title": "Backend",
+          "type": "string"
+        },
+        "pipeline": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$",
+          "title": "Pipeline",
+          "type": "string"
+        },
+        "output_format": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$",
+          "title": "Output Format",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "converted",
+            "unsupported"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 8000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sha256"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "maxLength": 1200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        }
+      },
+      "required": [
+        "language",
+        "backend",
+        "pipeline",
+        "output_format",
+        "status",
+        "text",
+        "sha256",
+        "error"
+      ],
+      "title": "Conversion",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "insight-hunt-conversion-1",
+      "title": "Format",
+      "type": "string"
+    },
+    "template_id": {
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Template Id",
+      "type": "string"
+    },
+    "sigma_rule_id": {
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "title": "Sigma Rule Id",
+      "type": "string"
+    },
+    "sigma_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sigma Sha256",
+      "type": "string"
+    },
+    "status": {
+      "const": "generated_unreviewed",
+      "title": "Status",
+      "type": "string"
+    },
+    "toolchain": {
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_.-]{0,79}$": {
+          "pattern": "^[0-9]+(?:\\.[0-9]+){1,3}$",
+          "type": "string"
+        }
+      },
+      "title": "Toolchain",
+      "type": "object"
+    },
+    "limitations": {
+      "maxLength": 1200,
+      "minLength": 1,
+      "title": "Limitations",
+      "type": "string"
+    },
+    "conversions": {
+      "items": {
+        "$ref": "#/$defs/Conversion"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Conversions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "format",
+    "template_id",
+    "sigma_rule_id",
+    "sigma_sha256",
+    "status",
+    "toolchain",
+    "limitations",
+    "conversions"
+  ],
+  "title": "ConversionRecord",
+  "type": "object"
+}

@@ -4,6 +4,16 @@
 
 ### Added
 
+- **R20:** the eight hunt template Sigma drafts are converted at build time into Defender KQL, Splunk SPL
+  (CIM), Elastic EQL and Elastic ES|QL with pinned pySigma backends, and the output is packaged in
+  `hunt_templates/generated/`. 31 of 32 conversions succeed; Splunk's CIM pipeline cannot convert the
+  module-load rule, which is recorded as unsupported. Generated text is not reviewed, not verified and not
+  printed: guides keep the 32 reviewed queries, and a test pins the diff from each one to its generated
+  counterpart. pySigma is a separate hash-locked build toolchain (`requirements-sigma.lock`), never a runtime
+  dependency, and a new CI job proves the committed conversions are fresh and byte-stable. No migration.
+  [Conversion contract](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20);
+  [ADR 0086](docs/adr/0086-build-time-sigma-conversion.md).
+
 - **R19:** actor playbooks now require pinned ATT&CK data-component and platform witnesses. Exact and
   immediate parent/sub-technique matches retain their separate source and template IDs; inferred matches
   are labelled in previews, exports and the coverage list. Selection keeps one example per telemetry

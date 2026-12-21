@@ -107,7 +107,12 @@ telemetry execution inside Insight.
   Up to six distinct telemetry families share one selection across typed facts, exports and coverage;
   original subject methods stay separate from template methods. Examples remain unverified.
   [Selection policy](docs/THREAT_HUNT.md#actor-playbooks); [ADR 0082](docs/adr/0082-component-and-telemetry-selection.md).
-- [ ] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18. Also covers RM-20: every stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed subprocess.
+- [x] [#147](https://github.com/andrewjscott88/insight/issues/147) **R20** (M) Sigma to SPL, KQL, EQL and ES|QL conversion. Depends on: R18. Also covers RM-20: every stored Sigma rule, more pySigma backends, and validation with the real tools in a network-less sandboxed subprocess.
+  Pinned pySigma 1.5.1 backends convert all eight drafts at build time (31 of 32 succeed) into packaged,
+  byte-stable files checked by a dedicated CI job. The 32 reviewed overrides stay the guide queries, with a
+  pinned diff test against the generated text. RM-20's stored report rules, extra backends and real-engine
+  validation remain open. [Conversion contract](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20);
+  [ADR 0086](docs/adr/0086-build-time-sigma-conversion.md).
 - [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
 - [ ] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
 
