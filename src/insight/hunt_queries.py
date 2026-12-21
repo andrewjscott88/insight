@@ -1,12 +1,20 @@
-"""Reviewed Windows hunt starters, selected by exact stored technique relationships."""
+"""Reviewed Windows hunt starters, selected by exact stored technique relationships.
 
+Only templates whose verified tier is silver or gold print (R21, ADR 0087); bronze stays staged in the
+catalog.
+"""
+
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from .hunt_effort import HuntEffort
+from .hunt_events import printable
 from .hunt_guide import GuideQuery
 from .hunt_query_elastic import QUERY_PAIRS as ELASTIC_QUERIES
 from .hunt_query_text import QUERY_PAIRS as DEFENDER_SPLUNK_QUERIES
 from .hunt_template_catalog import catalog
+from .hunt_template_schema import HuntTemplateRecord
+from .hunt_verify import PRINTABLE
 
 QUERY_PAIRS = {key: queries + ELASTIC_QUERIES[key] for key, queries in DEFENDER_SPLUNK_QUERIES.items()}
 
@@ -71,25 +79,33 @@ REGISTRY_DATA = (
 )
 
 
-TEMPLATES: tuple[HuntTemplate, ...] = tuple(
-    HuntTemplate(
-        record.id,
-        record.title,
-        record.technique_ids,
-        record.family,
-        record.priority,
-        record.hypothesis,
-        record.prerequisites,
-        record.steps,
-        record.false_positives,
-        record.triage,
-        record.limits,
-        record.sources,
-        QUERY_PAIRS[record.id],
-        effort=record.effort,
-        data_components=tuple(component.id for component in record.data_components),
-        telemetry_family=record.telemetry_family,
-        platforms=record.platforms,
+def printed_templates(
+    records: tuple[HuntTemplateRecord, ...], is_printable: Callable[[str], bool] = printable
+) -> tuple[HuntTemplate, ...]:
+    """Project silver and gold catalog records into guide templates; bronze never reaches a guide."""
+    return tuple(
+        HuntTemplate(
+            record.id,
+            record.title,
+            record.technique_ids,
+            record.family,
+            record.priority,
+            record.hypothesis,
+            record.prerequisites,
+            record.steps,
+            record.false_positives,
+            record.triage,
+            record.limits,
+            record.sources,
+            QUERY_PAIRS[record.id],
+            effort=record.effort,
+            data_components=tuple(component.id for component in record.data_components),
+            telemetry_family=record.telemetry_family,
+            platforms=record.platforms,
+        )
+        for record in sorted(records, key=lambda record: (record.priority, record.id))
+        if record.tier in PRINTABLE and is_printable(record.id)
     )
-    for record in sorted(catalog(), key=lambda record: (record.priority, record.id))
-)
+
+
+TEMPLATES: tuple[HuntTemplate, ...] = printed_templates(catalog())

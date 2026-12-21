@@ -689,6 +689,20 @@ which is not attribution.
 | `POST /api/rules/{rule_id}/links` | JSON `{target_kind, target_id}`: `group` (a `{ref}`), `technique` (`T1059.001`), `document` (a report ID), `cve` (a CVE ID) or `malware` (a family label) | `{rule, kind, id}`. Audited as `rule.link`. `404` if you cannot see the target |
 | `DELETE /api/rules/{rule_id}/links` | Same body | `{unlinked}`. Audited as `rule.unlink` |
 
+**R22 sweep metadata:** actor sweep JSON (`insight-sweep-v1`, including the actor guide's nested sweep)
+adds `age_as_of`, `age_days`, `half_life_days`, `age_weight`, `age_report_id`, `stale`,
+`recommended_use`, `date_basis`, `observed_first_seen` and `observed_last_seen`. CSV appends these
+columns after the original nine in the same order. Existing `first_seen`/`last_seen` values still mean
+report-added dates; the observed activity dates are null, and `date_basis` is `report_added`. Age factors
+use UTC dates, ADR 0033 defaults and visible source overrides; one half-life or older is retro-hunt only.
+Current accepted selection excludes reference values and explicit report-local source exclusions as
+well as the existing warning/benign/expired cases. Null values are empty CSV cells.
+[Field definitions and compatibility](THREAT_GUIDES.md#indicator-sweep-list).
+
+Hunt-guide v1 field shapes and older v2 input defaults remain unchanged. New indicator age/use prose
+participates in each current guide's content hash; a daily transition or source policy edit can make
+`expected_hash` return `409`. Existing access and preview-expiry checks still apply.
+
 ## Hunt packages
 
 [ADR 0034](adr/0034-hunt-packages.md). A hunt package is one hypothesis for a hunt tool, with the ATT&CK

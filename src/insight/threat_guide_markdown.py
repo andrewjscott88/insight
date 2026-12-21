@@ -10,6 +10,7 @@ from typing import Final
 
 from . import __version__
 from .briefing import escape
+from .guide_indicator_age import age_guidance
 from .threat_guide import HYPOTHESIS_LABEL, ThreatGuide, industry_claims, industry_name
 
 MAX_SWEEP_LINES: Final = 50
@@ -163,7 +164,8 @@ def _hunt(guide: ThreatGuide) -> list[str]:
     out.append('')
     for e in data.sweep[:MAX_SWEEP_LINES]:
         out.append(
-            f'- `{e.kind}` {escape(e.value)} ({e.verdict}; seen {e.first_seen[:10]} to {e.last_seen[:10]})'
+            f'- `{e.kind}` {escape(e.value)} ({e.verdict}; reports added '
+            f'{e.first_seen[:10]} to {e.last_seen[:10]}). {age_guidance(e.age)}'
         )
     if len(data.sweep) > MAX_SWEEP_LINES:
         out.append(f'- And {len(data.sweep) - MAX_SWEEP_LINES} more in the sweep export (CSV or JSON).')

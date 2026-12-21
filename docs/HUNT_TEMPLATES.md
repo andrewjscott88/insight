@@ -9,7 +9,8 @@ The catalog has no upload endpoint, telemetry connection, model call or detectio
 Each template also supplies an authored Sigma source draft and synthetic event expectations for later
 conversion and verification work. These are inputs, not results: every source has `status: source_only`,
 every fixture reference has `status: unverified_expectations`, every fixture file has
-`evaluation: not_run`, and every template has `tier: unverified`. No silver/gold claim is accepted.
+`evaluation: not_run`. Each template's `tier` is granted only through the R21 event log
+([Verification tiers](#verification-tiers-r21)); only silver and gold templates print.
 
 ## Files and stable identities
 
@@ -38,6 +39,7 @@ The published closed structural contracts are:
 | Template metadata | [insight-hunt-template-1.schema.json](schemas/insight-hunt-template-1.schema.json) | `data/hunt-template.schema.json` |
 | Authored Sigma subset | [insight-hunt-template-sigma-1.schema.json](schemas/insight-hunt-template-sigma-1.schema.json) | `data/hunt-template-sigma.schema.json` |
 | Synthetic expectations | [insight-hunt-template-fixtures-1.schema.json](schemas/insight-hunt-template-fixtures-1.schema.json) | `data/hunt-template-fixtures.schema.json` |
+| Generated conversions (R20) | [insight-hunt-conversion-1.schema.json](schemas/insight-hunt-conversion-1.schema.json) | `data/hunt-conversion.schema.json` |
 
 The Pydantic models in `hunt_template_schema.py` and `hunt_template_sources.py` generate these schemas.
 Their loader adds checks that JSON Schema alone cannot express: exact hashes, distinct list identities,
@@ -61,7 +63,7 @@ All fields are required; unknown fields are errors at every declared object boun
 | `sigma_source` | Source-only status, path, exact file SHA-256, stable rule UUID, derivation and limitations. |
 | `backend_overrides` | One to four unique supported languages, each with a title, schema profile, literal query text, exact text SHA-256 and override reason. |
 | `fixtures` | Unverified-expectations status, path, exact file SHA-256 and limitations. |
-| `tier` | Only `unverified` is supported by this version. |
+| `tier` | `bronze`, `silver` or `gold`; must equal the template's effective tier in `hunt_events.jsonl` (R21). |
 
 The loader bounds each metadata, source and fixture file to 64,000 bytes; it accepts at most 64 templates
 and at most 1,000,000 combined metadata bytes. Sources and fixtures have separate per-file bounds.
@@ -126,10 +128,9 @@ Elastic uses ECS fields and parsed arguments; Security Onion uses Lucene escapin
 A single-event Sigma draft does not encode every time/result cap, aggregation, path representation,
 tokenization or case behavior in those legacy examples. Regex and argument handling need backend review.
 
-R20 receives actual source and fixture inputs from this catalog, but still owns conversion pipelines,
-backend-specific mappings and review of differences between generated queries and legacy overrides.
-R21 owns an approved verification harness and evidence-backed tiers. This change supplies neither a
-conversion result nor a verification receipt, and does not alter R02 quality-credit rules.
+R20 converts these drafts at build time (next section) and keeps every override as a reviewed exception.
+R21 supplies the verification harness and evidence-backed tiers (below). None of R18, R20 or R21 alters
+R02 quality-credit rules.
 
 Sigma's primary contracts were reviewed at commit `ba9251aa834b11a70dbf80836b453dba99c5159e`:
 [rule specification](https://github.com/SigmaHQ/sigma-specification/blob/ba9251aa834b11a70dbf80836b453dba99c5159e/specification/sigma-rules-specification.md),
@@ -138,6 +139,96 @@ Sigma's primary contracts were reviewed at commit `ba9251aa834b11a70dbf80836b453
 and [structural JSON Schema](https://github.com/SigmaHQ/sigma-specification/blob/ba9251aa834b11a70dbf80836b453dba99c5159e/json-schema/sigma-detection-rule-schema.json).
 The published upstream schema at that commit labels itself V2.0.0; its successful structural validation
 does not certify a Sigma 2.1 converter or detection engine.
+
+## Build-time Sigma conversion (R20)
+
+`scripts/convert_hunt_templates.py` converts each draft with four pinned pySigma backends and writes
+`hunt_templates/generated/<id>.json` in the `insight-hunt-conversion-1` format:
+
+| Language | Backend and pipeline | Output |
+| --- | --- | --- |
+| `kql` | `KustoBackend` + `microsoft_xdr_pipeline` | Defender XDR advanced hunting tables |
+| `spl` | `SplunkBackend` + `splunk_cim_data_model` (`data_model` format) | `tstats` over CIM data models |
+| `elastic-eql` | `EqlBackend` + `ecs_windows` | EQL over ECS fields |
+| `elastic-esql` | `ESQLBackend` + `ecs_windows` | ES\|QL over ECS fields |
+
+The toolchain is pySigma 1.5.1 with pySigma-backend-kusto 1.0.1, pySigma-backend-splunk 2.1.0 and
+pySigma-backend-elasticsearch 2.1.1, hash-locked in `requirements-sigma.lock`. It is a build tool only:
+the runtime image, the wheel's dependencies and the test matrix never install it. pySigma 1.5.1 is the
+newest version all three backends accept together ([ADR 0086](adr/0086-build-time-sigma-conversion.md)).
+
+Each file binds the template ID, rule UUID and the draft's exact SHA-256, records the toolchain, and lists
+the four results in that order. A result is either `converted`, with the backend's exact text and its
+SHA-256, or `unsupported`, with the backend's one-line error. Nothing is edited by hand. Every file has
+`status: generated_unreviewed`. The loader in `insight.hunt_convert` rejects stale, altered or
+non-canonical files and any file without a template.
+
+Current output: 31 of 32 conversions succeed. Splunk's CIM pipeline does not support `image_load`, so
+`dll-user-path` has no SPL conversion. Known backend output limits, left for R21 to catch rather than
+patched: CIM registry rules start `where *` and filter with `regex`; EQL uses `any where` without an
+event category, and the `archive-utility` EQL regex contains unescaped quotes; ES|QL starts `from *`.
+
+**Generated text is never printed.** Guides, exports and packages keep the 32 reviewed overrides. All 23
+overrides that have a generated counterpart differ from it; Security Onion has no backend.
+`tests/fixtures/hunt_override_diffs.json` pins the SHA-256 of each override-to-generated unified diff, so
+changing an override, a draft or the toolchain fails until the new diff is reviewed.
+
+Regenerate after changing a draft or the pins:
+
+```sh
+python -m venv .venv-sigma && . .venv-sigma/bin/activate
+pip install --require-hashes -r requirements.lock -r requirements-sigma.lock && pip install --no-deps -e .
+python scripts/convert_hunt_templates.py            # write generated/*.json
+python scripts/convert_hunt_templates.py --check    # what CI runs: two identical runs equal to the files
+```
+
+Then review each changed diff (`hunt_convert.override_diff`) and update the fixture in the same change.
+
+## Verification tiers (R21)
+
+A tier belongs to a whole template, because a guide prints all of its queries together.
+[ADR 0087](adr/0087-hunt-verification-tiers.md) records the design.
+
+| Tier | Meaning | Printed |
+| --- | --- | --- |
+| `bronze` | Proposed. Staged in the catalog. | No |
+| `silver` | Every printed query passes Insight's closed-subset syntax check, and every field it uses exists in the schema profile it declares. | Yes |
+| `gold` | Silver, every synthetic fixture case gives its expected outcome in the Sigma-subset emulator, and a named reviewer promoted it. | Yes |
+
+**Checks.** `insight.hunt_verify_syntax` has one checker per printed language. Each accepts only the commands,
+functions and constructs these templates use, compiles every regular expression with Python's `re` (an
+approximation of each engine), and fails closed on anything else. These are not the vendors' parsers, and
+silver is not a run on real data. Schema profiles in `data/hunt-schema-profiles.json` list field names from:
+Microsoft Learn for the three Defender tables; the Splunk CIM 6.3 Endpoint reference for Processes and
+Registry; OTRF OSSEM's Sysmon event 7 schema at a pinned commit, plus Splunk's default and XmlWinEventLog
+fields; and ECS 9.1.0 at a pinned commit, including allowed `event.category` and `event.type` values.
+
+**Emulator.** Plain, `endswith` and `contains` matches ignore case; `re` searches with case and `re|i`
+without; a list matches if any value does; every field in a selection must match; a missing field never
+matches; the condition is an OR of all selections. Unsupported modifiers raise an error.
+
+**Evidence and events.** `insight.hunt_verify.evidence()` hashes everything a tier depends on: the template
+(without its tier), draft, fixtures, profiles, checker and emulator versions, per-query problems and fields,
+and per-case results. `hunt_templates/hunt_events.jsonl` is an append-only, hash-chained log of typed
+`promote`, `demote` and `reverify` events, each with actor, reason, evidence hash and date. A tier is
+effective only while its event's evidence hash equals current evidence and still supports it; otherwise the
+template is treated as bronze and does not print. CI also requires the log to extend the base branch's copy.
+
+**Current state:** all 32 printed queries pass, so the verifier promoted all eight templates to silver on
+21 December 2026. All 27 fixture cases pass, so all eight are eligible for gold once reviewed. Guide exports
+still label examples `unverified` and the R02 score gives no verification credit; those contracts change separately.
+
+```sh
+python scripts/verify_hunt_templates.py                 # evidence, eligible and effective tiers
+python scripts/verify_hunt_templates.py --check         # what CI runs (with --base for append-only)
+python scripts/verify_hunt_templates.py --sync          # after any template, draft, fixture or profile change
+python scripts/verify_hunt_templates.py --review run-key --reviewer YOUR_LOGIN --reason "Replayed in a lab."
+```
+
+`--sync` appends automated events (silver promotion, re-verification on changed evidence, or demotion with
+the first problem as the reason) and updates the metadata `tier`. Only `--review` grants gold, by a named
+reviewer, and only for a template that is effective silver with passing fixtures. Commit the log and
+templates together.
 
 ## Authoring and validation
 
@@ -155,7 +246,7 @@ review them as part of a template change. They are planning estimates, not measu
 
 Estimates assume one scoped review with the needed logs already present. Log setup, large result sets,
 missing evidence and escalation can take longer. Suggested roles do not grant application permissions.
-Neither the level nor the estimate changes a template's `unverified` status or claims it runs locally.
+Neither the level nor the estimate changes a template's tier or claims it runs locally.
 
 The workspace shows these values on hunt cards. A time filter compares the available minutes with the
 estimate's maximum, not its minimum. Level filters use exact matches. Sorting preserves the guide's
@@ -174,7 +265,8 @@ review. Old saved comparisons are never rewritten. See [ADR 0083](adr/0083-autho
 2. Edit the metadata, source draft and synthetic expectations together. Preserve existing IDs. Describe
    mapping and equivalence limits in each override rather than treating a generated query as reviewed.
 3. Recompute the exact UTF-8 query hashes and exact source/fixture byte hashes with SHA-256. Keep tier,
-   source status and fixture evaluation explicit. Changing a hash does not validate behavior.
+   source status and fixture evaluation explicit. Changing a hash does not validate behavior. Then run
+   `python scripts/verify_hunt_templates.py --sync`; never edit `tier` or the event log by hand.
 4. Run the structural/resource check and focused tests with the project's locked environment:
 
    ```sh
@@ -183,7 +275,9 @@ review. Old saved comparisons are never rewritten. See [ADR 0083](adr/0083-autho
    pytest tests/unit/test_hunt_query_patterns.py tests/unit/test_hunt_query_elastic.py
    ```
 
-5. If the contract changes, regenerate all three installed/documentation schema pairs from their model
+5. If you changed a Sigma draft, regenerate its conversion and review the override diffs (see
+   [Build-time Sigma conversion](#build-time-sigma-conversion-r20)).
+6. If the contract changes, regenerate all four installed/documentation schema pairs from their model
    functions and review the schema diff. Preserve the full repository quality, coverage and security gates.
 
 The clean-wheel CI check runs outside the checkout against the installed wheel and requires all resource

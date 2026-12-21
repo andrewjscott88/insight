@@ -29,6 +29,12 @@ requesting version 1 does not retrieve an old snapshot. Legacy JSON has no `hunt
 remain intact. The version 2 playbook facts live in `hunts`; their old prose copy is omitted from version 2
 `sections`, and the workspace and file renderers derive the displayed playbook from those typed facts.
 
+R22 updates indicator selection and prose within those existing sections. Activity dates remain
+unknown; daily report-age and use guidance participates in the representation's content hash.
+The additive fields documented for the separate `insight-sweep-v1` actor export are not new hunt-guide
+schema fields. Existing version 1 nested shapes and older version 2 input defaults stay valid.
+[Indicator policy and size limits](THREAT_HUNT.md#precision-first-indicators-r22).
+
 Clients that parse the earlier field set should request `format=json&version=1` while updating to version
 2. Move to `hunts[].detections` for structured playbook examples. Continue to handle empty arrays and
 unknown metadata explicitly; a plan without queries is a supported result.
@@ -230,9 +236,9 @@ fresh review under the existing [download rules](THREAT_HUNT.md#guide-identity-a
 
 ## Quality and remaining work
 
-R17 provides a typed contract, not a verification result. It rejects claimed silver/gold readiness,
-verification dates and other undeclared fields. R21's verification harness and tiers remain open. No
-example is promoted because it has a template ID, evidence references or valid JSON.
+R17 rejects claimed silver/gold readiness, verification dates and other undeclared fields.
+[R21 template tiers](HUNT_TEMPLATES.md#verification-tiers-r21) control which hunts print. The guide
+schema still labels exported examples unverified. A template ID alone earns no tier.
 
 The census still uses `guide-quality-documentation-1` over the legacy planning sections. Its weights,
 denominators and maximum current credit of 55/100 are unchanged. Typed references earn no extra
