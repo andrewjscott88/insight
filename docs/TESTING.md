@@ -8,7 +8,7 @@ publishers (`tests/live`). The pipeline's own scripts are tested too.
 The PostgreSQL job repeats the concurrent same-slot publication regression 20 times before its normal
 suite. Each pass uses fresh test databases. Every concurrent pair must share one snapshot and one
 publication audit, whether its actual capture windows match or differ.
-The 35-minute job budget includes this stress check and the full existing non-slow suite. The latter
+The 60-minute job budget includes this stress check and the full existing non-slow suite. The latter
 runs in fresh, sequential whole-file processes through `scripts.ci_test_batches`; an exact collection
 inventory and phase/JUnit reconciliation require every selected test once, including skipped outcomes.
 Collection skips and deselections are recorded separately. An interrupted or incomplete batch cannot
@@ -16,7 +16,7 @@ produce an accepted final result. Historical migration fixtures seed the schema 
 than using current ORM columns that did not exist in that revision.
 
 SQLite uses the same whole-file execution mechanism with the complete suite, including slow tests,
-inside its existing 45-minute job budget. Every runtime batch records branch coverage under the
+inside its 75-minute job budget. Every runtime batch records branch coverage under the
 existing configuration. After all identities and phases reconcile, the runner combines only those
 fresh coverage files and requires the complete report to reach 90%. Raw batch data and aggregate
 reports remain in the artifact; missing or invalid coverage cannot count as a successful run.
@@ -236,7 +236,7 @@ is not part of this command. See the
 
 R01 supplies the census foundation, R05 supplies static archetype groupings and partial R02 computes
 the documentation score. The census measures the bounded service guide DTO and continues to score its
-legacy planning sections; version 2's typed links earn no additional credit. Full R02 and R21 remain open.
+legacy planning sections. Version 2 links and R21 template tiers earn no extra credit. R02 remains open.
 It does not execute a browser, render every PDF, verify backend syntax, measure live tenant data or replace
 TLP/API/browser tests.
 Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,
@@ -294,8 +294,8 @@ The fixture preserves every desired-family target and now records typed exact/pa
 The [R19 decision](adr/0082-component-and-telemetry-selection.md) records the changed selections and
 reduced example counts; these are a selection-policy tradeoff, not a quality improvement claim.
 
-**R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families
-and R21 establishes verification. A green snapshot test is not evidence that those future features exist.
+**R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families.
+R21 checks the templates available today. A passing snapshot cannot establish coverage of missing families.
 Fixture archetype labels name review cases; R05 owns runtime catalog classification. The synthetic
 subjects make no claim about a real CVE, intrusion or actor. See
 [ADR 0061](adr/0061-golden-archetype-baselines.md) for this boundary.

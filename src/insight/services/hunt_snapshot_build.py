@@ -69,8 +69,10 @@ def _members(
     if any(value not in entities for value in values):
         raise LookupError('Saved guide comparison is unavailable')
     members.extend(
-        _member('indicators', entities[kind, value], f'{kind}: {value}', (kind, value))
-        for kind, value in values
+        _member(
+            'indicators', entities[entry.kind, entry.value], f'{entry.kind}: {entry.value}', asdict(entry)
+        )
+        for entry in sweep
     )
     return tuple(sorted(members, key=lambda item: (item.kind, item.id)))
 

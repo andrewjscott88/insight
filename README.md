@@ -164,11 +164,14 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   Security Onion also has conditional alert, network, packet and host pivots. Insight never runs the queries.
   The [packaged template catalog](docs/HUNT_TEMPLATES.md) keeps all eight starters and 32 examples in
   validated data files, with pinned ATT&CK data components, eight Sigma source drafts and 27 synthetic
-  fixture expectations. These inputs are unverified; source-format checks do not establish query equivalence.
+  fixture expectations. The fixture checks cover the drafts. They do not prove backend query equivalence.
   Pinned pySigma backends [convert the drafts at build time](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20)
   to KQL, SPL, EQL and ES|QL; that output is unreviewed and never printed in place of the 32 reviewed queries.
   Only templates with a current silver or gold [verification tier](docs/HUNT_TEMPLATES.md#verification-tiers-r21)
-  print; all eight pass the syntax and schema-profile checks and are silver.
+  print. All eight pass the syntax and schema-profile checks and are silver.
+  [Guide indicators](docs/THREAT_HUNT.md#precision-first-indicators-r22) use current accepted reports,
+  honour explicit source exclusions and omit documentation/reference values. Each shows dates added,
+  an unknown activity window and a daily age weight; stale values are marked for retro-hunts only.
 - **Industry threats and threat guides** ([docs/THREAT_GUIDES.md](docs/THREAT_GUIDES.md),
   [ADR 0025](docs/adr/0025-threat-guides.md)): pick an industry and see up to ten threat groups that a cited
   source (MITRE ATT&CK or the MISP galaxy) says target it, each with the quoted evidence. Open one for a threat
@@ -360,8 +363,8 @@ dependencies. It uses only bundled catalogs and synthetic in-memory databases, r
 and missing subjects, and reports a versioned partial documentation score. Its unchanged policy gives
 relevance, verification and freshness zero credit; the current maximum is 55/100. Reviewed
 [static archetype labels](docs/ACTOR_ARCHETYPES.md) cover all 178 bundled groups and support overlapping
-coverage and score summaries. Version 2's typed evidence links do not earn additional credit under that
-policy; full R02 acceptance and R21 verification remain open. See the
+coverage and score summaries. The policy gives no additional credit for version 2 evidence links or
+R21 template tiers. Full R02 acceptance remains open. See the
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
 [score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
 
@@ -423,7 +426,7 @@ pre-commit run --all-files            # everything CI's quality job runs
 ```
 
 CI executes the complete SQLite suite in verified whole-file batches and combines branch coverage
-before enforcing its 90% gate. The same Python matrix and 45-minute job budget apply. See
+before enforcing its 90% gate. The same Python matrix and 75-minute job budget apply. See
 [test execution and evidence](docs/TESTING.md) for the matching command and retained records.
 
 Browser tests (Playwright) against a running instance:

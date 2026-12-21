@@ -68,7 +68,8 @@ jobs:
   test:
     name: Tests (Python ${{ matrix.python-version }}, SQLite)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The full suite takes 20-45 minutes depending on the runner; v1.2.0's release gate was cancelled at 45.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -93,8 +94,8 @@ jobs:
   test-postgres:
     name: Tests (Python 3.13, PostgreSQL 16)
     runs-on: ubuntu-latest
-    # Keep the full non-slow inventory and race checks within this budget using sequential file batches.
-    timeout-minutes: 35
+    # Sequential file batches for the non-slow inventory and race checks; v1.2.0's gate took 34m42s of 35.
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:16
