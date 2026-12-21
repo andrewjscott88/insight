@@ -109,7 +109,8 @@ def test_visible_rejection_and_supersession_are_historical_removals(db: Session)
 
 def test_same_hash_can_be_reviewed_again_after_expiry_with_newest_hash_selection(db: Session) -> None:
     """Regression: clocks are excluded from R15 hashes, so equal hashes must not collapse explicit reviews."""
-    when = datetime.now(UTC)
+    # Keep this review-clock test within one UTC day; R22 age guidance legitimately changes next day.
+    when = datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0)
     package_id, _ = saved_actor(db, now=when)
     first = db.scalars(select(HuntGuideSnapshot)).one()
     original = first.payload

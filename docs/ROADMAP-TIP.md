@@ -24,20 +24,40 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   the [packaged template catalog](HUNT_TEMPLATES.md) replaces Python literals with eight validated data
   records while retaining all 32 query texts and the existing `HuntTemplate`/`GuideQuery` boundary.
   Each declares pinned ATT&CK components, platforms, a telemetry family, backend overrides, a Sigma
-  source draft and synthetic fixture expectations. Eight drafts and 27 expectations remain explicitly
-  unverified; source-format checks provide no conversion or execution evidence. R17 supplies the typed
-  guide consumer. R20/R21 still own conversion equivalence and verification tiers ([ADR 0078](adr/0078-data-driven-hunt-templates.md)).
+  source draft and synthetic fixture expectations. R20 converts all eight drafts. R21 checks 27 fixture
+  expectations against the drafts. Neither establishes that a backend query runs in a specific environment.
+  [ADR 0078](adr/0078-data-driven-hunt-templates.md).
 - [x] **R19** ([#164](https://github.com/andrewjscott88/insight/issues/164)):
   [component-aware selection](THREAT_HUNT.md#actor-playbooks) keeps one fixed playbook per telemetry family,
   up to six. Exact and immediate parent/sub-technique matching needs pinned detection witnesses for all
   required components and platforms. Typed provenance keeps actual subject methods distinct from template
   methods, and coverage separates exact from inferred examples. No query gains a verification tier.
   [ADR 0082](adr/0082-component-and-telemetry-selection.md).
+- [x] **R20** ([#147](https://github.com/andrewjscott88/insight/issues/147)):
+  [build-time conversion](HUNT_TEMPLATES.md#build-time-sigma-conversion-r20) runs pinned pySigma 1.5.1
+  backends (Kusto/Defender XDR, Splunk CIM, Elastic EQL and ES|QL with ECS) over the eight drafts in a
+  separate hash-locked toolchain. 31 of 32 conversions succeed; one is recorded as unsupported. Packaged
+  output is canonical and byte-stable, a CI job regenerates it, and a pinned diff test keeps all 32 reviewed
+  overrides as the printed queries. RM-20's stored report rules, more backends and real-engine validation
+  remain open; R21 owns tiers. [ADR 0086](adr/0086-build-time-sigma-conversion.md).
+- [x] **R21** ([#148](https://github.com/andrewjscott88/insight/issues/148)):
+  [verification tiers](HUNT_TEMPLATES.md#verification-tiers-r21) per template. Silver needs closed-subset
+  syntax and field checks against pinned Defender, Splunk CIM, Sysmon and ECS profiles. Gold also needs a
+  Sigma-subset fixture emulator pass and a named reviewer. Typed promote, demote and reverify events form an
+  append-only, hash-chained log bound to evidence hashes, enforced in CI. Only silver and gold print. All eight
+  templates are silver and eligible for gold. Guide exports, census counts and R02 credit still treat examples
+  as unverified until their contracts change. [ADR 0087](adr/0087-hunt-verification-tiers.md).
+- [x] **R22** ([#165](https://github.com/andrewjscott88/insight/issues/165)):
+  [precision-first guide indicators](THREAT_HUNT.md#precision-first-indicators-r22) use current accepted
+  observations, explicit report-local source exclusions and guide-specific reference-host checks.
+  Added-date windows and unknown activity dates remain distinct. Daily ADR 0033 half-life weights mark
+  otherwise eligible stale values as retro-hunt only; current hashes and saved comparisons retain those
+  facts. Existing expiry and TLP controls remain. [ADR 0084](adr/0084-precision-first-guide-indicators.md).
 - [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps
   and preserves explicit missing-subject results. Fixed-time output is repeatable and the full census has
-  a 120-second execution budget. Verified runnable-tier outputs remain pending R21, so #156 stays open.
+  a 120-second execution budget. The census still lacks counts by R21 tier, so #156 stays open.
 - [ ] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)), partial:
   [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
@@ -109,8 +129,8 @@ These starters do not change narrow report-to-theme matching and are not verifie
   [version 2 hunt documents](HUNT_GUIDE_SCHEMA.md) have typed planning fields, local evidence references
   and a generated JSON Schema. Previews and Markdown/PDF use the validated facts, including when only
   a criterion or guardrail changes. The authenticated schema route is read-only. Legacy JSON remains for
-  one transition release with a representation-specific hash. Examples stay unverified; R02 scoring
-  is unchanged and R21 tiers remain open. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
+  one transition release with a representation-specific hash. Exports still label examples unverified.
+  R02 scoring does not use R21 template tiers. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
 
 - [x] **R40** ([#182](https://github.com/andrewjscott88/insight/issues/182)):
   [Saved-guide comparisons](GUIDE_CHANGES.md) retain explicit reviewed baselines and show added/removed

@@ -17,12 +17,20 @@ A content hash cannot reconstruct earlier content and is never an access credent
 | Techniques | ATT&CK technique ID | The bounded guide's ranked technique IDs and names, including declared overflow |
 | Hunt plans | Version 2 typed hunt ID | All bounded typed facts: hypotheses, requirements, examples, criteria, pivots, guardrails, steps, selection notes and evidence, including plans without queries |
 | Sources | `report:<document ID>` or `catalog:<source ID>` | Displayed report titles and public catalog-source metadata |
-| Indicators | Entity ID | The exact kind/value of eligible, accepted observations in the guide's structured sweep |
+| Indicators | Entity ID | Eligible accepted kind/value, verdict and expiry, contributing report IDs and added dates, label/scope, and R22 daily age/use facts |
 
 Members come from structured selectors and planning objects. No report text or rendered section is
 parsed into evidence. A changed member with the same stable identity appears in both removed and added
 lists. Labels are defanged and bounded; stored digests compare the structured facts without exposing
 extra query or report text. The full previous guide prose is not reconstructed or served.
+
+R22 adds the structured sweep's report-age facts to new indicator member digests. A UTC-day transition
+or source half-life edit can therefore show the same indicator ID in both lists with changed digests.
+Its report dates still mean dates added, while the observed activity window remains unknown. Earlier
+captures keep their original kind/value-only digest projection; they are never rewritten. A first
+comparison against a newer capture can reflect this richer representation as well as changed facts.
+The age factor stays stable throughout one UTC day, so seconds passing alone do not create a new
+indicator version. [Age policy and limits](THREAT_HUNT.md#precision-first-indicators-r22).
 
 `content_changed` separately compares the authoritative guide hashes. Other prose, build metadata,
 catalog editions or the schema can change without changing these four lists. The page explicitly says

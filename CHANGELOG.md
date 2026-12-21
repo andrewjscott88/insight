@@ -10,6 +10,41 @@
 
 ### Added
 
+- **R21:** hunt templates now have evidence-bound tiers, and only silver and gold hunts print. Silver means
+  every printed query passes Insight's closed-subset syntax check and every field exists in a pinned schema
+  profile (Defender tables, Splunk CIM 6.3, Sysmon event 7, ECS 9.1.0). Gold also needs every synthetic
+  fixture to pass in a Sigma-subset emulator and a named reviewer. Promotions and demotions are typed events
+  in an append-only, hash-chained log (`hunt_templates/hunt_events.jsonl`) with actor, reason and evidence
+  hash. A tier stops counting when its evidence changes. All eight templates were promoted to silver
+  automatically, so guides print the same hunts. All are eligible for gold once reviewed.
+  `scripts/verify_hunt_templates.py` reports, checks, syncs and records reviews, and a new CI job enforces
+  the log. **Contract note:** template metadata `tier` is now `bronze`, `silver` or `gold`, and `unverified`
+  is retired. Guide exports keep `verification: "unverified"`, and R02 scoring is unchanged.
+  No migration or dependency. [Tiers](docs/HUNT_TEMPLATES.md#verification-tiers-r21);
+  [ADR 0087](docs/adr/0087-hunt-verification-tiers.md).
+
+- **R20:** the eight hunt template Sigma drafts are converted at build time into Defender KQL, Splunk SPL
+  (CIM), Elastic EQL and Elastic ES|QL with pinned pySigma backends, and the output is packaged in
+  `hunt_templates/generated/`. 31 of 32 conversions succeed; Splunk's CIM pipeline cannot convert the
+  module-load rule, which is recorded as unsupported. Generated text is not reviewed, not verified and not
+  printed: guides keep the 32 reviewed queries, and a test pins the diff from each one to its generated
+  counterpart. pySigma is a separate hash-locked build toolchain (`requirements-sigma.lock`), never a runtime
+  dependency, and a new CI job proves the committed conversions are fresh and byte-stable. No migration.
+  [Conversion contract](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20);
+  [ADR 0086](docs/adr/0086-build-time-sigma-conversion.md).
+
+- **R22:** guide indicators now honour explicit source exclusions and reference sections, including
+  unrelated-IP lists, without letting hidden reports affect a lower-TLP guide. Current accepted reports
+  supply an explicitly labelled date-added window, unknown activity window, ADR 0033 age weight and
+  half-life. Otherwise eligible stale values are marked **Retro-hunt only**; benign and expired verdicts
+  remain excluded. Daily UTC evaluation keeps same-day previews stable while age/policy changes appear
+  in current hashes and saved indicator comparisons. Required guidance survives long values and guide
+  size bounds. **Client note:** `insight-sweep-v1` gains additive JSON fields and appended CSV columns;
+  existing columns and meanings remain. Hunt-guide version 1 field shapes and old version 2 defaults
+  are unchanged. No dependency or migration is needed.
+  [Selection, dates and limits](docs/THREAT_HUNT.md#precision-first-indicators-r22);
+  [ADR 0084](docs/adr/0084-precision-first-guide-indicators.md).
+
 - **R19:** actor playbooks now require pinned ATT&CK data-component and platform witnesses. Exact and
   immediate parent/sub-technique matches retain their separate source and template IDs; inferred matches
   are labelled in previews, exports and the coverage list. Selection keeps one example per telemetry
@@ -31,6 +66,13 @@
   Older version 2 documents and query-free outlines remain explicitly unrated. Version 1 JSON and query
   text are unchanged. Estimates assume available logs and do not establish verified or runnable hunts.
   No migration or dependency is needed. [Authoring and limits](docs/HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
+
+### Fixed
+
+- The weekly dependency check now has 75 minutes to run the full SQLite suite in sequential batches.
+  It requires 90% combined branch coverage and retains the resolved dependencies and batch results
+  on failure. The release image scan fails if it cannot identify a stable release. Weekly mutation
+  jobs reserve time to upload their results.
 
 ## 1.2.0 - 2026-12-11
 

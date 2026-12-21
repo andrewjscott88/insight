@@ -37,6 +37,7 @@ LOCKS = (
     Lock('requirements-e2e.lock', 'pyproject.toml', ('dev', 'e2e')),
     Lock('requirements-build.lock', 'requirements-build.in'),
     Lock('requirements-nicegui-build.lock', 'requirements-nicegui-build.in'),
+    Lock('requirements-sigma.lock', 'requirements-sigma.in'),
 )
 
 

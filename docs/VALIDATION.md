@@ -22,13 +22,17 @@ security backport that removes orjson (#215, ADR 0081). Migrations `0034` to `00
 - **Dependency audit:** with the NiceGUI `3.19.0+insight.1` backport, the strict runtime audit reports no known
   vulnerabilities and orjson is no longer installed. The backport wheel is hash-pinned to a fixed commit of
   this repository; ADR 0081 requires returning to a supported upstream NiceGUI release before 31 May 2027.
-- **Released image:** the 1.1.0 image fails the nightly re-scan (HIGH libc/OpenSSL findings in OS packages).
-  Freshly built images from this code pass the configured HIGH/CRITICAL scan; 1.2.0 replaces the 1.1.0 image.
+- **Released image:** the [second release attempt](https://github.com/andrewjscott88/insight/actions/runs/49416074492/attempts/2)
+  published and verified 1.2.0 on 21 December. The daily scan originally tested 1.1.0 before publication.
+  Its [retry on 1.2.0](https://github.com/andrewjscott88/insight/actions/runs/50780808133/job/156917206607)
+  passed the configured HIGH/CRITICAL gate for findings with available fixes. Weekly jobs were not due.
 
 **Not validated**
 
-- **Weekly mutation testing:** the first complete sharded run (6 December) scored 74.3% against the 86% ratchet.
-  This release does not meet the ratchet; issue #91 stays open until the maintainer raises tests or lowers it.
+- **Weekly mutation testing:** the [6 December run](https://github.com/andrewjscott88/insight/actions/runs/47657835802/job/146146494975)
+  reported 74.3% with 454 unchecked mutations. The [20 December run](https://github.com/andrewjscott88/insight/actions/runs/50613067860/job/156210273976)
+  reported 22,122 kills out of 30,581 (72.3%), with 1,595 unchecked. Both runs were incomplete.
+  Issue #91 remains open. Acceptance requires complete results at or above the 86% minimum.
 - **Hunt guides remain unverified planning content.** No hunt is tiered silver or gold until R21; R01, R02 and
   R04 are partial foundations, and R18's Sigma drafts and synthetic fixtures are not converted or evaluated.
 - **TIP 0.1** (verifying the public deployment on its host) is an operational check outside this repository.

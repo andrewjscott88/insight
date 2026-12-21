@@ -14,6 +14,7 @@ from nicegui import ui
 from pydantic import ValidationError
 
 from .. import services
+from ..guide_indicator_age import age_guidance
 from ..permissions import Permission
 from ..schemas import TLP_LEVELS, HuntCheckInput, HuntInput, HuntUpdate
 from ..threat_guide import ThreatGuide
@@ -69,9 +70,10 @@ def _sweep(guide: ThreatGuide) -> None:
         'your logs for them. They show where to look, not who did it.'
     ).classes('muted prose')
     for entry in sweep[:SHOWN_SWEEP]:
-        ui.label(f'{entry.kind} · {entry.value} · seen {entry.last_seen[:10]}').classes(
-            'font-mono text-sm break-value'
-        )
+        ui.label(
+            f'{entry.kind} · {entry.value} · reports added {entry.first_seen[:10]} to {entry.last_seen[:10]}'
+        ).classes('font-mono text-sm break-value')
+        ui.label(age_guidance(entry.age)).classes('muted prose text-sm')
     if len(sweep) > SHOWN_SWEEP:
         ui.label(f'{len(sweep) - SHOWN_SWEEP} more are in the sweep list download.').classes('muted text-sm')
 

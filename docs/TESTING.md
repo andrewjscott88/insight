@@ -52,6 +52,42 @@ directory for each census/runtime process, so generated cache files do not chang
 documentation inventory. Plain `pytest` still supports a single-process development
 run. See [ADR 0074](adr/0074-complete-sqlite-test-batches.md) for coverage and artifact requirements.
 
+The weekly newest-allowed-dependencies job has a 75-minute budget for the complete SQLite inventory,
+including resolution and installation from `pyproject.toml` with `uv pip compile --extra dev --upgrade`.
+It does not reinstall the committed dependency lock. Its `--fresh-dependencies` profile retains the
+previous job's `-x` fail-fast option and disables the `randomly` plugin in both collection and runtime
+processes; it accepts SQLite only and adds no marker or keyword filter. All slow tests remain selected.
+The job now also requires the ordinary SQLite gate's combined 90% branch coverage. A failed or
+interrupted batch cannot produce a passing final result, including when `-x` stops within a batch.
+The always-uploaded artifact contains the resolved requirements, dependency drift, installed versions
+and the complete batch evidence directory. The ordinary SQLite and PostgreSQL invocation policies are
+unchanged. This replaces the cancelled monolithic run with bounded process lifetimes and useful
+failure evidence; it does not establish a cause for that historical cancellation or a passing future run.
+
+### SQLite publication lock diagnostics
+
+[Issue #196](https://github.com/andrewjscott88/insight/issues/196) records one failed paired digest
+publication on Python 3.15.2; a successful retry did not establish its cause. The existing paired race
+now retains at most 256 diagnostic events and metadata for eight connections, emitted only if the test
+fails. The original failure remains a failure. The test still runs four paired publications per case,
+with its existing 10-second barrier, 15-second result deadlines, transaction boundaries and assertions.
+
+The failure section records Python/SQLite/SQLAlchemy versions, Python build/GIL flags, journal mode,
+the observed busy timeout and transaction mode, and monotonic per-worker stages around composition,
+the barrier, the upsert, and commit/rollback. SQLite failures include their numeric and symbolic codes.
+Connection settings are read once per observed connection; the observer never changes them. SQL text,
+SQL parameters, exception messages, actor values, database paths and report contents are excluded.
+Ordinary observer errors cannot change the publication result; at most 16 fixed phase labels record
+these errors without their exception type, message or data. Cancellation exceptions still propagate.
+The helper's own privacy, bounded-buffer and exception-preservation tests run on the normal test path.
+
+If this failure recurs, retain the original job/JUnit/batch log and this diagnostic section. Stop repeated
+retries. A focused reproduction must use the failing Python build, SQLite library, dependency lock and
+coverage configuration, with a fixed attempt limit agreed before starting. Compare worker stages and
+transaction state before attributing the lock to a slow writer, cursor/transaction lifecycle or runtime
+contention. Do not raise the busy timeout, serialize the writers, or weaken atomicity assertions without
+evidence identifying the mechanism. Historical issue #196 remains unresolved by diagnostics alone.
+
 ## Principles
 
 R18's [template contract](HUNT_TEMPLATES.md) has separate metadata, Sigma-draft and fixture-declaration
@@ -236,7 +272,7 @@ is not part of this command. See the
 
 R01 supplies the census foundation, R05 supplies static archetype groupings and partial R02 computes
 the documentation score. The census measures the bounded service guide DTO and continues to score its
-legacy planning sections; version 2's typed links earn no additional credit. Full R02 and R21 remain open.
+legacy planning sections. Version 2 links and R21 template tiers earn no extra credit. R02 remains open.
 It does not execute a browser, render every PDF, verify backend syntax, measure live tenant data or replace
 TLP/API/browser tests.
 Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,
@@ -294,8 +330,8 @@ The fixture preserves every desired-family target and now records typed exact/pa
 The [R19 decision](adr/0082-component-and-telemetry-selection.md) records the changed selections and
 reduced example counts; these are a selection-policy tradeoff, not a quality improvement claim.
 
-**R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families
-and R21 establishes verification. A green snapshot test is not evidence that those future features exist.
+**R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families.
+R21 checks the templates available today. A passing snapshot cannot establish coverage of missing families.
 Fixture archetype labels name review cases; R05 owns runtime catalog classification. The synthetic
 subjects make no claim about a real CVE, intrusion or actor. See
 [ADR 0061](adr/0061-golden-archetype-baselines.md) for this boundary.

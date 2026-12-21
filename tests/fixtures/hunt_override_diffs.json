@@ -1,0 +1,121 @@
+{
+  "archive-utility/elastic-eql": {
+    "diff_sha256": "9c9bf3ead315446d27381beee8388e377b0c646e4309b79fc74023bcd9c90061",
+    "status": "differs"
+  },
+  "archive-utility/kql": {
+    "diff_sha256": "5659e1d433818b9f4a156c1fc7e245fae5cee424f9540b3693c4fd3ad27f1274",
+    "status": "differs"
+  },
+  "archive-utility/security-onion": {
+    "status": "no_backend"
+  },
+  "archive-utility/spl": {
+    "diff_sha256": "c1be37eb4105d7e8d056031d2ba20e3ab5aa960e9273c0bac109962658de9664",
+    "status": "differs"
+  },
+  "dll-user-path/elastic-eql": {
+    "diff_sha256": "95c7f8aa974f9cae4f953e8a29781468a9ba36dfaca11bbf09e8caa20fd6cfa2",
+    "status": "differs"
+  },
+  "dll-user-path/kql": {
+    "diff_sha256": "9e82ea54e42205df20aa50e4d18d16c93bce954a88809e80c779203ee53038c2",
+    "status": "differs"
+  },
+  "dll-user-path/security-onion": {
+    "status": "no_backend"
+  },
+  "dll-user-path/spl": {
+    "status": "generated_unsupported"
+  },
+  "encoded-powershell/elastic-eql": {
+    "diff_sha256": "0d42efb7eca9ffd0afa595659ef56d9581d673e91c01acccf7cedc0286094e75",
+    "status": "differs"
+  },
+  "encoded-powershell/kql": {
+    "diff_sha256": "fe0e0868f96a4272158685219b55078c6aabafe303a2df0435982bd2713c81c2",
+    "status": "differs"
+  },
+  "encoded-powershell/security-onion": {
+    "status": "no_backend"
+  },
+  "encoded-powershell/spl": {
+    "diff_sha256": "befcb323e7ec04beb5847ed28ea3555b182b321ac1d91ebfeaf34bb032477fc0",
+    "status": "differs"
+  },
+  "lsass-dump-command/elastic-eql": {
+    "diff_sha256": "ddb1b557aff04bbfa6c4d994a52fcbc93a9cab0ca78b89a9e93eb4a450a591c3",
+    "status": "differs"
+  },
+  "lsass-dump-command/kql": {
+    "diff_sha256": "a85b250e7f17235bf86b2d98c809035cb08a5b5b346e6e89208b46d47ad30797",
+    "status": "differs"
+  },
+  "lsass-dump-command/security-onion": {
+    "status": "no_backend"
+  },
+  "lsass-dump-command/spl": {
+    "diff_sha256": "3d4720f10d8fa078eeb24eec41c3ebbedad5ecccacd6b32ca2d415ce4f107ef8",
+    "status": "differs"
+  },
+  "password-filter/elastic-eql": {
+    "diff_sha256": "81e72b03e6c882246106693edbc352bb1cbee8a3ea4e83e068a450e42311ad7d",
+    "status": "differs"
+  },
+  "password-filter/kql": {
+    "diff_sha256": "016c4ee7529baad22ec4e3c95fb94b93f3d2d576ecab214a5b7dcb581dfc9273",
+    "status": "differs"
+  },
+  "password-filter/security-onion": {
+    "status": "no_backend"
+  },
+  "password-filter/spl": {
+    "diff_sha256": "a58f99c0b93fe918ccb762355d00e959400e96ab9c5791a0f2569036bb10742f",
+    "status": "differs"
+  },
+  "run-key/elastic-eql": {
+    "diff_sha256": "55f9a7266b3cdaa2e4fea3b49bc74007275060ceb3a006343a88a91d589ffe1e",
+    "status": "differs"
+  },
+  "run-key/kql": {
+    "diff_sha256": "a88eb99b450b87eea50f48138fdc3d317abe5c374eea74754a251cff1c4794ce",
+    "status": "differs"
+  },
+  "run-key/security-onion": {
+    "status": "no_backend"
+  },
+  "run-key/spl": {
+    "diff_sha256": "586ff52de6a131f5a8014ffb6a1498e91c3a73cb5baa6202fd7bf8d95054f7a0",
+    "status": "differs"
+  },
+  "scheduled-task/elastic-eql": {
+    "diff_sha256": "94a03216bd5fca06d12c2dcc5f289c30bf87d4e341687433df94782bf135117a",
+    "status": "differs"
+  },
+  "scheduled-task/kql": {
+    "diff_sha256": "e207d74c25df2e83ad752f028544c45adfe10f483b35386f8908cb3d17837302",
+    "status": "differs"
+  },
+  "scheduled-task/security-onion": {
+    "status": "no_backend"
+  },
+  "scheduled-task/spl": {
+    "diff_sha256": "257610ef761649e6e242f8379eb39333f076752c932524b8bfff14f6aea5911b",
+    "status": "differs"
+  },
+  "wmi-child-process/elastic-eql": {
+    "diff_sha256": "e7ca3c0126719898fb6306fccfc0a2eaa83ccff2d1bc64452a7aaf3b8cfcdae0",
+    "status": "differs"
+  },
+  "wmi-child-process/kql": {
+    "diff_sha256": "148c0bbd651419727dea4b07f67aca1bdb0cbf58a5136f203468354dfbd474c9",
+    "status": "differs"
+  },
+  "wmi-child-process/security-onion": {
+    "status": "no_backend"
+  },
+  "wmi-child-process/spl": {
+    "diff_sha256": "c79a218b1d87f6a5a8b995768be0ee376bf4fbd827a1ff565a7212bb2f230835",
+    "status": "differs"
+  }
+}
