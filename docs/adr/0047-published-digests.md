@@ -136,9 +136,14 @@ rechecks those reports and the current source-item revisions. A missing or newly
 invalid snapshot or withdrawn edition makes the edition unavailable, with the same response as a missing
 edition. Reading does not persist a withdrawal or any other state.
 
-Archives have stable edition links. A page reads at most its requested number of candidates plus one,
-filters visibility within that bounded page and returns a continuation offset. An empty page may still
-have older editions; readers can continue without scanning an entire hidden archive in one request.
+Archives have stable edition links. The full history reads at most its requested number of candidates
+plus one. The compact workspace view groups by the UTC day or Monday-start week of the logical slot,
+falling back to the window end for older rows. It streams IDs and slots within the browsing bound and
+checks at most ten snapshots per page. Only a visible edition can claim a period. Rejected candidates
+consume the same check budget. After a match the cursor skips the rest of that period, so the previous
+page is reached by keeping its original offset. **Show all updates** restores the full history.
+Both views filter visibility and return a raw continuation offset. An empty page may still have older
+editions. Neither the visibility rules nor the stored reporting windows change.
 Pagination stops before a continuation would exceed the supported offset of 10,000; direct edition links
 remain readable independently of that browsing bound.
 

@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from pydantic import ValidationError
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,11 @@ class DigestEditionView:
     status: str
     digest: Digest
     scheduled_for: str | None = None
+
+    @property
+    def archive_date(self) -> date:
+        """The UTC day or Monday of the logical slot, including pre-slot editions."""
+        return _archive_date(self.scheduled_for or self.window_end, self.cadence)
 
 
 @dataclass(frozen=True, slots=True)
@@ -244,6 +249,49 @@ def get_digest_edition(db: Session, edition_id: str, *, max_tlp: str | None) -> 
     return _view(db, row, max_tlp)
 
 
+def _archive_date(slot: str, cadence: str) -> date:
+    day = datetime.fromisoformat(slot).date()
+    return day - timedelta(days=day.weekday()) if cadence == 'weekly' else day
+
+
+def _compact_page(
+    db: Session, cadence: str, max_tlp: str | None, limit: int, offset: int
+) -> DigestArchivePage:
+    # Stream just IDs and UTC slots. A week can have 84 refreshes. Only fetch snapshots until
+    # one passes all visibility checks for its period, and charge each rejection to the page.
+    slot = func.coalesce(DigestEdition.scheduled_for, DigestEdition.window_end)
+    query = (
+        select(DigestEdition.id, slot)
+        .where(DigestEdition.cadence == cadence, DigestEdition.status == 'published')
+        .order_by(slot.desc(), DigestEdition.id.desc())
+        .offset(offset)
+        .limit(10000 - offset + limit)
+        .execution_options(yield_per=100)
+    )
+    found: list[DigestEditionView] = []
+    checked = 0
+    last: date | None = None
+    with db.execute(query) as rows:
+        for position, (key, timestamp) in enumerate(rows, start=offset):
+            try:
+                period = _archive_date(timestamp, cadence)
+            except (TypeError, ValueError):
+                period = None  # SQLite can contain damaged timestamp text.
+            if period is not None and period == last:
+                continue
+            if checked == limit:
+                return DigestArchivePage(tuple(found), position if position <= 10000 else None)
+            checked += 1
+            if period is None:
+                continue
+            try:
+                found.append(get_digest_edition(db, key, max_tlp=max_tlp))
+            except LookupError:
+                continue
+            last = period
+    return DigestArchivePage(tuple(found), None)
+
+
 def digest_archive_page(
     db: Session,
     *,
@@ -251,8 +299,9 @@ def digest_archive_page(
     cadence: str | None = None,
     limit: int = 20,
     offset: int = 0,
+    compact: bool = False,
 ) -> DigestArchivePage:
-    """Read at most ``limit + 1`` raw candidates, returning only visible editions in this page.
+    """Check at most ``limit`` snapshots. Compact pages skip the rest of each visible day or week.
 
     ``offset`` counts stored published rows, including those now hidden. Follow ``next_offset`` even
     after an empty page. Offsets are bounded at 10,000; stable edition IDs remain independently readable.
@@ -260,6 +309,8 @@ def digest_archive_page(
     visible_levels(max_tlp)
     if not 1 <= limit <= 100 or not 0 <= offset <= 10000:
         raise ValueError('Choose a page size from 1 to 100 and an offset from 0 to 10000.')
+    if compact:
+        return _compact_page(db, digest_cadence(cadence or ''), max_tlp, limit, offset)
     query = select(DigestEdition).where(DigestEdition.status == 'published')
     if cadence is not None:
         query = query.where(DigestEdition.cadence == digest_cadence(cadence))
@@ -289,9 +340,13 @@ def list_digest_editions(
     cadence: str | None = None,
     limit: int = 20,
     offset: int = 0,
+    compact: bool = False,
 ) -> list[DigestEditionView]:
-    """Visible items from one bounded raw page; use ``digest_archive_page`` to navigate older pages."""
-    return list(digest_archive_page(db, max_tlp=max_tlp, cadence=cadence, limit=limit, offset=offset).items)
+    """Visible items on one bounded page. Use ``digest_archive_page`` to navigate older pages."""
+    page = digest_archive_page(
+        db, max_tlp=max_tlp, cadence=cadence, limit=limit, offset=offset, compact=compact
+    )
+    return list(page.items)
 
 
 def withdraw_digest_edition(
