@@ -8,7 +8,7 @@ publishers (`tests/live`). The pipeline's own scripts are tested too.
 The PostgreSQL job repeats the concurrent same-slot publication regression 20 times before its normal
 suite. Each pass uses fresh test databases. Every concurrent pair must share one snapshot and one
 publication audit, whether its actual capture windows match or differ.
-The 35-minute job budget includes this stress check and the full existing non-slow suite. The latter
+The 60-minute job budget includes this stress check and the full existing non-slow suite. The latter
 runs in fresh, sequential whole-file processes through `scripts.ci_test_batches`; an exact collection
 inventory and phase/JUnit reconciliation require every selected test once, including skipped outcomes.
 Collection skips and deselections are recorded separately. An interrupted or incomplete batch cannot
@@ -16,7 +16,7 @@ produce an accepted final result. Historical migration fixtures seed the schema 
 than using current ORM columns that did not exist in that revision.
 
 SQLite uses the same whole-file execution mechanism with the complete suite, including slow tests,
-inside its existing 45-minute job budget. Every runtime batch records branch coverage under the
+inside its 75-minute job budget. Every runtime batch records branch coverage under the
 existing configuration. After all identities and phases reconcile, the runner combines only those
 fresh coverage files and requires the complete report to reach 90%. Raw batch data and aggregate
 reports remain in the artifact; missing or invalid coverage cannot count as a successful run.

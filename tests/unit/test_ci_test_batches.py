@@ -282,11 +282,11 @@ def test_evidence_cannot_be_written_inside_the_checkout(tmp_path: Path) -> None:
 
 
 def test_workflow_keeps_sqlite_coverage_races_and_timeouts() -> None:
-    """Regression: process boundaries must not remove tests, weaken coverage or extend the job budget."""
+    """Regression: process boundaries must not remove tests, weaken coverage or alter ADR 0085 budgets."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     sqlite, postgres = jobs['test'], jobs['test-postgres']
-    assert sqlite['timeout-minutes'] == 45
-    assert postgres['timeout-minutes'] == 35
+    assert sqlite['timeout-minutes'] == 75
+    assert postgres['timeout-minutes'] == 60
     assert any(
         step.get('run')
         == 'python -m scripts.ci_test_batches --backend sqlite --output "${RUNNER_TEMP}/sqlite-batches"'

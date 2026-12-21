@@ -423,7 +423,7 @@ pre-commit run --all-files            # everything CI's quality job runs
 ```
 
 CI executes the complete SQLite suite in verified whole-file batches and combines branch coverage
-before enforcing its 90% gate. The same Python matrix and 45-minute job budget apply. See
+before enforcing its 90% gate. The same Python matrix and 75-minute job budget apply. See
 [test execution and evidence](docs/TESTING.md) for the matching command and retained records.
 
 Browser tests (Playwright) against a running instance:
