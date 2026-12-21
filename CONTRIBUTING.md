@@ -30,7 +30,7 @@ python scripts/benchmark_extraction.py                                   # make 
 clean install). `make help` lists the rest (`test-postgres`, `drill`, `locks`, `ioc-example`, `release-check`, ...).
 
 CI runs the complete SQLite suite in sequential whole-file batches, then combines fresh branch-coverage
-data and enforces the same 90% requirement. The 45-minute budget and Python matrix stay in place. Use
+data and enforces the same 90% requirement. The 75-minute budget ([ADR 0085](docs/adr/0085-test-job-budgets.md)) and Python matrix stay in place. Use
 [the documented batch command](docs/TESTING.md) to reproduce that execution; ordinary `pytest` remains
 available for a single-process development run. Runtime depends on the current suite and runner.
 
