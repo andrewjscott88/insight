@@ -29,6 +29,12 @@ requesting version 1 does not retrieve an old snapshot. Legacy JSON has no `hunt
 remain intact. The version 2 playbook facts live in `hunts`; their old prose copy is omitted from version 2
 `sections`, and the workspace and file renderers derive the displayed playbook from those typed facts.
 
+R22 updates indicator selection and prose within those existing sections. Activity dates remain
+unknown; daily report-age and use guidance participates in the representation's content hash.
+The additive fields documented for the separate `insight-sweep-v1` actor export are not new hunt-guide
+schema fields. Existing version 1 nested shapes and older version 2 input defaults stay valid.
+[Indicator policy and size limits](THREAT_HUNT.md#precision-first-indicators-r22).
+
 Clients that parse the earlier field set should request `format=json&version=1` while updating to version
 2. Move to `hunts[].detections` for structured playbook examples. Continue to handle empty arrays and
 unknown metadata explicitly; a plan without queries is a supported result.

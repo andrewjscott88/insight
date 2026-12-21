@@ -4,6 +4,18 @@
 
 ### Added
 
+- **R22:** guide indicators now honour explicit source exclusions and reference sections, including
+  unrelated-IP lists, without letting hidden reports affect a lower-TLP guide. Current accepted reports
+  supply an explicitly labelled date-added window, unknown activity window, ADR 0033 age weight and
+  half-life. Otherwise eligible stale values are marked **Retro-hunt only**; benign and expired verdicts
+  remain excluded. Daily UTC evaluation keeps same-day previews stable while age/policy changes appear
+  in current hashes and saved indicator comparisons. Required guidance survives long values and guide
+  size bounds. **Client note:** `insight-sweep-v1` gains additive JSON fields and appended CSV columns;
+  existing columns and meanings remain. Hunt-guide version 1 field shapes and old version 2 defaults
+  are unchanged. No dependency or migration is needed.
+  [Selection, dates and limits](docs/THREAT_HUNT.md#precision-first-indicators-r22);
+  [ADR 0084](docs/adr/0084-precision-first-guide-indicators.md).
+
 - **R19:** actor playbooks now require pinned ATT&CK data-component and platform witnesses. Exact and
   immediate parent/sub-technique matches retain their separate source and template IDs; inferred matches
   are labelled in previews, exports and the coverage list. Selection keeps one example per telemetry
