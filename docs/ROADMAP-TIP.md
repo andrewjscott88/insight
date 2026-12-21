@@ -40,6 +40,13 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   output is canonical and byte-stable, a CI job regenerates it, and a pinned diff test keeps all 32 reviewed
   overrides as the printed queries. RM-20's stored report rules, more backends and real-engine validation
   remain open; R21 owns tiers. [ADR 0086](adr/0086-build-time-sigma-conversion.md).
+- [x] **R21** ([#148](https://github.com/andrewjscott88/insight/issues/148)):
+  [verification tiers](HUNT_TEMPLATES.md#verification-tiers-r21) per template. Silver needs closed-subset
+  syntax and field checks against pinned Defender, Splunk CIM, Sysmon and ECS profiles. Gold also needs a
+  Sigma-subset fixture emulator pass and a named reviewer. Typed promote, demote and reverify events form an
+  append-only, hash-chained log bound to evidence hashes, enforced in CI. Only silver and gold print. All eight
+  templates are silver and eligible for gold. Guide exports, census counts and R02 credit still treat examples
+  as unverified until their contracts change. [ADR 0087](adr/0087-hunt-verification-tiers.md).
 - [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps

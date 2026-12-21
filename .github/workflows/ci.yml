@@ -179,6 +179,31 @@ jobs:
           pip check
       - run: python scripts/convert_hunt_templates.py --check
 
+  # R21 / ADR 0087: a tier counts only while its event is bound to current evidence, and the event log may only
+  # grow. The base copy comes from the pull request's base branch, or the previous commit on a push.
+  hunt-tiers:
+    name: Hunt template tiers verify (append-only log)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: |
+          pip install --require-hashes -r requirements.lock
+          pip install --no-deps -e .
+      - name: Event log only grows and every tier matches current evidence
+        env:
+          BASE_REF: ${{ github.base_ref || github.event.before || 'main' }}
+        run: |
+          git fetch --depth=1 origin "${BASE_REF}"
+          git show FETCH_HEAD:src/insight/hunt_templates/hunt_events.jsonl > /tmp/base-events.jsonl \
+            || : > /tmp/base-events.jsonl
+          python scripts/verify_hunt_templates.py --check --base /tmp/base-events.jsonl
+
   package:
     name: Wheel build, clean install, licences
     runs-on: ubuntu-latest

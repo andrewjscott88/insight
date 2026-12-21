@@ -167,6 +167,8 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   fixture expectations. These inputs are unverified; source-format checks do not establish query equivalence.
   Pinned pySigma backends [convert the drafts at build time](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20)
   to KQL, SPL, EQL and ES|QL; that output is unreviewed and never printed in place of the 32 reviewed queries.
+  Only templates with a current silver or gold [verification tier](docs/HUNT_TEMPLATES.md#verification-tiers-r21)
+  print; all eight pass the syntax and schema-profile checks and are silver.
 - **Industry threats and threat guides** ([docs/THREAT_GUIDES.md](docs/THREAT_GUIDES.md),
   [ADR 0025](docs/adr/0025-threat-guides.md)): pick an industry and see up to ten threat groups that a cited
   source (MITRE ATT&CK or the MISP galaxy) says target it, each with the quoted evidence. Open one for a threat

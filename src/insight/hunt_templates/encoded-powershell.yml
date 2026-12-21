@@ -96,7 +96,7 @@
     "sha256": "48e02f04be903c99964d4711b515b03d548b4595154207d29832f4b50fca7e27",
     "limitations": "Positive and negative expectations are authored synthetic inputs only. No execution, verified tier or measured detection performance is claimed."
   },
-  "tier": "unverified",
+  "tier": "silver",
   "effort": {
     "difficulty": "intermediate",
     "min_minutes": 30,

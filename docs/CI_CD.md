@@ -44,13 +44,15 @@ Docker. Milestone-gate pieces: `make benchmark`, `make drill`, `make test-e2e`; 
 | `test-postgres` | The full non-slow suite against PostgreSQL 16 (throwaway database per test), with exact test-identity reconciliation across sequential file batches |
 | `security` | `pip-audit` on the runtime lock (OSV); gitleaks over the full git history |
 | `sigma-conversion` | With the separate hash-locked pySigma toolchain, two fresh conversions of every hunt template draft are byte-identical and equal the committed `hunt_templates/generated/` files ([ADR 0086](adr/0086-build-time-sigma-conversion.md)) |
+| `hunt-tiers` | The hunt template event log only extends the base branch's copy, its hash chain and typed events are valid, and every template's tier matches current verification evidence ([ADR 0087](adr/0087-hunt-verification-tiers.md)) |
 | `package` | Wheel built exactly like the image; clean install from the runtime lock; `insight migrate` upgrades the oldest release fixture; runtime **licence policy** |
 | `container` | `docker build`; **Trivy** (CRITICAL/HIGH, fixed only); run with `--read-only --cap-drop ALL`; `scripts/smoke.py` (health, headers, auth, forged CSRF, demo, render) |
 
 Make these **required status checks** on `main`: `Lint, types, locks, workflow security`,
 `Tests (Python 3.11, SQLite)`, `Tests (Python 3.14, SQLite)`, `Tests (Python 3.15, SQLite)` (the image's version),
 `Tests (Python 3.13, PostgreSQL 16)`, `Dependency audit and secret scan`,
-`Wheel build, clean install, licences`, `Sigma conversions reproduce (pinned pySigma)` and
+`Wheel build, clean install, licences`, `Sigma conversions reproduce (pinned pySigma)`,
+`Hunt template tiers verify (append-only log)` and
 `Container build, scan, read-only smoke test`.
 
 ### PostgreSQL test execution

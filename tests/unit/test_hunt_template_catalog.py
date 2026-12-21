@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from scripts import check_hunt_templates
 
 from insight import hunt_template_catalog as templates
+from insight.hunt_events import effective_tier
 from insight.hunt_queries import QUERY_PAIRS, TEMPLATES
 from insight.hunt_query_elastic import QUERY_PAIRS as ELASTIC
 from insight.hunt_query_text import QUERY_PAIRS as DEFENDER_SPLUNK
@@ -83,7 +84,7 @@ def test_catalog_has_pinned_components_real_sources_and_unevaluated_fixtures() -
         assert '/a8db2f52eb933c9c99060c123e088b3326d3a607/' in record.attack_source.url
         assert record.sigma_source.status == 'source_only'
         assert record.fixtures.status == 'unverified_expectations'
-        assert record.tier == 'unverified'
+        assert record.tier == effective_tier(record.id)  # R21: metadata matches the verified event log
         assert record.sigma_source.limitations
         assert record.fixtures.limitations
         assert tuple(item.language for item in record.backend_overrides) == templates.QUERY_LANGUAGES
@@ -189,8 +190,8 @@ def test_invalid_template_edits_fail_explicitly(case: str) -> None:
         'boolean_priority': ('priority', True),
         'string_priority': ('priority', '10'),
         'float_priority': ('priority', 10.0),
-        'silver_claim': ('tier', 'silver'),
-        'gold_claim': ('tier', 'gold'),
+        'retired_unverified_tier': ('tier', 'unverified'),
+        'unknown_tier': ('tier', 'platinum'),
     }
     query_changes = {
         'unknown_language': ('language', 'python'),

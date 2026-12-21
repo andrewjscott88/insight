@@ -4,6 +4,19 @@
 
 ### Added
 
+- **R21:** hunt templates now have evidence-bound tiers, and only silver and gold hunts print. Silver means
+  every printed query passes Insight's closed-subset syntax check and every field exists in a pinned schema
+  profile (Defender tables, Splunk CIM 6.3, Sysmon event 7, ECS 9.1.0). Gold also needs every synthetic
+  fixture to pass in a Sigma-subset emulator and a named reviewer. Promotions and demotions are typed events
+  in an append-only, hash-chained log (`hunt_templates/hunt_events.jsonl`) with actor, reason and evidence
+  hash. A tier stops counting when its evidence changes. All eight templates were promoted to silver
+  automatically, so guides print the same hunts. All are eligible for gold once reviewed.
+  `scripts/verify_hunt_templates.py` reports, checks, syncs and records reviews, and a new CI job enforces
+  the log. **Contract note:** template metadata `tier` is now `bronze`, `silver` or `gold`, and `unverified`
+  is retired. Guide exports keep `verification: "unverified"`, and R02 scoring is unchanged.
+  No migration or dependency. [Tiers](docs/HUNT_TEMPLATES.md#verification-tiers-r21);
+  [ADR 0087](docs/adr/0087-hunt-verification-tiers.md).
+
 - **R20:** the eight hunt template Sigma drafts are converted at build time into Defender KQL, Splunk SPL
   (CIM), Elastic EQL and Elastic ES|QL with pinned pySigma backends, and the output is packaged in
   `hunt_templates/generated/`. 31 of 32 conversions succeed; Splunk's CIM pipeline cannot convert the

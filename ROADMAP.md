@@ -113,7 +113,11 @@ telemetry execution inside Insight.
   pinned diff test against the generated text. RM-20's stored report rules, extra backends and real-engine
   validation remain open. [Conversion contract](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20);
   [ADR 0086](docs/adr/0086-build-time-sigma-conversion.md).
-- [ ] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
+- [x] [#148](https://github.com/andrewjscott88/insight/issues/148) **R21** (L) Verification harness and silver/gold tiers. Depends on: R18, R20.
+  Closed-subset syntax and schema-profile field checks (silver), a Sigma-subset fixture emulator plus a named
+  reviewer (gold), and an append-only, hash-chained event log that binds each tier to its evidence. Only
+  silver and gold hunts print. All eight templates are silver and gold-eligible.
+  [Tiers](docs/HUNT_TEMPLATES.md#verification-tiers-r21); [ADR 0087](docs/adr/0087-hunt-verification-tiers.md).
 - [ ] [#165](https://github.com/andrewjscott88/insight/issues/165) **R22** (M) ADR 0007 precision-first rules for guide indicators. Depends on: R17.
 
 **P3 Template families**
