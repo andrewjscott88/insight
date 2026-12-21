@@ -1,0 +1,7 @@
+# Build-time Sigma conversion toolchain (ADR 0086); never installed in the runtime image or wheel.
+# One compatible set: pySigma-backend-kusto 1.x requires pySigma <2, so every backend uses pySigma 1.5.1.
+-c requirements.lock
+pysigma==1.5.1
+pysigma-backend-splunk==2.1.0
+pysigma-backend-kusto==1.0.1
+pysigma-backend-elasticsearch==2.1.1

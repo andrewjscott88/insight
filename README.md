@@ -165,6 +165,8 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   The [packaged template catalog](docs/HUNT_TEMPLATES.md) keeps all eight starters and 32 examples in
   validated data files, with pinned ATT&CK data components, eight Sigma source drafts and 27 synthetic
   fixture expectations. These inputs are unverified; source-format checks do not establish query equivalence.
+  Pinned pySigma backends [convert the drafts at build time](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20)
+  to KQL, SPL, EQL and ES|QL; that output is unreviewed and never printed in place of the 32 reviewed queries.
   [Guide indicators](docs/THREAT_HUNT.md#precision-first-indicators-r22) use current accepted reports,
   honour explicit source exclusions and omit documentation/reference values. Each shows dates added,
   an unknown activity window and a daily age weight; stale values are marked for retro-hunts only.

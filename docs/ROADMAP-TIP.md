@@ -33,6 +33,13 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   required components and platforms. Typed provenance keeps actual subject methods distinct from template
   methods, and coverage separates exact from inferred examples. No query gains a verification tier.
   [ADR 0082](adr/0082-component-and-telemetry-selection.md).
+- [x] **R20** ([#147](https://github.com/andrewjscott88/insight/issues/147)):
+  [build-time conversion](HUNT_TEMPLATES.md#build-time-sigma-conversion-r20) runs pinned pySigma 1.5.1
+  backends (Kusto/Defender XDR, Splunk CIM, Elastic EQL and ES|QL with ECS) over the eight drafts in a
+  separate hash-locked toolchain. 31 of 32 conversions succeed; one is recorded as unsupported. Packaged
+  output is canonical and byte-stable, a CI job regenerates it, and a pinned diff test keeps all 32 reviewed
+  overrides as the printed queries. RM-20's stored report rules, more backends and real-engine validation
+  remain open; R21 owns tiers. [ADR 0086](adr/0086-build-time-sigma-conversion.md).
 - [x] **R22** ([#165](https://github.com/andrewjscott88/insight/issues/165)):
   [precision-first guide indicators](THREAT_HUNT.md#precision-first-indicators-r22) use current accepted
   observations, explicit report-local source exclusions and guide-specific reference-host checks.
