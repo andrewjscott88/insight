@@ -83,3 +83,4 @@ superseded ones are marked, never deleted.
 | [0081](0081-nicegui-json-security-backport.md) | Narrow NiceGUI JSON security backport with verified package provenance | Accepted |
 | [0082](0082-component-and-telemetry-selection.md) | Pinned component witnesses and explicit parent inference with one playbook per telemetry family | Accepted |
 | [0083](0083-authored-hunt-effort.md) | Authored effort estimates with stable display filters and current-access checks | Accepted |
+| [0085](0085-test-job-budgets.md) | Test job budgets of 75 minutes (SQLite) and 60 minutes (PostgreSQL) | Accepted |
