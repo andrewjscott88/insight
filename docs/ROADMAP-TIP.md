@@ -40,6 +40,12 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   output is canonical and byte-stable, a CI job regenerates it, and a pinned diff test keeps all 32 reviewed
   overrides as the printed queries. RM-20's stored report rules, more backends and real-engine validation
   remain open; R21 owns tiers. [ADR 0086](adr/0086-build-time-sigma-conversion.md).
+- [x] **R22** ([#165](https://github.com/andrewjscott88/insight/issues/165)):
+  [precision-first guide indicators](THREAT_HUNT.md#precision-first-indicators-r22) use current accepted
+  observations, explicit report-local source exclusions and guide-specific reference-host checks.
+  Added-date windows and unknown activity dates remain distinct. Daily ADR 0033 half-life weights mark
+  otherwise eligible stale values as retro-hunt only; current hashes and saved comparisons retain those
+  facts. Existing expiry and TLP controls remain. [ADR 0084](adr/0084-precision-first-guide-indicators.md).
 - [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps

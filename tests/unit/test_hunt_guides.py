@@ -171,14 +171,14 @@ def test_restricted_exclusion_labels_a_changed_indicator_cap_notice(db: Session)
     doc = report(db, 'Ransomware report', '; '.join(values), tlp='CLEAR')
     accept_all(db, doc)
     before = services.hunt_guide(db, 'theme', 'ransomware', max_tlp='GREEN', now=NOW)
-    assert 'Shows the first 100 eligible indicators' in text(before)
+    assert 'Selects the first 100 eligible indicators. Guide size limits may show fewer.' in text(before)
     entity_id = next(
         obs['entity_id'] for obs in services.detail(db, doc)['observations'] if obs['value'] == values[0]
     )
     services.assess_entity(db, entity_id, AssessmentInput(verdict='benign', reason='Private', tlp='AMBER'))
     after = services.hunt_guide(db, 'theme', 'ransomware', max_tlp='AMBER', now=NOW)
     assert after.tlp == 'AMBER'
-    assert 'Shows the first 100 eligible indicators' not in text(after)
+    assert 'Selects the first 100 eligible indicators' not in text(after)
     assert services.hunt_guide(db, 'theme', 'ransomware', max_tlp='GREEN', now=NOW) == before
 
 

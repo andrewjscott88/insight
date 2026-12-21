@@ -19,6 +19,59 @@ source link and reason for each method. **Runnable here: Not assessed** is inten
 are unverified and no local log inventory has been assessed. Current access is rechecked on every list
 action. [Coverage fields, API and limits](HUNT_GUIDE_COVERAGE.md).
 
+## Precision-first indicators (R22)
+
+**Reviewed indicators to check** uses accepted observations in current reports you may read. Accepting
+a mention means it was copied correctly; it does not establish a harmful verdict. Documentation
+addresses, reserved/private values and reference domains or URLs are left out. For guides, a report's
+own source host and its subdomains are reference values too. This guide policy leaves the separate
+blocklist's rules unchanged.
+
+Explicit source context can also exclude a value. Lists headed **Unrelated IPs**, **Excluded IP
+addresses**, or **IP addresses not associated with this campaign**, and introductions such as **The
+following IP addresses are not related to this activity**, are honoured within that report. Reference
+sections are treated the same way. Blank lines do not end the list; the next Markdown/colon heading or
+a plain **Indicators of compromise** heading does. An inline negative clause covers its own line.
+The parser recognises these patterns; it does not interpret all natural language.
+
+A negative occurrence removes that value's contribution from the same report even if another
+occurrence was accepted. The negative occurrence can itself be unreviewed or rejected: it is source
+context. A separate positive report can still contribute the indicator. A hidden exclusion never
+changes the visible guide. If selected source metadata or access changes while a guide is built,
+the build is refused so stale source text or a lower label cannot escape the current checks.
+
+Each printed value shows the first and last **dates its contributing reports were added**, an
+**Activity window: unknown** notice, age weight, half-life, chosen source report and its age in days,
+UTC evaluation date and use guidance.
+Insight has not stored publisher-observed activity dates for these source reports, and does not infer
+them from import time or from local telemetry. Recently adding an old report does not prove recent
+activity. In the separate sweep JSON/CSV, the existing `first_seen`/`last_seen` fields retain their
+report-added meaning; `observed_first_seen` and `observed_last_seen` are null.
+
+The age factor follows [ADR 0033](adr/0033-confidence-and-source-reliability.md): a report's weight halves
+every 30 days for an IP, 60 for a URL and 90 for a domain. File hashes do not decay. A source's configured
+half-life overrides the default for ageing kinds. The strongest visible contribution supplies the
+displayed weight and half-life; fewer age days and stable report IDs break ties. This is only an age
+factor, not the full confidence score, a harmfulness score or a claim about your systems.
+
+At one half-life or older, an otherwise eligible value says **Retro-hunt only; check past logs.** For
+example, an IP report added 30 UTC dates ago has weight `0.500000`; at 60 days it has `0.250000`.
+Younger values say **Review before use.** Invalid added dates get no age credit and are retro-only.
+Benign and expired verdicts still remove a value; an old report does not override those decisions.
+
+Age uses UTC calendar dates and six decimal places. It is stable within a day and participates in
+content hashes and saved indicator comparisons. A new day or source half-life change can require a
+new preview even without an edited report. The one-hour preview deadline still applies separately.
+Unknown activity dates remain unknown at every age.
+
+An indicator's required date/age/use guidance stays together under the guide's size limits. A value
+too long to fit is replaced by **value too long for this guide; open source report**, with its report
+IDs and full guidance. The [separate sweep export](THREAT_GUIDES.md#indicator-sweep-list) retains the
+exact value. If a whole indicator line cannot fit the guide budget, it is omitted with the existing
+size-limit notice. Static query blocks and coverage retain their existing bounds.
+The 100-indicator notice describes the selection cap; guide size limits may show fewer complete rows.
+[Decision and compatibility contract](adr/0084-precision-first-guide-indicators.md).
+
 ## Guide identity and checked downloads (R15)
 
 Every guide carries a stable subject ID and a SHA-256 content hash. The hash covers the bounded plan,

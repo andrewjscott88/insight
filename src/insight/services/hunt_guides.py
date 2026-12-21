@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from ..guide_indicator_age import age_guidance
 from ..hunt_guide import GuideSection, HuntGuide, bounded, query_languages
 from ..hunt_guide_context import SectorDecision, actor_context, software_context
 from ..hunt_guide_identity import identify
@@ -18,18 +19,17 @@ from ..hunt_guide_sources import sources_section
 from ..hunt_guide_structured import structured_hunts
 from ..hunt_playbooks import ActorPlan, actor_plan
 from ..industry_brief import industry_choices
-from ..models import Document, DocumentTechnique, Entity, Observation, SoftwareDocument, ThreatActor
+from ..models import Document, DocumentTechnique, SoftwareDocument, ThreatActor
 from ..schemas import most_restrictive
 from ..themes import HUNT_THEME_TECHNIQUES, THEMES, THEMES_BY_KEY, Theme
 from ..threat_library import Group, library
 from .actor_reports import ReportRef
 from .actors import actor_aliases, analyst_claims, linked_reports, resolve_group, search_catalog_groups
-from .assessments import visible_assessments
 from .common import fold, like_pattern
 from .hunt_guide_ranking import _report_techniques
 from .hunt_guide_sources import _catalog_sources
 from .techniques import TAGGED
-from .threat_guides import SWEEP_KINDS, SweepEntry, sweep_list
+from .threat_guides import SweepEntry, _check_report_refs, _sweep_verdict_labels, sweep_list
 from .tlp import _visible, visible_levels
 
 _KINDS = ('theme', 'actor', 'software', 'cve', 'document', 'exploit', 'indicator', 'campaign', 'industry')
@@ -41,6 +41,18 @@ _MAX_TEXT = 1_200
 def _text(value: str) -> str:
     clean = ' '.join(value.split())
     return clean if len(clean) <= _MAX_TEXT else clean[: _MAX_TEXT - 16] + ' [text shortened]'
+
+
+def _indicator_line(entry: SweepEntry) -> str:
+    details = (
+        f'. Review: accepted; verdict: {entry.verdict}. '
+        f'First report: {entry.first_seen[:10]}; last report: {entry.last_seen[:10]} (dates added). '
+        f'{age_guidance(entry.age)} Reports: {", ".join(entry.reports[:5])}.'
+    )
+    value = entry.value
+    if len(entry.kind) + 2 + len(value) + len(details) > _MAX_TEXT:
+        value = '[value too long for this guide; open source report]'
+    return f'{entry.kind}: {value}{details}'
 
 
 def _label(name: str, ref: str, aliases: tuple[str, ...] = ()) -> str:
@@ -147,31 +159,14 @@ def _evidence(
 ) -> tuple[tuple[GuideSection, ...], str, tuple[SweepEntry, ...]]:
     shown = reports[:_MAX_REPORTS]
     sweep, truncated = sweep_list(db, shown, max_tlp=max_tlp, now=now, apply_default_lifetimes=True)
-    # A verdict can remove an indicator (benign or expired), affecting the list and its cap notice.
-    # Its sharing label still contributes even when the indicator is absent from the returned sweep.
-    considered = db.scalars(
-        select(Entity.id)
-        .join(Observation, Observation.entity_id == Entity.id)
-        .join(Document, Document.id == Observation.document_id)
-        .where(
-            Document.id.in_([r.document_id for r in shown]),
-            Document.is_current.is_(True),
-            Observation.review_status == 'accepted',
-            Entity.kind.in_(SWEEP_KINDS),
-            *_visible(max_tlp),
-        )
-        .distinct()
-    )
-    assessments = visible_assessments(db, considered, max_tlp=max_tlp)
-    indicators = [
-        f'{e.kind}: {_text(e.value)}. Review: accepted; verdict: {e.verdict}. '
-        f'First report: {e.first_seen[:10]}; last report: {e.last_seen[:10]}. '
-        f'Reports: {", ".join(e.reports[:5])}.'
-        for e in sweep[:_MAX_INDICATORS]
-    ]
+    _check_report_refs(db, reports, max_tlp=max_tlp, current_only=True)
+    assessment_labels = _sweep_verdict_labels(db, shown, max_tlp)
+    indicators = [_indicator_line(entry) for entry in sweep[:_MAX_INDICATORS]]
     if truncated or len(sweep) > _MAX_INDICATORS:
-        indicators.append(
-            f'Shows the first {_MAX_INDICATORS} eligible indicators. Use report pages for more.'
+        indicators.insert(
+            0,
+            f'Selects the first {_MAX_INDICATORS} eligible indicators. Guide size limits may show fewer. '
+            'Use report pages for more.',
         )
     urls = dict(
         db.execute(
@@ -204,7 +199,7 @@ def _evidence(
             'CLEAR',
             *(r.tlp for r in reports),
             *(e.tlp for e in sweep),
-            *(a.tlp for a in assessments.values()),
+            *assessment_labels,
         ),
         tuple(sweep[:_MAX_INDICATORS]),
     )

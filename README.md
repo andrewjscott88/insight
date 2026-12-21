@@ -167,6 +167,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   fixture expectations. These inputs are unverified; source-format checks do not establish query equivalence.
   Pinned pySigma backends [convert the drafts at build time](docs/HUNT_TEMPLATES.md#build-time-sigma-conversion-r20)
   to KQL, SPL, EQL and ES|QL; that output is unreviewed and never printed in place of the 32 reviewed queries.
+  [Guide indicators](docs/THREAT_HUNT.md#precision-first-indicators-r22) use current accepted reports,
+  honour explicit source exclusions and omit documentation/reference values. Each shows dates added,
+  an unknown activity window and a daily age weight; stale values are marked for retro-hunts only.
 - **Industry threats and threat guides** ([docs/THREAT_GUIDES.md](docs/THREAT_GUIDES.md),
   [ADR 0025](docs/adr/0025-threat-guides.md)): pick an industry and see up to ten threat groups that a cited
   source (MITRE ATT&CK or the MISP galaxy) says target it, each with the quoted evidence. Open one for a threat
@@ -421,7 +424,7 @@ pre-commit run --all-files            # everything CI's quality job runs
 ```
 
 CI executes the complete SQLite suite in verified whole-file batches and combines branch coverage
-before enforcing its 90% gate. The same Python matrix and 45-minute job budget apply. See
+before enforcing its 90% gate. The same Python matrix and 75-minute job budget apply. See
 [test execution and evidence](docs/TESTING.md) for the matching command and retained records.
 
 Browser tests (Playwright) against a running instance:

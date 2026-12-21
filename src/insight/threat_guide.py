@@ -20,6 +20,7 @@ from typing import Any, Final
 
 from . import __version__
 from .attack import catalog, technique
+from .guide_indicator_age import age_fields
 from .industries import BY_KEY
 from .services.actor_timeline import timeline_json
 from .services.threat_guides import GuideData, SweepEntry
@@ -44,6 +45,16 @@ SWEEP_COLUMNS: Final = (
     'via',
     'tlp',
     'reports',
+    'age_as_of',
+    'age_days',
+    'half_life_days',
+    'age_weight',
+    'age_report_id',
+    'stale',
+    'recommended_use',
+    'date_basis',
+    'observed_first_seen',
+    'observed_last_seen',
 )
 
 
@@ -232,6 +243,7 @@ def sweep_rows(entries: tuple[SweepEntry, ...]) -> list[dict[str, Any]]:
             'via': e.via,
             'tlp': e.tlp,
             'reports': list(e.reports),
+            **age_fields(e.age),
         }
         for e in entries
     ]
@@ -268,7 +280,7 @@ def sweep_csv(guide: ThreatGuide) -> str:
     for row in sweep_rows(guide.data.sweep):
         row['reports'] = ' '.join(row['reports'])
         row['verdict_until'] = row['verdict_until'] or ''
-        writer.writerow({k: _safe_cell(str(v)) for k, v in row.items()})
+        writer.writerow({k: _safe_cell('' if v is None else str(v)) for k, v in row.items()})
     return out.getvalue()
 
 
