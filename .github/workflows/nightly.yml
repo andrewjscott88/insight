@@ -75,7 +75,8 @@ jobs:
     name: Mutation testing (shard ${{ matrix.shard }})
     if: github.event.schedule != '17 3 * * *'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # Five shards ran out of time on 20 December. Leave time for evidence even on a timeout.
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +91,7 @@ jobs:
       - name: Separate environment (mutmut 3.8 needs pytest < 9; the project is deliberately not installed)
         run: pip install --require-hashes -r requirements-dev.lock && pip install "pytest<9" "mutmut==3.8.0"
       - name: Test this shard of the complete mutation scope
+        timeout-minutes: 220
         env:
           MUTATION_SHARD: ${{ matrix.shard }}
         run: python scripts/mutation_ci.py --shards 8 run --shard "$MUTATION_SHARD"
@@ -129,8 +131,8 @@ jobs:
     name: Newest allowed dependencies
     if: github.event.schedule != '17 3 * * *'
     runs-on: ubuntu-latest
-    # Match the ordinary complete SQLite gate while using its bounded process lifetimes and evidence.
-    timeout-minutes: 45
+    # Includes dependency resolution, installation, full SQLite execution and artifact upload.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -182,11 +184,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          tag="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null || true)"
-          # Releases are tagged v0.5.0; images are tagged 0.5.0 (docker/metadata-action semver patterns).
+          set -euo pipefail
+          tag="$(gh release view --repo "$REPO" --json tagName --jq .tagName)"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable vX.Y.Z release tag for the image scan"
+            exit 1
+          fi
           echo "tag=${tag#v}" >> "$GITHUB_OUTPUT"
       - name: Trivy (new CVEs in already shipped images)
-        if: steps.release.outputs.tag != ''
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}:${{ steps.release.outputs.tag }}

@@ -121,7 +121,7 @@ def test_nightly_keeps_upgrade_resolution_and_uploads_full_evidence() -> None:
     ordinary = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['test']
     job = nightly['fresh-dependencies']
     assert job['if'] == "github.event.schedule != '17 3 * * *'"
-    assert job['timeout-minutes'] == ordinary['timeout-minutes'] == 45
+    assert job['timeout-minutes'] == 75
     steps = job['steps']
     [resolve] = [step['run'] for step in steps if 'uv pip compile' in step.get('run', '')]
     assert 'uv pip compile pyproject.toml --extra dev --upgrade -o "$fresh_dir/requirements.txt"' in resolve

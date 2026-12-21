@@ -52,8 +52,8 @@ directory for each census/runtime process, so generated cache files do not chang
 documentation inventory. Plain `pytest` still supports a single-process development
 run. See [ADR 0074](adr/0074-complete-sqlite-test-batches.md) for coverage and artifact requirements.
 
-The weekly newest-allowed-dependencies job uses the same complete SQLite inventory and 45-minute
-budget after resolving and installing `pyproject.toml` with `uv pip compile --extra dev --upgrade`.
+The weekly newest-allowed-dependencies job has a 75-minute budget for the complete SQLite inventory,
+including resolution and installation from `pyproject.toml` with `uv pip compile --extra dev --upgrade`.
 It does not reinstall the committed dependency lock. Its `--fresh-dependencies` profile retains the
 previous job's `-x` fail-fast option and disables the `randomly` plugin in both collection and runtime
 processes; it accepts SQLite only and adds no marker or keyword filter. All slow tests remain selected.
