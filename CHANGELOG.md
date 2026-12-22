@@ -10,6 +10,18 @@
 
 ### Added
 
+- **R02 complete:** the Guide Quality Score now uses all six weights from evidence (policy
+  `guide-quality-evidence-2`, census format 5). Verification uses R21 tiers as of the measurement date and
+  counts only when the evidence covers the exact printed queries: gold earns full credit, silver half.
+  Relevance comes from typed template matches and subject evidence: an exact, directly evidenced match
+  earns full credit and one inference step half. Freshness ages the recorded verification date: full
+  through 90 days, then a linear decline to zero at 365. Duplicates, repeated examples and extra languages
+  add nothing, and unavailable points are never redistributed. The census clock moves to 22 December 2026,
+  after the R21 events; other measurements are unchanged. Salt Typhoon scores 82.5 (empty) and 90 (seeded),
+  FIN7 90, and the telecom guide 15. No guide scores above 90 until a template is reviewed to gold. Guide
+  exports, tiers and approvals are unchanged. [Formulas](docs/THREAT_HUNT.md#guide-quality-score-r02);
+  [ADR 0088](docs/adr/0088-evidence-guide-quality-score.md).
+
 - **R01 complete:** the guide census (format `insight-guide-census-4`) counts the hunts each guide actually
   prints by their current R21 tier, for all nine guide kinds on the empty and seeded databases. It lists
   every template's tier state and why any template is hidden (bronze, stale evidence or unsupported

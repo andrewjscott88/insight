@@ -237,8 +237,9 @@ that cannot exist in the empty database. An unexpected missing catalog subject, 
 or another build error fails the command. Catalog counts are discovered, and the JSON reports deltas from
 the earlier 178/13/15/842 baseline rather than silently skipping new entries.
 
-JSON format `insight-guide-census-4` contains one row for each database, kind and stable subject ID.
-Its default time is fixed at `2026-12-04T12:00:00+00:00`; `--now` accepts another explicit offset and
+JSON format `insight-guide-census-5` contains one row for each database, kind and stable subject ID.
+Its default time is fixed at `2026-12-22T12:00:00+00:00`, after the R21 events of 21 December (format 4
+used `2026-12-04T12:00:00+00:00`; every other measurement is identical at both times); `--now` accepts another explicit offset and
 normalizes it to UTC. Fixture IDs and source dates are stable. Identical source, bundled catalog and time
 produce identical JSON across processes. The catalog SHA-256, archetype mapping version/digest and
 fixture version identify the inputs.
@@ -255,28 +256,28 @@ within 120 seconds; exceeding that budget fails instead of emitting a partial su
 | `runnable_hunts_by_tier` | Printed hunts by their current R21 effective tier (`r21_effective_tier`): `printed_hunts` splits into `template_hunts` and `planning_only_hunts` (no template, no query, no tier). Template hunts and their query examples are counted as `silver` or `gold`, with sorted template IDs. `unrated_examples` counts printed examples outside a tiered hunt and must be zero. The census fails if a printed hunt's template has no current silver or gold tier. A tier is not a query run on real data (`queries_executed=false`). |
 | `tiers` | Catalog-wide R21 state at census time: each template's metadata, recorded, effective and eligible tier, evidence SHA-256, whether the guide projection prints it, and `hidden_reason` (`bronze`, `stale_evidence`, `evidence_no_longer_supports_tier` or `metadata_not_printable`). Also the event count and effective totals. |
 | `tier_summary` | Tier totals per dataset for all built guides and for each of the nine kinds: guides, guides with tiered hunts, printed, template and planning-only hunts, silver and gold hunts and examples. Missing subjects are excluded. |
-| `gqs` | Partial `guide-quality-documentation-1` score over the legacy planning sections, with all six fixed weights, credited numerators, denominators, statuses and reasons. Exact fractions and summed integer display units are separate. Typed version 2 evidence links earn no extra relevance, verification or freshness credit under this policy; no other weight grows. Maximum currently attainable: 55. See [the formulas and worked examples](THREAT_HUNT.md#partial-guide-quality-score-r02). |
+| `gqs` | `guide-quality-evidence-2` score ([formulas](THREAT_HUNT.md#guide-quality-score-r02)): all six weights with integer numerators and denominators, exact and displayed scores, status, evidence `basis`, missing-credit `reasons` and per-hunt `details` for verification, relevance and freshness. Actionability, context and telemetry are unchanged from version 1. |
+| `verification_records` | Per template, the R21 tier as of the census time, the verifying date, the reason for no credit and the number of events dated later (ignored). |
 | `archetypes`, `archetype_evidence`, `archetype_status` | Per-row static actor tags, source notes/references and `curated_static`, `unclassified_no_mapping` or `not_applicable` status. All 178 current bundled groups are labeled; non-actor kinds have no actor tags. Labels supply no query provenance. |
 | `archetype_summary` | R01 coverage totals by overlapping actor tags, within each dataset. Counts pool actor/technique, actor/log and actor/reference pairs; a shared technique counts once for each actor. Missing subjects stay separate. Zero available items do not imply successful coverage. |
 | `quality_summary` | Per-kind and per-archetype macro-averages within each dataset, with separate built/missing counts, exact means and reported mean/extrema. Empty groups have null means. An actor appears once per explicit tag; bucket totals are not additive. Unmapped actors have their own bucket, and non-actors are excluded from archetypes. |
 | Missing subject | `status=subject_missing`, `metrics=null`; absence is distinct from a built guide with zero coverage. |
 
-**Compatibility:** version 4 replaces the `null` silver/gold placeholders (`unverified_pending_r21`) with
+**Compatibility:** version 5 scores `gqs` with `guide-quality-evidence-2` instead of the partial
+`guide-quality-documentation-1`, moves the default time to 22 December 2026, and adds
+`verification_records`; all coverage measurements are unchanged. Version 4 replaces the `null` silver/gold placeholders (`unverified_pending_r21`) with
 R21 counts and adds `tiers` and `tier_summary`; the archetype summary pools the same tier counts. All
 other version 3 measurements and the score are unchanged. Version 1 left `gqs.score=null` with `unscored_pending_r02`; version 2 supplies the
 numeric partial score and adds `quality_summary`. Version 3 adds R05's sourced tags and pooled coverage
 aggregates, replacing version 2's `unclassified_pending_r05` quality bucket with populated overlapping
 tags and `unclassified_no_mapping`. Check census `format`, fixture, catalog and mapping version/digests,
 and `gqs.policy` before comparing artifacts. Old artifacts are not scored, reclassified or backfilled.
-Existing per-guide R01 measurements and the scoring calculation are unchanged. R17 separately introduces
-the typed version 2 guide/API contract without changing this census policy. R02 remains incomplete, and
-R21 tiers come only from the verified event log, never from typed evidence links or offline tests. R03's CI quality threshold
-is not part of this command. See the
+Existing per-guide R01 measurements are unchanged. R21 tiers come only from the verified event log,
+never from typed evidence links or offline tests. R03's CI quality threshold is not part of this command. See the
 [archetype taxonomy, editing workflow and grouped baseline](ACTOR_ARCHETYPES.md).
 
-R01 supplies the census and its R21 tier counts, R05 supplies static archetype groupings and partial R02
-computes the documentation score. The census measures the bounded service guide DTO and continues to score its
-legacy planning sections. Version 2 links and R21 template tiers earn no extra credit. R02 remains open.
+R01 supplies the census and its R21 tier counts, R05 supplies static archetype groupings and R02 computes
+the Guide Quality Score from the planning sections, typed hunts and R21 evidence.
 It does not execute a browser, render every PDF, verify backend syntax, measure live tenant data or replace
 TLP/API/browser tests.
 Tests compare an independent subprocess run byte for byte with canonical in-process JSON, check all catalog IDs,
@@ -285,7 +286,10 @@ isolation. Tier tests pin the per-kind totals on both databases. They also check
 AMBER report linked to an actor changes nothing at the census's CLEAR limit, though it would change the
 guide if visible. Stale R21 evidence, planted in a fresh process before Insight builds its guide
 projection, hides that template from every guide and from the counts. A printed hunt without a current
-tier stops the census.
+tier stops the census. Scoring tests cover mixed gold and silver hunts, missing, bronze, stale, future and
+mismatched evidence, direct versus inferred relevance, freshness boundaries, planning-only guides,
+duplicate resistance, exact aggregation, hidden AMBER evidence and a synthetic 100/100 guide
+(`tests/quality/test_guide_quality_evidence.py`).
 
 **Current result (fixed time, 21 December 2026 log):** all eight templates are effective silver, none is
 hidden, and none is gold because no review has been recorded. Only actor guides print template hunts.
@@ -296,7 +300,7 @@ hidden, and none is gold because no review has been recorded. Only actor guides 
 | Seeded | 178 of 178 | 392 | 1,568 | 0 tiered hunts; 875 planning-only hunts in 875 guides |
 
 The empty database also has 49 actor guides with one planning-only hunt each. The full census took about
-31 seconds locally (2 cores), against the 120-second budget; timing stays out of the JSON. These tests run with the normal offline suite; there is no new manual mutation job.
+33 to 36 seconds locally (2 cores) with scoring, against the 120-second budget; timing stays out of the JSON. These tests run with the normal offline suite; there is no new manual mutation job.
 
 ## Golden archetype baselines (R04)
 

@@ -59,12 +59,13 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   and preserves explicit missing-subject results. Fixed-time output is repeatable and the full census has
   a 120-second execution budget. Format 4 counts printed hunts by current R21 tier for all nine kinds and
   lists hidden templates with reasons; scoring and exports are unchanged.
-- [ ] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)), partial:
-  [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
-  and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain
-  fixed; absent relevance, verification and freshness limit current credit to 55/100. R05 now supplies
-  sourced archetype aggregates. R17's typed evidence links add no credit under the current policy, and
-  full R02 acceptance stays open. R03's quality threshold remains separate.
+- [x] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)):
+  [the Guide Quality Score](THREAT_HUNT.md#guide-quality-score-r02) (`guide-quality-evidence-2`) scores
+  all six fixed weights. Verification uses R21 tiers as of the measurement date, bound to the exact
+  printed queries. Relevance uses typed template matches and subject evidence. Freshness ages the
+  verifying event's date. Results are per guide, kind and archetype, with explicit numerators,
+  denominators, bases and reasons. Current real guides reach 90 at most because no template is gold. R03's
+  threshold remains separate. [ADR 0088](adr/0088-evidence-guide-quality-score.md).
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their

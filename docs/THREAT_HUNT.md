@@ -476,109 +476,143 @@ makes an outbound request, executes a rule or records hunt findings.
 See the [API reference](API.md#hunt-guide-previews-and-downloads), [curl examples](API_GUIDE.md#hunt-guide-previews-and-downloads),
 [actor threat guides](THREAT_GUIDES.md) and [ADR 0041](adr/0041-guided-threat-hunt-workspace.md).
 
-## Partial Guide Quality Score (R02)
+## Guide Quality Score (R02)
 
-The offline [guide census](TESTING.md#hunt-guide-census-r01) reports a **partial documentation-coverage
-score** under policy `guide-quality-documentation-1`. The census continues to score the bounded legacy
-planning sections; it does not award credit for version 2's new typed evidence links. The six fixed
-weights total 100, but the current policy can award at most **55** points.
-This is a measurement policy, not a measured probability of success, query-verification tier, risk score
-or claim that a guide is ready for a particular environment. It adds no score badge or CI pass threshold.
-[ADR 0059](adr/0059-partial-guide-quality-score.md) records the decision and remaining acceptance.
+The offline [guide census](TESTING.md#hunt-guide-census-r01) scores every built guide under policy
+**`guide-quality-evidence-2`**: six fixed weights that total 100, each a formula over the guide JSON and
+structured evidence. The score measures documentation and recorded evidence. It is not a probability of
+success, a risk score, a result of running any query, or a claim that a guide suits a particular
+environment. It adds no score badge and no CI threshold (R03 is separate).
+[ADR 0088](adr/0088-evidence-guide-quality-score.md) records this policy and
+[ADR 0059](adr/0059-partial-guide-quality-score.md) the earlier documentation-only one.
 
-### Inputs and formulas
-
-Let `N` be the number of distinct printed sections containing query blocks, and `Q` the number of
-distinct `(language, exact query text)` pairs in them. Repeated lines and exact query blocks do not add
-credit. Sections with the same normalized line set and exact query-pair set count once, even if their
-titles differ. Prose whitespace is normalized; query whitespace is preserved. These are printed sections,
-not inferred hunt families. This policy does not use version 2 hunt IDs to merge different translations
-spread across separate sections. R17 adds typed plans without changing these scoring units.
-
-A content slot needs text beyond its label. Blank or punctuation-only text receives no credit, as do
-the explicit leading markers `TODO`, `TBD`, `N/A`, `NA`, `none`, `unknown`, `not available` and
-`not documented` (case-insensitive, at a word boundary). This finite check does not establish that the
-remaining prose is useful or correct. A section whose query blocks all have blank or placeholder
-language/text remains in `N`, but earns no actionability or telemetry credit. Multiple languages within
-one section cannot increase those two scores.
-
-| Component | Weight | Formula and recorded inputs | What the result establishes |
+| Component | Weight | Formula | Unit and evidence |
 | --- | --- | --- | --- |
-| Actionability | 30 | `30 × H / (5 × N)`. `H` counts filled hypothesis, numbered step, other possible cause, match-review and limits slots across the distinct query sections. Each slot counts at most once per section. | The named instruction slots are present; their correctness and effectiveness are not tested. |
-| Verification | 20 | `20 × 0 / Q`, currently zero with `unverified_pending_r21`. | The export has no query-bound verification event. Zero credit does not mean that all examples are invalid. |
-| Relevance | 15 | `15 × 0 / Q`, currently zero with `missing_structured_query_relevance`. | This policy does not assess version 2's typed source links or award relevance credit. Technique IDs or an actor name in prose cannot earn credit. |
-| Context | 15 | `15 × (B + S + L) / 3`. `B` is filled **Why this hunt matters** text; `S` is at least one labelled `Source: http(s)://…` reference with a parseable hostname; `L` is filled **Gaps and limits** text. Each is zero or one. | Rationale, a reference and limits are documented. The reference is not fetched or verified, and a full subject description is not implied. |
-| Telemetry | 10 | `10 × D / N`, where `D` counts query sections with at least one filled `Requires:` line. | A data requirement is stated, not that its fields are correct or the operator has those logs. |
-| Freshness | 10 | `10 × 0 / Q`, currently zero with `missing_query_verification_time`. | No trusted verification clock is available. Guide creation, report-ingestion and catalog dates receive no credit. |
+| Actionability | 30 | `30 × H / (5 × N)` | Unchanged from version 1: filled hypothesis, step, other cause, match review and limits slots in `N` distinct printed query sections. |
+| Verification | 20 | `20 × V / (2 × T)` | `T` distinct printed template hunts. Gold earns 2 units, silver 1, everything else 0. See below. |
+| Relevance | 15 | `15 × R / (2 × T)` | Exact match with direct subject evidence earns 2 units, one inference step 1, otherwise 0. |
+| Context | 15 | `15 × (B + S + L) / 3` | Unchanged: rationale, a labelled source URL, and limits text. |
+| Telemetry | 10 | `10 × D / N` | Unchanged: query sections with a filled `Requires:` line. |
+| Freshness | 10 | `10 × F / (275 × T)` | Age of each verified hunt's verification date; see the formula below. |
 
-Any zero denominator contributes zero points, with an explicit `no_examples` status or missing-example
-reason. Missing credit is never reassigned to the other components. `numerator` records **credited
-units**, not a count of queries proven valid or invalid. Each component also records its denominator,
-weight, status, reasons and observed slot counts. Empty content cannot earn full coverage.
+Every component records its weight, integer `numerator` and `denominator`, exact score, displayed score,
+status, evidence `basis` and sorted missing-credit `reasons`. The three evidence components also list
+per-hunt `details`. A zero denominator scores zero with status `no_examples`. Unavailable points are never
+moved to another component.
 
-The legacy query records measured by this policy contain a title, language and text. Version 2 adds
-explicit template, technique and local evidence references; those source links receive no extra credit
-under `guide-quality-documentation-1`. Adjacent **Exact technique matches** or **Basis** prose still
-cannot establish scored relevance. Words such as *silver* or *gold*, static-template membership, and
-recent, stale, future or unknown dates cannot raise verification or freshness. R21 records verification
-evidence per template. The current scoring policy does not consume those events. Silver/gold census
-counts remain `null`, and exported examples still carry the unverified label.
+### Evidence units and duplicate resistance
+
+`T` counts distinct `template_id` values among the guide's typed hunts that print query examples. A
+template repeated in several hunts counts once, using its weakest copy: all its printed queries must be
+covered and linked, and only matches present in every copy count. So repeated hunts, repeated examples and
+extra languages cannot raise the score. An extra language that the evidence does not cover removes
+verification credit for that hunt. Planning hunts with no template print no query and are not in `T`.
+Actionability, context and telemetry keep their version 1 units, including the rule that several
+languages in one section form one unit.
+
+### Verification
+
+Verification uses R21's [append-only event log](HUNT_TEMPLATES.md#verification-tiers-r21) replayed **as of
+the measurement date**. Events recorded after that date are ignored and counted in `future_events`. For each
+template, the latest event on or before that date counts only if all of these hold:
+
+1. its tier is silver or gold;
+2. its evidence SHA-256 equals the template's current evidence (otherwise `stale_evidence`);
+3. current evidence still supports that tier (otherwise `evidence_no_longer_supports_tier`);
+4. **every printed query** in the hunt has a `(language, SHA-256 of the exact text)` pair that appears in
+   that evidence with no checker problems (otherwise `printed_query_not_covered_by_evidence`).
+
+Credit per hunt: **gold 1 (2 units), silver ½ (1 unit)**. Silver means automated static checks: closed-subset
+syntax and schema-profile fields. Gold adds behavioural fixture emulation and a named human reviewer's
+event, so it earns twice silver's credit. Bronze, no event (`bronze`), only future events
+(`verification_after_measurement_date`) and the failures above earn 0. Being eligible for gold is not gold:
+without a reviewer's gold event the hunt is silver.
+
+### Relevance
+
+Relevance uses only typed data: the hunt's `template_matches` and its own typed `evidence`. For each match,
+the subject-side technique gets an evidence strength:
+
+- **direct (2)**: a `catalog_mapping` whose `subject_ref` is the guide's subject, a `report_tag` from a report
+  the guide may show for this subject at the caller's TLP, or a `software_relationship` whose software is the
+  guide's subject;
+- **indirect (1)**: a catalog mapping or software relationship for a *different* subject;
+- **none (0)**.
+
+A `parent` or `subtechnique` match subtracts one, because the template detects a related method rather than
+the documented one. Units = `max(strength − step, 0)`. The hunt takes the best credit whose supporting
+evidence every printed query cites, so an exact match with direct evidence earns 2 (`direct_exact`), one
+inference step earns 1 (`inferred_one_step`), and two steps earn 0. A query that cites only a weaker
+match's evidence limits the hunt to that weaker credit; one that cites no support makes the hunt earn 0
+(`printed_query_not_linked_to_relevance_evidence`). Titles, actor names, technique IDs or keywords in prose
+or query text are never read.
+
+### Freshness
+
+Only hunts that earn verification credit can earn freshness. With `a` = whole days from the verifying
+event's recorded date to the measurement date:
+
+```text
+F(a) = 275            if 0 ≤ a ≤ 90      (full credit)
+     = 365 − a        if 90 < a < 365    (linear decay; reason aging_verification)
+     = 0              if a ≥ 365         (stale_verification)
+     = 0              if a < 0           (future_dated_verification)
+     = 0              if no date         (missing_verification_date)
+```
+
+The date is the event that established the counted tier: a promotion, or a later re-verification. Guide
+creation, report ingestion and catalog dates are never used. Examples: 1 day old earns `10 × 275/275 = 10`;
+200 days earns `10 × 165/275 = 6`; 201 days earns `10 × 164/275 = 328/55 ≈ 5.9636`.
+
+### The census clock
+
+Census format 4 measured at the fixed time `2026-12-04T12:00:00+00:00`. Every R21 event is dated
+`2026-12-21`, so at that time no verification existed and this policy would award 0 verification and
+freshness (a test keeps that visible: FIN7 scores 70 there). Format 5 measures at
+**`2026-12-22T12:00:00+00:00`**. Every other census measurement is byte-identical at both times; only the
+recorded time and the evidence that exists change. No event or evidence was rewritten. `--now` still
+accepts any explicit time.
 
 ### Exact arithmetic and aggregation
 
-`score_exact` stores the exact numerator and denominator of each component and their total. Decimal
-display uses 10,000 integer `score_units` per point: floor each component to that unit, then add the
-component units to obtain the displayed total. Thus the displayed components add exactly to `score`.
-Use the exact fractions for precise comparisons. Do not compare different policy versions as if they
-were the same measure.
-
-`quality_summary` keeps empty and synthetic seeded data separate. Within each dataset and kind, every
-built guide has equal weight; it is a macro-average, not an average weighted by queries or techniques.
-The exact mean and exact component means use the unrounded policy fractions. The reported `mean`,
-`minimum` and `maximum` describe the reported per-guide totals; the mean is their exact arithmetic
-average floored once to 1/10,000 point. `mean_reported_exact` retains that average before flooring.
-Component means expose exact fractions only, avoiding a second independent rounded component display.
-The reported mean therefore stays within the reported minimum and maximum.
-
-Missing subjects have `metrics=null`, count separately and never enter a mean as zero. A group with no
-built guides has `null` means and extrema. A built guide that earns zero remains in its kind's mean.
-There is no combined headline average in which the much larger software catalog could hide actor gaps.
-
-[R05's reviewed static labels](ACTOR_ARCHETYPES.md) now supply populated actor archetype aggregates.
-Every current bundled group has one to three tags matched by exact ATT&CK ID; no label is inferred
-from a name or report text. Actors with several tags appear once in each matching bucket, so bucket
-totals are not additive. Non-actor attempts are excluded, and future unmapped actors remain in
-`unclassified_no_mapping`. Empty and seeded datasets stay separate. **R02 remains open** for a policy
-that assesses bound query evidence; an actor label or typed source link alone cannot prove query
-relevance, verification or freshness.
-R03's regression threshold remains separate and unimplemented.
+Unchanged from version 1. `score_exact` keeps exact fractions; 10,000 integer units per point; each
+component is floored to a unit and the units are summed for the displayed total. `quality_summary` keeps
+empty and synthetic seeded data separate, averages built guides with equal weight per kind and per
+archetype (the exact mean, and the reported mean floored once), keeps missing subjects out of every mean,
+and never mixes policies. A synthetic guide with complete documentation, a gold hunt, direct exact
+evidence and a recent verification scores **100/100** in the tests; real guides earn only what their
+evidence supports.
 
 ### Worked census examples
 
-These values were computed with `guide-census-fixture-1`, the bundled ATT&CK 20.1 catalog and the fixed
-time `2026-12-04T12:00:00+00:00`. The command, fixture and catalog digest are recorded in the
-[census instructions](TESTING.md#hunt-guide-census-r01) and generated JSON. Tests assert these six
-examples against the same complete census; update the examples deliberately when the inputs change.
+`guide-census-fixture-1`, the bundled ATT&CK 20.1 catalog, the event log of 21 December 2026, and the
+census time `2026-12-22T12:00:00+00:00`. Tests assert these six rows.
 
-| Dataset | Guide | Playbooks / queries | Actionability | Context | Telemetry | Partial score |
-| --- | --- | --- | --- | --- | --- | --- |
-| Empty | Salt Typhoon (`G1045`) | 1 / 4 | 30 | 15 | 10 | **55** |
-| Empty | FIN7 (`G0046`) | 2 / 8 | 30 | 15 | 10 | **55** |
-| Empty | Telecommunications | 0 / 0 | 0 | 15 | 0 | **15** |
-| Synthetic seeded | Salt Typhoon (`G1045`) | 2 / 8 | 30 | 15 | 10 | **55** |
-| Synthetic seeded | FIN7 (`G0046`) | 2 / 8 | 30 | 15 | 10 | **55** |
-| Synthetic seeded | Telecommunications | 0 / 0 | 0 | 15 | 0 | **15** |
+| Dataset | Guide | Hunts `T` | Actionability | Verification | Relevance | Context | Telemetry | Freshness | **Score** | Version 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Empty | Salt Typhoon (`G1045`) | 1 | 5/5 → 30 | 1/2 → 10 | 1/2 → 7.5 | 3/3 → 15 | 1/1 → 10 | 275/275 → 10 | **82.5** | 55 |
+| Empty | FIN7 (`G0046`) | 2 | 10/10 → 30 | 2/4 → 10 | 4/4 → 15 | 3/3 → 15 | 2/2 → 10 | 550/550 → 10 | **90** | 55 |
+| Empty | Telecommunications | 0 | 0/0 → 0 | 0/0 → 0 | 0/0 → 0 | 3/3 → 15 | 0/0 → 0 | 0/0 → 0 | **15** | 15 |
+| Synthetic seeded | Salt Typhoon (`G1045`) | 2 | 10/10 → 30 | 2/4 → 10 | 4/4 → 15 | 3/3 → 15 | 2/2 → 10 | 550/550 → 10 | **90** | 55 |
+| Synthetic seeded | FIN7 (`G0046`) | 2 | 10/10 → 30 | 2/4 → 10 | 4/4 → 15 | 3/3 → 15 | 2/2 → 10 | 550/550 → 10 | **90** | 55 |
+| Synthetic seeded | Telecommunications | 0 | 0/0 → 0 | 0/0 → 0 | 0/0 → 0 | 3/3 → 15 | 0/0 → 0 | 0/0 → 0 | **15** | 15 |
 
-Verification, relevance and freshness are each zero with unavailable reasons in every row. On the empty
-database, FIN7 fills all ten actionability slots across its two printed playbooks: `30 × 10/10 = 30`.
-Both have requirements (`10 × 2/2 = 10`), and all three context slots are present (`15 × 3/3 = 15`).
-Its eight examples have no structured verification or relevance evidence, so the other 45 points remain
-unavailable. Salt Typhoon now has a labelled parent-inferred planning example; its presence fills the
-same documentation slots without proving relevance or verification. Telecom has no query sections:
-the zero-denominator rule leaves only its 15 documented context points. A contextual plan with no
-examples is not a runnable hunt.
+- **Salt Typhoon, empty.** Its one hunt, `password-filter`, matches the subject's T1556 to the template's
+  T1556.002 (`parent`). The catalog mapping for G1045 is direct, so relevance is `2 − 1 = 1` of 2:
+  `15 × 1/2 = 7.5`. The template is silver: `20 × 1/2 = 10`. Verified on 21 December, 1 day before the census:
+  `10 × 275/275 = 10`. Total `30 + 10 + 7.5 + 15 + 10 + 10 = 82.5` (exact 165/2).
+- **FIN7, empty.** `encoded-powershell` (exact T1059.001, with a parent T1059 match) and `run-key` (exact
+  T1547.001) both have direct G0046 catalog mappings cited by every printed query: relevance `15 × 4/4 = 15`.
+  Both are silver: `20 × 2/4 = 10`. Both are 1 day fresh: `10 × 550/550 = 10`. Total **90**. The missing 10
+  points are gold credit, which needs a reviewer's event.
+- **Salt Typhoon, seeded.** The synthetic report's tags give exact, direct `report_tag` evidence for
+  T1059.001 and T1547.001, so the guide selects those two templates and scores like FIN7: **90**.
+- **Telecommunications, both.** It prints no query sections and no template hunts. Every evidence and slot
+  component has a zero denominator and scores 0 (`no_printed_template_hunts`); only its 15 context points
+  count. Nothing is redistributed.
 
-Keep the full-catalog R01 measurements beside the partial score:
+Keep the full-catalog R01 measurements beside the score: a 90 for FIN7 does not mean its two playbooks
+cover its 67 available methods.
 
 | Dataset | Guide | Playbook-covered / available techniques | Shown / available logs | Shown / available references | Complete source description shown |
 | --- | --- | --- | --- | --- | --- |
@@ -589,14 +623,33 @@ Keep the full-catalog R01 measurements beside the partial score:
 | Synthetic seeded | FIN7 | 3 / 80 | 30 / 122 | 32 / 168 | Yes |
 | Synthetic seeded | Telecommunications | 0 / 325 | 30 / 239 | 31 / 763 | Yes |
 
-Shown-method counts include R19's explicit parent planning matches, preserving source IDs. FIN7's
-PowerShell example can match both its source parent and source child without creating a third playbook.
-For example, FIN7's 55 points do not mean that its two selected playbooks cover all 67 methods.
-R09 displays its full bundled description, and R10 adds the public catalog citations to its printed
-references. Both are measured separately from the unchanged rationale-slot presence score.
-The seeded fixture links one synthetic report to every actor and software item
-to exercise the code paths. Its extra playbooks do not prove that Salt Typhoon used those methods, that
-the catalog is complete, or that any query has executed successfully.
+### Averages by guide kind and archetype
+
+Mean score per built guide (reported mean, version 1 in brackets). Saved-subject kinds do not exist in the
+empty database.
+
+| Kind | Empty | Synthetic seeded |
+| --- | --- | --- |
+| Actor (178) | **69.1221** (43.9887); min 15, max 90 | **90** (55) |
+| Software (842), theme (13), industry (15) | **15** (15) each | **15** (15) each |
+| Document, CVE, exploit, indicator, campaign (1 each) | not built | **15** (15) each |
+
+| Archetype (empty database) | Actors | Mean | Version 1 |
+| --- | --- | --- | --- |
+| edge-network | 7 | 88.9285 | 55 |
+| ransomware | 18 | 81.6666 | 50.5555 |
+| endpoint-apt | 66 | 79.6590 | 49.5454 |
+| ecrime | 49 | 68.4183 | 43.5714 |
+| endpoint-intrusion | 51 | 61.7647 | 40.0980 |
+| ics | 2 | 52.5 | 35 |
+| mobile | 4 | 51.5625 | 35 |
+| identity-cloud | 10 | 45 | 31 |
+| hacktivist | 1 | 15 | 15 |
+
+On the synthetic seeded database every archetype averages 90, because the fixture links one report with
+tags for four template techniques to every actor. That exercises code paths; it is not attribution.
+Archetype buckets overlap, so their totals are not additive. Today no guide can exceed 90: all eight
+templates are silver, and gold needs a reviewer.
 
 ## Starter techniques for the six sparse threat themes (R12)
 
