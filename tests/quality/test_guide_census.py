@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 from scripts import guide_tiers
 from scripts import measure_hunt_guides as measure
+from scripts.guide_archetypes import summarize_coverage
 from scripts.guide_tiers import hunt_tiers, template_tiers
 from sqlalchemy import select
 from tests.quality.fixture_db import (
@@ -32,7 +33,8 @@ from tests.quality.fixture_db import (
 )
 
 from insight.hunt_events import latest
-from insight.hunt_guide import GuideQuery, GuideSection, HuntGuide
+from insight.hunt_guide import GuideQuery, GuideSection, HuntGuide, LegacyPlaybookSection
+from insight.hunt_guide_hunts import DetectionExample, Hypothesis, PlannedHunt
 from insight.hunt_guide_sources import catalog_sources, source_line
 from insight.hunt_queries import TEMPLATES
 from insight.hunt_verify import current_evidence
@@ -216,6 +218,76 @@ def _assert_tier_totals(result: dict[str, Any]) -> None:
             ]['status']
             == 'r21_effective_tier'
         )
+
+
+def test_mixed_gold_and_silver_hunts_count_as_one_tiered_guide() -> None:
+    """Keep hunt and example counts distinct without recording a gold review."""
+    hypotheses = (Hypothesis('Review synthetic evidence.'),)
+
+    def template_hunt(key: str, count: int) -> PlannedHunt:
+        examples = tuple(
+            DetectionExample(f'{key}-{i}', 'Example', 'spl', f'index={key}{i}') for i in range(count)
+        )
+        return PlannedHunt(key, key, hypotheses, template_id=key, detections=examples)
+
+    hunts = (
+        template_hunt('zulu', 1),
+        template_hunt('bravo', 3),
+        template_hunt('alpha', 3),
+        PlannedHunt('plan', 'Planning only', hypotheses),
+    )
+    sections = tuple(
+        LegacyPlaybookSection(
+            hunt.title, (), tuple(GuideQuery(d.title, d.language, d.text) for d in hunt.detections)
+        )
+        for hunt in hunts
+        if hunt.template_id
+    )
+    guide = HuntGuide(
+        'actor',
+        'G9001',
+        'Synthetic guide',
+        'Mixed tiers',
+        'CLEAR',
+        FIXED_NOW.isoformat(),
+        sections,
+        hunts=hunts,
+    )
+    tiers = {'alpha': 'gold', 'bravo': 'silver', 'zulu': 'gold'}
+    with isolated_catalog() as catalog:
+        metrics = measure.metrics(guide, Subject('actor', guide.ref), (), catalog, tiers=tiers)
+    counts = {
+        'status': 'r21_effective_tier',
+        'printed_hunts': 4,
+        'template_hunts': 3,
+        'planning_only_hunts': 1,
+        'silver': 1,
+        'gold': 2,
+        'silver_examples': 3,
+        'gold_examples': 4,
+        'unrated_examples': 0,
+        'queries_executed': False,
+    }
+    assert metrics['runnable_hunts_by_tier'] == {
+        **counts,
+        'silver_template_ids': ['bravo'],
+        'gold_template_ids': ['alpha', 'zulu'],
+    }
+    rows = [
+        {
+            'dataset': 'seeded',
+            'kind': guide.kind,
+            'ref': guide.ref,
+            'status': 'built',
+            'archetypes': ['ecrime'],
+            'metrics': metrics,
+        }
+    ]
+    expected = {**counts, 'guides': 1, 'guides_with_tiered_hunts': 1}
+    summary = guide_tiers.summarize_tiers(rows)['seeded']
+    assert summary['all'] == summary['by_kind']['actor'] == expected
+    archetypes = summarize_coverage(rows)['by_dataset']['seeded']['by_archetype']
+    assert archetypes['ecrime']['runnable_hunts_by_tier'] == expected
 
 
 def _amber_report(db: Any, technique_ids: list[str]) -> None:
