@@ -12,6 +12,7 @@ from sqlalchemy import event, func, select
 from sqlalchemy.engine import Connection, ExecutionContext
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
+from tests.sqlite_publication_diagnostics import PublicationDiagnostics, Worker
 
 from insight import services
 from insight.digest_calendar import DigestCalendar
@@ -131,6 +132,7 @@ def test_parallel_same_slot_publishers_share_one_snapshot_and_audit(
     both_composed = Barrier(2)
     preview = services.digest_preview
     insert_sql: list[str] = []
+    diagnostics = PublicationDiagnostics(engine, sessions)
 
     def record_insert(
         _conn: Connection,
@@ -144,46 +146,57 @@ def test_parallel_same_slot_publishers_share_one_snapshot_and_audit(
             insert_sql.append(statement)
 
     def pause_before_insert(*args: Any, **kwargs: Any) -> Digest:
+        diagnostics.mark('composition_started')
         digest = preview(*args, **kwargs)
+        diagnostics.mark('composition_completed')
+        diagnostics.mark('barrier_entered')
         both_composed.wait(timeout=10)
+        diagnostics.mark('barrier_completed')
         return digest
 
-    def publish(slot: datetime, actor: str, offset: int = 0) -> services.DigestEditionView:
-        with sessions.begin() as db:
-            services.set_actor(db, actor)
-            if not offset:
-                return services.publish_digest_edition(
-                    db, 'daily', max_tlp='CLEAR', now=slot, refresh_minutes=120
-                )
-            end = slot + timedelta(seconds=offset)
-            return digest_editions._publish_window(
-                db,
-                DigestCalendar('daily', refresh_minutes=120),
-                max_tlp='CLEAR',
-                now=end,
-                start=end - timedelta(days=1),
-                end=end,
-                scheduled_for=slot,
-            )
+    def publish(slot: datetime, worker: Worker, attempt: int, offset: int = 0) -> services.DigestEditionView:
+        with diagnostics.worker(worker, attempt):
+            with sessions.begin() as db:
+                diagnostics.bind(db)
+                services.set_actor(db, f'user:{worker}')
+                if not offset:
+                    result = services.publish_digest_edition(
+                        db, 'daily', max_tlp='CLEAR', now=slot, refresh_minutes=120
+                    )
+                else:
+                    end = slot + timedelta(seconds=offset)
+                    result = digest_editions._publish_window(
+                        db,
+                        DigestCalendar('daily', refresh_minutes=120),
+                        max_tlp='CLEAR',
+                        now=end,
+                        start=end - timedelta(days=1),
+                        end=end,
+                        scheduled_for=slot,
+                    )
+                diagnostics.mark('publication_returned')
+            diagnostics.mark('transaction_context_completed')
+            return result
 
     monkeypatch.setattr(digest_editions, 'digest_preview', pause_before_insert)
     event.listen(engine, 'before_cursor_execute', record_insert)
     try:
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            for iteration in range(4):
-                slot = NOW + timedelta(hours=2 * iteration)
-                first = pool.submit(publish, slot, 'user:first')
-                second = pool.submit(publish, slot, 'user:second', later_capture_seconds)
-                assert first.result(timeout=15) == second.result(timeout=15)
-        with sessions() as db:
-            assert _counts(db) == (4, 4)
-            rows = list(db.scalars(select(DigestEdition)))
-            events = list(db.scalars(select(AuditEvent).where(AuditEvent.action == 'digest.publish')))
-            assert {row.id: row.actor for row in rows} == {item.object_id: item.actor for item in events}
-            assert {row.actor for row in rows} <= {'user:first', 'user:second'}
-        assert len(insert_sql) == 8
-        # A slot-only arbiter can miss PostgreSQL's simultaneous actual-window conflict.
-        assert all('ON CONFLICT DO NOTHING' in statement for statement in insert_sql)
+        with diagnostics.capture():
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                for iteration in range(4):
+                    slot = NOW + timedelta(hours=2 * iteration)
+                    first = pool.submit(publish, slot, 'first', iteration)
+                    second = pool.submit(publish, slot, 'second', iteration, later_capture_seconds)
+                    assert first.result(timeout=15) == second.result(timeout=15)
+            with sessions() as db:
+                assert _counts(db) == (4, 4)
+                rows = list(db.scalars(select(DigestEdition)))
+                events = list(db.scalars(select(AuditEvent).where(AuditEvent.action == 'digest.publish')))
+                assert {row.id: row.actor for row in rows} == {item.object_id: item.actor for item in events}
+                assert {row.actor for row in rows} <= {'user:first', 'user:second'}
+            assert len(insert_sql) == 8
+            # A slot-only arbiter can miss PostgreSQL's simultaneous actual-window conflict.
+            assert all('ON CONFLICT DO NOTHING' in statement for statement in insert_sql)
     finally:
         event.remove(engine, 'before_cursor_execute', record_insert)
         engine.dispose()

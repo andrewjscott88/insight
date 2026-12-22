@@ -144,6 +144,12 @@ save an eligible completed slot. Publication always uses TLP:CLEAR sources, even
 read more restricted intelligence. Publishing the same cadence and window returns the original edition;
 later imports do not rewrite its text. The archive keeps stable edition links and shows when it was issued.
 
+**Edition archive** shows the newest visible edition for each UTC day in Daily digest or each week
+starting Monday in Weekly digest. **Latest edition** already covers the newest period. Choose **Show
+all updates** to see individual refresh times. Use **Older editions** and **Newer editions** to move
+between pages. Grouping does not change a digest's reporting window. A saved link still opens that
+exact edition if it remains available.
+
 All contributing report IDs are retained, including reports used only for counts and comparison history.
 Every archive read checks their current visibility and that of the latest source-item revisions. If a
 contributor is missing or restricted, the edition becomes unavailable, just as a missing edition would.
@@ -154,6 +160,8 @@ Archive pages are bounded; **Older editions** may remain available even when a p
 Admins configure **Settings → Digest publication**. Daily and weekly schedules both start off. Choose
 **Every two hours (UTC)** or **Calendar schedule** for each digest, then turn publishing on and save.
 The two-hour option fixes UTC and even-hour slots; the calendar time, zone and weekday controls are hidden.
+For one edition a day and one a week, choose **Calendar schedule** for both digests. Set a time
+that matches source collection and choose the weekly publication day. Sources can sync more often.
 Enabling schedules the next future collection slot; it does not turn source schedules on. Set matching
 source schedules in the same Settings area. Without an aligned source schedule, publication is blocked.
 

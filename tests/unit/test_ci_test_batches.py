@@ -169,9 +169,10 @@ import pytest
 from insight.example import answer
 
 ROOT = Path(__file__).resolve().parents[1]
-MARKDOWN = sorted(ROOT.rglob('*.md'))
+# Give the synthetic manifest the same node IDs and order on Windows and Linux.
+MARKDOWN = sorted(ROOT.rglob('*.md'), key=lambda path: path.as_posix())
 
-@pytest.mark.parametrize('document', MARKDOWN, ids=lambda path: str(path.relative_to(ROOT)))
+@pytest.mark.parametrize('document', MARKDOWN, ids=lambda path: path.relative_to(ROOT).as_posix())
 def test_relative_links_resolve(document, cache):
     assert document.read_text()
     assert answer() == 42

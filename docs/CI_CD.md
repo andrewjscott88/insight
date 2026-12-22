@@ -109,6 +109,14 @@ the coverage threshold. [ADR 0074](adr/0074-complete-sqlite-test-batches.md) rec
 
 ## Tier 2 - nightly (advisory)
 
+The weekly newest-allowed-dependencies job retains its upgraded dependency resolution and full default
+test inventory, including slow tests. It uses the complete SQLite batch runner with a 75-minute job
+budget and combined 90% branch coverage gate. Its SQLite-only `--fresh-dependencies`
+profile preserves fail-fast behavior and disables `randomly`; ordinary CI runner calls are unchanged.
+Resolved requirements, installed versions, dependency drift and all batch evidence are retained even
+on failure. No incomplete inventory or partial coverage report can pass this job. See
+[the execution details](TESTING.md).
+
 Pull requests test the oldest supported Python, 3.14 and the image's 3.15; the versions in between run here every
 night, and in
 the milestone gate. The two slow jobs run weekly, on Sunday (review G1). **Run workflow** on *Nightly* runs
@@ -126,8 +134,13 @@ everything at once.
 Any failed or cancelled job opens (or comments on) a "Nightly pipeline failure" issue, including a job that
 reaches its time limit. The Python 3.12 and 3.13 jobs allow 40 minutes for setup, the full suite and cleanup.
 
-Mutation testing uses eight workers, each with a 120-minute limit. `scripts/mutation_ci.py` divides all the
-configured source modules among them by source size; each worker keeps the same instrumentation and test
+The daily scan requires a successful latest-release lookup and a stable `vX.Y.Z` tag. A failed lookup
+or malformed tag fails the job. The scan checks the corresponding image without the leading `v`.
+
+Mutation testing uses eight workers. Each job has 240 minutes, including up to 220 minutes for the
+mutation command. The remaining time covers installation, inventory capture and upload.
+`scripts/mutation_ci.py` divides the configured source modules among the workers by source size.
+Each worker keeps the same instrumentation and test
 configuration and runs its module selectors. Adding a module under a configured source directory includes
 it automatically. Every worker uploads the full mutant inventory, including work assigned to other workers.
 The separate score job requires all eight artifacts and matching inventories, then uses each module's

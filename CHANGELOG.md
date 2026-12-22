@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- **Edition archive** now shows the latest visible update per day or Monday-start week. Choose
+  **Show all updates** to browse individual refreshes. Existing edition links, publication schedules and
+  saved snapshots are unchanged. No migration is required.
+
 ### Added
 
 - **R01 complete:** the guide census (format `insight-guide-census-4`) counts the hunts each guide actually
@@ -68,6 +74,13 @@
   Older version 2 documents and query-free outlines remain explicitly unrated. Version 1 JSON and query
   text are unchanged. Estimates assume available logs and do not establish verified or runnable hunts.
   No migration or dependency is needed. [Authoring and limits](docs/HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
+
+### Fixed
+
+- The weekly dependency check now has 75 minutes to run the full SQLite suite in sequential batches.
+  It requires 90% combined branch coverage and retains the resolved dependencies and batch results
+  on failure. The release image scan fails if it cannot identify a stable release. Weekly mutation
+  jobs reserve time to upload their results.
 
 ## 1.2.0 - 2026-12-11
 
