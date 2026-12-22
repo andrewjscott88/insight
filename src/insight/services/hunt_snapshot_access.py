@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session
 
-from ..hunt_guide_changes import GuideDependency, SourceKind
+from ..hunt_guide_changes import GuideDependency, GuideSnapshotData, SourceKind, decode_snapshot
 from ..models import (
     ActorAliasDecision,
     ActorDocument,
@@ -18,6 +20,8 @@ from ..models import (
     Entity,
     EntityAssessment,
     ExploitSignal,
+    HuntGuideSnapshot,
+    HuntPackage,
     IndustryClaim,
     Observation,
     SoftwareDocument,
@@ -127,3 +131,46 @@ def _authorize_dependencies(
         if len(columns) == 2:
             labels.extend(str(row[1]) for row in rows)
     return most_restrictive(*labels)
+
+
+def _read_capture(
+    db: Session, row: Mapping[str, Any] | None, max_tlp: str | None
+) -> tuple[GuideSnapshotData, str]:
+    """Recheck the manifest and current source labels before returning any historical content."""
+    if row is None or row['tlp'] not in visible_levels(max_tlp):
+        raise LookupError(_MISSING)
+    try:
+        data = decode_snapshot(str(row['payload']), str(row['payload_sha256']))
+        if (
+            row['content_hash'] != data.content_hash
+            or row['schema_version'] != data.guide_schema
+            or row['tlp'] != data.tlp
+            or datetime.fromisoformat(str(row['created_at'])) != datetime.fromisoformat(data.created_at)
+            or datetime.fromisoformat(str(row['valid_until'])) != datetime.fromisoformat(data.valid_until)
+        ):
+            raise ValueError(_MISSING)
+    except ValueError as exc:
+        raise LookupError(_MISSING) from exc
+    return data, most_restrictive(data.tlp, _authorize_dependencies(db, data.dependencies, max_tlp))
+
+
+def _package_labels(db: Session, packages: Sequence[HuntPackage], max_tlp: str | None) -> dict[str, str]:
+    """Recheck the original sources before listing or sharing even a copied guide title.
+
+    Read a bounded batch of first captures at a time. Manual packages have no such capture.
+    Never modify a package or return its saved queries from a summary or an export.
+    """
+    labels = {p.id: p.tlp for p in packages}
+    table = HuntGuideSnapshot.__table__
+    ids = list(labels)
+    for start in range(0, len(ids), 16):
+        stmt = select(table).where(table.c.package_id.in_(ids[start : start + 16]), table.c.revision == 1)
+        for entry in db.execute(stmt).mappings():
+            package_id = entry['package_id']
+            try:
+                _, current = _read_capture(db, dict(entry), max_tlp)
+            except LookupError:
+                del labels[package_id]
+            else:
+                labels[package_id] = most_restrictive(labels[package_id], current)
+    return labels

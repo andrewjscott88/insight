@@ -140,7 +140,9 @@ def test_sector_package_keeps_focus_and_rebuilds_with_restrictions(db: Session) 
     assert view.group_ref is None
     assert view.published_at is None
     assert view.tlp == 'AMBER'
-    assert 'Saved from industry: healthcare.' in view.hypothesis
+    assert view.guide_items is not None
+    assert view.guide_items.hunts
+    assert 'PRIVATE VERDICT REASON' not in str(view.guide_items)
     assert 'PRIVATE VERDICT REASON' not in view.hypothesis
     items = {(item.kind, item.target_id) for item in view.items}
     assert ('document', doc.id) in items

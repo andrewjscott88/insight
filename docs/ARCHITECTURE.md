@@ -366,8 +366,10 @@ by fixed guide builders. References also require an exact approved HTTPS host. A
 is bounded with its source text; ordinary evidence continues through the unchanged IOC defanger.
 Markdown links and code spans and PDF text retain these literal values ([ADR 0072](adr/0072-copyable-guide-references.md)).
 The UI shows collapsed platform examples and rechecks current scope and exact query membership on copy.
-Saved packages omit query code with a notice, retaining prose and selected techniques within their existing
-limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, coverage and schema requirements.
+Saved packages retain typed guide items in their first immutable capture. The package view authorizes
+the original dependencies and the comparison view authorizes both operands. Only the editable hypothesis
+travels as the STIX description. [ADR 0088](adr/0088-structured-guide-packages.md) describes storage and
+compatibility. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes query selection and coverage.
 `web/routes/hunt_guides.py` and `ui/threat_hunt.py` share those services. Reads use the stricter instance and
 caller ceiling. Hidden and absent subjects look the same; the aggregate label covers contributing evidence
 and cap metadata. Explicit links stay distinct from theme matches and never imply attribution.

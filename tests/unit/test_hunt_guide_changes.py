@@ -48,6 +48,8 @@ def test_only_explicit_writes_capture_and_legacy_packages_have_no_invented_histo
     unavailable = services.get_hunt_guide_changes(db, legacy.id, max_tlp='GREEN')
     assert not unavailable.available
     assert unavailable.before is None
+    assert unavailable.item_changes is None
+    assert services.get_hunt_package(db, legacy.id, max_tlp='GREEN').guide_items is None
     assert 'cannot be reconstructed' in unavailable.notice
     assert count(db, HuntGuideSnapshot) == 0
     services.set_actor(db, 'analyst')

@@ -698,9 +698,15 @@ curl -fsS -X POST "$INSIGHT_URL/api/hunt-packages/from-guide" \
   --data-binary @guide-save.json -o saved-guide-package.json
 guide_package_id=$(jq -r .id saved-guide-package.json)
 
+# Read the original plan. This theme has a planning hunt with no query examples.
+curl -fsS "$INSIGHT_URL/api/hunt-packages/$guide_package_id" \
+  -H "Authorization: Bearer $INSIGHT_API_KEY" -o original-package.json
+jq '.guide_items | {guide_hash, hunts}' original-package.json
+
 # Compare the latest explicit review with evidence visible now. This read creates no capture.
 curl -fsS "$INSIGHT_URL/api/hunt-packages/$guide_package_id/guide-changes" \
   -H "Authorization: Bearer $INSIGHT_API_KEY" -o guide-changes.json
+jq '.item_changes' guide-changes.json
 old_guide_hash=$(jq -r .before.content_hash guide-changes.json)
 current_guide_hash=$(jq -r .after.content_hash guide-changes.json)
 previous_snapshot_id=$(jq -r .before.snapshot_id guide-changes.json)

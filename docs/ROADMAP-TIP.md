@@ -133,6 +133,11 @@ These starters do not change narrow report-to-theme matching and are not verifie
   one transition release with a representation-specific hash. Exports still label examples unverified.
   R02 scoring does not use R21 template tiers. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
 
+- [x] **R39** ([#181](https://github.com/andrewjscott88/insight/issues/181)) stores the original guide hash,
+  hypotheses, exact example queries and requirements as read-only [package items](GUIDE_CHANGES.md).
+  Comparisons show which fields changed. Earlier saves keep their original text and history.
+  [ADR 0088](adr/0088-structured-guide-packages.md).
+
 - [x] **R40** ([#182](https://github.com/andrewjscott88/insight/issues/182)):
   [Saved-guide comparisons](GUIDE_CHANGES.md) retain explicit reviewed baselines and show added/removed
   techniques, hunt plans, sources and indicators. Expired or moved evidence prompts another review;

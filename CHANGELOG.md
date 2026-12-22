@@ -4,6 +4,14 @@
 
 ### Changed
 
+- **Saved hunt packages** now keep each hunt's hypotheses, data requirements and exact example queries
+  with the original guide hash. **Check guide changes** shows saved and current values for changed fields.
+  Lists and exports recheck source access before sharing a copied report title and apply the current
+  sharing label. Existing packages keep their original text. New saves and reviews use a version 2
+  snapshot in the existing table. Back up before upgrading because older builds cannot read those new
+  snapshots.
+  [Saved guide items and comparisons](docs/GUIDE_CHANGES.md).
+
 - **Edition archive** now shows the latest visible update per day or Monday-start week. Choose
   **Show all updates** to browse individual refreshes. Existing edition links, publication schedules and
   saved snapshots are unchanged. No migration is required.

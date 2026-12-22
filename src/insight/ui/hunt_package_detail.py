@@ -13,6 +13,7 @@ from .. import services
 from ..permissions import Permission
 from ..schemas import HuntPackageItemInput, HuntPackageItemKind, HuntPackageUpdate
 from .hunt_guide_changes import render_guide_changes
+from .hunt_package_guide import render_original_plan
 from .messages import problem_area, tell
 from .theme import tlp_badge
 from .typography import download_link, heading
@@ -27,28 +28,43 @@ STATUS_HELP: Final = {
 }
 
 
+def _ceiling(ws: Workspace) -> str | None:
+    return services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+
+
 def _indicator_id(ws: Workspace, value: str) -> str:
     """The ID of the indicator with exactly this value (``LookupError`` if no report you can see has it)."""
     wanted = value.strip().casefold()
     with ws.read() as db:
-        for entity, _ in services.list_entities(db, value.strip(), 20, max_tlp=ws.app.state.settings.max_tlp):
+        for entity, _ in services.list_entities(db, value.strip(), 20, max_tlp=_ceiling(ws)):
             if entity.value.casefold() == wanted:
                 return str(entity.id)
     raise LookupError('No such indicator')
 
 
 def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callable[[], Any]) -> None:
-    if not ws.authorized():
+    if not ws.authorized() or not ws.allowed(Permission.READ):
         return
-    limit = ws.app.state.settings.max_tlp
     with ui.dialog().props('aria-label="Hunt package"') as dialog, ui.card().classes('dialog-card w-full'):
 
-        def write(action: Callable[[Any], object], done: str) -> None:
-            if not ws.allowed(Permission.HUNTING):
+        def unavailable(message: str) -> None:
+            confirm.close()
+            content.clear()
+            error.set_text(message)
+
+        def write(action: Callable[[Any, str | None], object], done: str) -> None:
+            if not ws.allowed(Permission.READ) or not ws.allowed(Permission.HUNTING):
+                unavailable('This hunt package is no longer available.')
                 return
             try:
                 with ws.write(Permission.HUNTING) as db:
-                    action(db)
+                    limit = _ceiling(ws)
+                    try:
+                        services.get_hunt_package(db, package_id, max_tlp=limit)
+                    except LookupError:
+                        unavailable('This hunt package is no longer available.')
+                        return
+                    action(db, limit)
             except services.HuntPackageConflict as exc:
                 error.set_text(str(exc))
                 return
@@ -64,7 +80,7 @@ def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callabl
             tell(done, 'success')
 
         def add(kind: HuntPackageItemKind, target: Callable[[], str]) -> None:
-            def action(db: Any) -> object:
+            def action(db: Any, limit: str | None) -> object:
                 item = HuntPackageItemInput(kind=kind, target_id=target())
                 return services.add_hunt_package_item(db, package_id, item, max_tlp=limit)
 
@@ -72,21 +88,28 @@ def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callabl
 
         def save(title: str, hypothesis: str) -> None:
             payload = HuntPackageUpdate(title=title, hypothesis=hypothesis)
-            write(lambda db: services.update_hunt_package(db, package_id, payload, max_tlp=limit), 'Saved.')
+            write(
+                lambda db, limit: services.update_hunt_package(db, package_id, payload, max_tlp=limit),
+                'Saved.',
+            )
 
         def refresh_review() -> None:
             body.refresh()
 
         @ui.refreshable
         def body() -> None:
+            if not ws.allowed(Permission.READ):
+                return
+            may_edit = ws.can(Permission.HUNTING)
             try:
                 with ws.read() as db:
+                    limit = _ceiling(ws)
                     view = services.get_hunt_package(db, package_id, max_tlp=limit)
-                    rules = services.list_rules(db, max_tlp=limit)
+                    rules = services.list_rules(db, max_tlp=limit) if may_edit else []
             except LookupError:
-                ui.label('This hunt package no longer exists.').classes('muted')
+                ui.label('This hunt package is no longer available.').classes('muted')
                 return
-            editable = view.status != 'retired'
+            editable = may_edit and view.status != 'retired'
             heading(view.title, 2)
             with ui.row().classes('items-center gap-2'):
                 tlp_badge(view.tlp)
@@ -94,7 +117,11 @@ def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callabl
                 if view.group_name:
                     ui.label(f'Threat group: {view.group_name}').classes('muted')
             ui.label(STATUS_HELP[view.status]).classes('muted prose')
-            render_guide_changes(ws, package_id, editable=editable, on_review=refresh_review)
+            if view.guide_items is not None:
+                render_original_plan(view.guide_items)
+            render_guide_changes(
+                ws, package_id, editable=editable, on_review=refresh_review, on_unavailable=unavailable
+            )
             if editable:
                 title = ui.input('Title', value=view.title).props('outlined maxlength=200')
                 hypothesis = ui.textarea('Hypothesis', value=view.hypothesis).props(
@@ -117,7 +144,7 @@ def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callabl
                         ui.button(
                             'Remove',
                             on_click=lambda i=item: write(
-                                lambda db: services.remove_hunt_package_item(
+                                lambda db, limit: services.remove_hunt_package_item(
                                     db, package_id, i.id, max_tlp=limit
                                 ),
                                 'Removed. The package keeps its label.',
@@ -151,36 +178,42 @@ def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callabl
 
             heading('Share', 3)
             with ui.row().classes('items-center gap-4'):
-                if view.status != 'published':
+                if may_edit and view.status != 'published':
                     ui.button(
                         'Publish',
                         on_click=lambda: write(
-                            lambda db: services.publish_hunt_package(db, package_id, max_tlp=limit),
+                            lambda db, limit: services.publish_hunt_package(db, package_id, max_tlp=limit),
                             'Published. Hunt tools get it from the feed.',
                         ),
                     ).mark('hunt-publish')
-                else:
+                elif may_edit:
                     ui.button(
                         'Retire',
                         on_click=lambda: write(
-                            lambda db: services.retire_hunt_package(db, package_id, max_tlp=limit),
+                            lambda db, limit: services.retire_hunt_package(db, package_id, max_tlp=limit),
                             'Retired. Hunt tools are told it no longer applies.',
                         ),
                     ).props('outline').mark('hunt-retire')
                 download_link(ws, 'Download as STIX', f'/api/hunt-packages/{package_id}/stix')
+            if may_edit:
+                ui.button('Delete package…', on_click=confirm.open).props('flat no-caps').mark('hunt-delete')
 
         def delete() -> None:
-            if not ws.allowed(Permission.HUNTING):
+            if not ws.allowed(Permission.READ) or not ws.allowed(Permission.HUNTING):
+                unavailable('This hunt package is no longer available.')
                 return
             try:
                 with ws.write(Permission.HUNTING) as db:
+                    limit = _ceiling(ws)
+                    services.get_hunt_package(db, package_id, max_tlp=limit)
                     services.delete_hunt_package(db, package_id, max_tlp=limit)
             except services.HuntPackageConflict as exc:
                 confirm.close()
                 error.set_text(str(exc))
                 return
             except LookupError:
-                pass
+                unavailable('This hunt package is no longer available.')
+                return
             confirm.close()
             dialog.close()
             changed()
@@ -197,9 +230,8 @@ def open_hunt_package_dialog(ws: Workspace, package_id: str, *, changed: Callabl
                 )
                 ui.button('Keep it', on_click=confirm.close).props('flat')
 
-        body()
+        with ui.column().classes('w-full min-w-0') as content:
+            body()
         error = problem_area()
-        with ui.row():
-            ui.button('Done', on_click=dialog.close)
-            ui.button('Delete package…', on_click=confirm.open).props('flat no-caps').mark('hunt-delete')
+        ui.button('Done', on_click=dialog.close)
     dialog.open()

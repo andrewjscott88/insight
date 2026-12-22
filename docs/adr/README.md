@@ -87,3 +87,4 @@ superseded ones are marked, never deleted.
 | [0085](0085-test-job-budgets.md) | Test job budgets of 75 minutes (SQLite) and 60 minutes (PostgreSQL) | Accepted |
 | [0086](0086-build-time-sigma-conversion.md) | Build-time Sigma conversion with pinned pySigma backends; overrides stay reviewed exceptions | Accepted |
 | [0087](0087-hunt-verification-tiers.md) | Evidence-bound bronze, silver and gold hunt tiers with an append-only event log | Accepted |
+| [0088](0088-structured-guide-packages.md) | Immutable saved hunt items and field comparisons in guide-backed packages | Accepted |

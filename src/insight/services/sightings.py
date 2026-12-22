@@ -75,7 +75,8 @@ def record_sighting(db: Session, payload: SightingInput, *, max_tlp: str | None 
     where, observer, note = payload.where.strip(), payload.observer.strip(), payload.note.strip()
     label = most_restrictive(payload.tlp, *tlp_markings(f'{where}\n{observer}\n{note}'))
     if payload.hunt_package_id is not None:
-        label = most_restrictive(label, _package(db, payload.hunt_package_id, max_tlp).tlp)
+        package, _, floor = _package(db, payload.hunt_package_id, max_tlp)
+        label = most_restrictive(label, package.tlp, floor)
     _check_label(label, max_tlp, 'sightings')
     first = payload.first_seen.isoformat()
     row = Sighting(

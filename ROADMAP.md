@@ -152,7 +152,9 @@ telemetry execution inside Insight.
   shown-playbook counts, distinct cap reasons and a current-access full list for every guide kind.
   Local readiness still needs the R30 inventory and R36 assessment. [Contract](docs/HUNT_GUIDE_COVERAGE.md).
 - [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
-- [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
+- [x] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
+  [Saved guide items](docs/GUIDE_CHANGES.md) retain the original hash and per-hunt hypotheses, queries
+  and requirements. Rebuilds show field changes. Existing packages keep their original contents.
 - [x] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.
   [Explicit saved-guide history](docs/GUIDE_CHANGES.md) compares four semantic member sets, with current
   source authorization, expiry prompts and audited review. Legacy packages have no fabricated baseline;

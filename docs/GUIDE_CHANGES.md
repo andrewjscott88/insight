@@ -1,4 +1,14 @@
-# Saved guide changes (R40)
+# Saved guide items and changes (R39 and R40)
+
+Choose **Save as hunt package** on a guide to keep the plan you reviewed. Open the draft and expand a
+hunt under **Original hunt plan** to read the hypotheses, required data and complete example queries.
+The package keeps the guide's content hash. A planning hunt without a query still retains its question
+and data needs. No query runs in Insight.
+
+The **Hypothesis** field is your editable description for sharing. Editing it, adding evidence or
+saving a later review leaves the original plan intact. STIX and TAXII use that editable description
+and the usual linked evidence. They do not include the saved guide items. The MCP package tool
+also keeps its previous set of fields.
 
 Open a saved hunt package and choose **Check guide changes**. Insight compares the last explicit guide
 review with a guide built from the evidence you may read now. It shows added and removed techniques,
@@ -12,6 +22,11 @@ A content hash cannot reconstruct earlier content and is never an access credent
 
 ## What a comparison means
 
+**Hunt plan changes** shows added or removed hunts, plus the previous and current values of changed
+fields on a matching hunt. For example, if just a data requirement changes, the two descriptions
+appear together. Use the guide hashes to compare earlier reviews. The original plan stays available
+in the draft even after you save a newer review, subject to current source access.
+
 | Member list | Stable member identity | Facts compared |
 | --- | --- | --- |
 | Techniques | ATT&CK technique ID | The bounded guide's ranked technique IDs and names, including declared overflow |
@@ -21,8 +36,8 @@ A content hash cannot reconstruct earlier content and is never an access credent
 
 Members come from structured selectors and planning objects. No report text or rendered section is
 parsed into evidence. A changed member with the same stable identity appears in both removed and added
-lists. Labels are defanged and bounded; stored digests compare the structured facts without exposing
-extra query or report text. The full previous guide prose is not reconstructed or served.
+lists. Labels are defanged and bounded. The digest lists stay compact while the separate item
+comparison shows the saved values. The full previous guide prose is never reconstructed or served.
 
 R22 adds the structured sweep's report-age facts to new indicator member digests. A UTC-day transition
 or source half-life edit can therefore show the same indicator ID in both lists with changed digests.
@@ -45,7 +60,12 @@ may be unavailable. Two retained authorized captures of that origin can still be
 
 ## Access and provenance
 
-Each read reauthorizes the package and every retained dependency of both operands against the stricter
+Package details, edits, lists, timeline entries and exports recheck the first capture. That includes
+the title, which can name a saved report. If access is lost, the package disappears from lists and
+feeds. Authorized readers get the stricter current marking, even after the linked report is removed
+from the editable evidence. A read leaves the stored package untouched.
+
+Comparisons check the package and every retained dependency of both operands against the stricter
 caller and instance TLP ceiling. A stored aggregate label does not replace those checks. Scalar SQL
 reads avoid stale ORM authorization. Dependencies include observations and their reports, actor and
 software links, sector claims, assessments, campaign links, origin associations, technique tags and
@@ -96,23 +116,34 @@ package/revision constraint supplies a second guard. Read and preview routes nev
 
 ## Authenticated API
 
-All four routes require current authentication; there is no public or MCP write surface. Reads require
+All five routes require current authentication. There is no public or MCP write surface. Reads require
 `READ`, writes require `HUNTING`, and scoped keys retain the existing route-scope mapping. Browser writes
 also require `X-CSRF-Token`. Successful JSON and service errors use `Cache-Control: no-store`.
 
 | Route | Request | Result |
 | --- | --- | --- |
 | `POST /api/hunt-packages/from-guide` | `{kind, ref, expected_hash}` | `201`, existing package metadata, with first reviewed capture attached |
+| `GET /api/hunt-packages/{id}` | No body | Package, mutable evidence references and original read-only `guide_items` |
 | `GET /api/hunt-packages/{id}/guide-changes` | No body | Latest capture versus live guide, or `available: false` for a legacy package |
 | `GET /api/hunt-packages/{id}/guide-changes/compare` | `from_hash` and `to_hash`, each lowercase 64-digit SHA-256 | Newest stored `from_hash` versus newest stored `to_hash`; if `to_hash` has no stored match, the currently rebuilt guide must match it |
 | `POST /api/hunt-packages/{id}/guide-reviews` | `{expected_hash, previous_snapshot_id}` | `201`, immutable capture metadata and next revision |
 
+The `guide_items` object contains `guide_hash` and up to six `hunts`. Each hunt contains `id`, `title`,
+`template_id`, `hypotheses`, `requirements` and `queries`. Each list uses the corresponding
+[typed guide records](HUNT_GUIDE_SCHEMA.md), including exact query language and text. Existing
+packages without these records return `guide_items: null`. A later review never creates a missing
+original plan.
+
 Available comparisons return `package_id`, `available`, current effective `tlp`, `before`, `after`,
-`content_changed`, `expired`, `notice`, and four `deltas`. Each delta has `kind`, `added` and `removed`;
-each member has `kind`, stable `id`, bounded `label` and a semantic `digest`. Capture metadata contains
-`snapshot_id`, `revision`, `guide_id`, `kind`, `ref`, `content_hash`, `guide_schema`, `created_at`,
+`content_changed`, `expired`, `notice`, `item_changes` and four `deltas`. Each delta has `kind`, `added`
+and `removed`. Each member has `kind`, stable `id`, bounded `label` and a semantic `digest`. Capture metadata
+contains `snapshot_id`, `revision`, `guide_id`, `kind`, `ref`, `content_hash`, `guide_schema`, `created_at`,
 `valid_until` and `captured_tlp`. Live operands have null snapshot ID and revision. The private dependency
 manifest is not part of an API response.
+
+Each `item_changes` entry contains `hunt_id`, the changed `fields` and the two hunt records `before`
+and `after`. An added hunt has a null `before` and a removed hunt has a null `after`. An empty list
+means the saved item fields match. A null list means at least one side lacks structured items.
 
 Both hashes are package-scoped. A `from_hash` must have been explicitly captured by this package; passing
 a hash from another package grants nothing. A same-hash stored comparison selects the same newest
@@ -127,7 +158,8 @@ size/source bound returns `422`. Clients must fetch and review fresh state befor
 Migration **0038** adds `hunt_guide_snapshots` after R16's `0037` alias-review migration. There is no backfill,
 no new dependency from saved reviews, and no model or telemetry execution. R17 retains version 1 JSON
 for its documented transition while current previews and files use version 2. Back up before migrating.
-Downgrading removes these review captures; packages and their items remain. The release fixture creates
+Downgrading removes the review captures and their guide items. Package rows and linked evidence remain.
+The release fixture creates
 an explicit reviewed guide so schema/upgrade validation covers the new table on SQLite and PostgreSQL.
 
 The migrations form one sequence: `0036` scoped API keys, `0037` actor alias decisions, then `0038` guide
@@ -140,6 +172,11 @@ New captures obtain the hash/schema from the public builder and digest each comp
 entry, including query-free planning. Version 2 hunt IDs remain the contract's typed IDs; old version 1
 captures retain their original selected-template IDs and query-only facts. No read or review rewrites
 old bytes, digests, IDs or schema labels, or claims that an old hash covered newly recorded facts.
+
+R39 writes `insight-guide-snapshot-2` in the same table. This is a storage format independent of the
+guide schema. Older `insight-guide-snapshot-1` captures can describe either guide schema. Their original
+bytes and digest lists remain readable. Back up before upgrading because old builds cannot decode new
+captures. See [ADR 0088](adr/0088-structured-guide-packages.md).
 
 Mixed-schema comparisons expose both schema versions and explain that newly recorded planning facts
 can produce hunt additions or changes. The old capture remains an authentic record of its own format.

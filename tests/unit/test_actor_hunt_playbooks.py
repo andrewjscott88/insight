@@ -105,17 +105,23 @@ def test_sparse_analyst_actor_has_no_filler_and_nonactor_plans_keep_existing_ste
         assert any(s.title == 'Behaviours to check' for s in other.sections)
 
 
-def test_saved_actor_package_keeps_selected_techniques_and_never_partial_query_code(db: Session) -> None:
-    """Regression: saving a guide must retain its selected methods and disclose omitted query blocks."""
+def test_saved_actor_package_keeps_selected_techniques_and_whole_typed_queries(db: Session) -> None:
+    """Regression: the package used to discard every example and truncate the guide's planning text."""
     guide, _, techniques, _ = _guide_parts(db, 'actor', 'G0069', max_tlp='CLEAR', now=NOW)
     assert techniques == tuple(item.id for item in guide.techniques)
     assert {'T1059.001', 'T1003.001', 'T1053.005', 'T1560.001'} <= set(techniques[:12])
-    saved = services.create_hunt_package_from_guide(db, 'actor', 'G0069', max_tlp='CLEAR')
+    saved = services.create_hunt_package_from_guide(db, 'actor', 'G0069', max_tlp='CLEAR', now=NOW)
     package = services.get_hunt_package(db, saved.id, max_tlp='CLEAR')
     assert set(techniques[:12]) == {item.target_id for item in package.items if item.kind == 'technique'}
-    assert 'Starter queries are not stored in this package.' in package.hypothesis
-    assert 'Markdown or PDF for complete query blocks' in package.hypothesis
-    assert len(package.hypothesis) <= 10_000
-    for section in guide.sections:
-        for query in section.queries:
+    assert package.guide_items is not None
+    stored = package.guide_items.hunts
+    assert stored
+    assert any(item.queries for item in stored)
+    for item, hunt in zip(stored, guide.hunts, strict=True):
+        assert (item.id, item.title, item.template_id) == (hunt.id, hunt.title, hunt.template_id)
+        assert item.hypotheses == hunt.hypotheses
+        assert item.requirements == hunt.data_requirements
+        assert item.queries == hunt.detections
+        for query in item.queries:
             assert query.text not in package.hypothesis
+            assert query.verification == 'unverified'

@@ -360,8 +360,9 @@ for the analyst's own tools, not connections or jobs that Insight runs.
 Code is kept separate from report text. There are at most twenty-four examples, four per playbook, each up to
 2,500 characters, 40 lines and 100 columns. Unsupported/oversized code is omitted whole with a notice,
 never shortened into a different query. Markdown fences and PDF monospaced blocks preserve the syntax.
-Saved package hypotheses keep bounded prose and selected methods, with an explicit notice to use the live
-guide or full Markdown/PDF for query code. The package's 10,000-character text limit does not truncate code.
+In a new draft, open **Original hunt plan** and expand a hunt to see its hypotheses, data needs and
+exact example queries. Planning-only hunts have no example queries. A saved example describes what the
+guide showed when saved. Check your current logs, permissions and field names before using it.
 
 Primary schema and workflow references: [Defender tables](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables),
 [Splunk CIM Endpoint](https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint),
@@ -429,9 +430,10 @@ identifier. User text cannot add HTML or Markdown sections. The same text caps a
 lose their annotations. No source is opened, imported or executed by rendering a guide.
 [Design and bounds](adr/0072-copyable-guide-references.md).
 
-Saving rebuilds the guide using the evidence visible at that moment; it does not freeze the earlier preview.
-The draft stores the guidance in its hypothesis, with a 10,000-character cap and a notice if shortened. Its
-title is capped at 200 characters. Up to 12 techniques, 20 current reports and 100 eligible reviewed
+Saving rebuilds the guide with the evidence visible at that moment. A changed hash requires a fresh review.
+The original plan and guide hash stay together as read-only [guide items](GUIDE_CHANGES.md). Edit the
+separate **Hypothesis** field before publishing to describe what to look for in the shared package.
+The title is capped at 200 characters. Up to 12 techniques, 20 current reports and 100 eligible reviewed
 indicators become structured package items. Only an actor-based guide sets the package's group reference.
 Each new save operation creates a draft; **Open saved package** reopens the draft already saved from the
 current built guide.
