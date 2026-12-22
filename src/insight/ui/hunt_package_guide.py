@@ -98,8 +98,8 @@ def render_plan_changes(changes: tuple[GuideItemChange, ...]) -> None:
             with ui.expansion(f'{action} · {hunt.title}').classes('w-full min-w-0'):
                 _list('Changes', tuple(_FIELDS[field] for field in change.fields))
                 if before:
-                    ui.label('Last review').classes('font-bold')
+                    ui.label('Last review').classes('font-semibold')
                     _hunt(before, f'hunt-plan-before-{index}', change.fields)
                 if after:
-                    ui.label('Current guide').classes('font-bold')
+                    ui.label('Current guide').classes('font-semibold')
                     _hunt(after, f'hunt-plan-after-{index}', change.fields)
