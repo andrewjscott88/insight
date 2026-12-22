@@ -26,7 +26,25 @@ def _row(ref: str, tags: list[str], *, dataset: str = 'empty', missing: bool = F
             'log_sources': {'available': 4, 'shown': 2},
             'references': {'available': 10, 'shown': 3, 'additional_shown': 1},
             'description': {'available_characters': 30, 'complete_shown': False},
+            'runnable_hunts_by_tier': _tiers(silver=1, planning=1, examples=2),
         },
+    }
+
+
+def _tiers(*, silver: int = 0, gold: int = 0, planning: int = 0, examples: int = 0) -> dict[str, Any]:
+    return {
+        'status': 'r21_effective_tier',
+        'printed_hunts': silver + gold + planning,
+        'template_hunts': silver + gold,
+        'planning_only_hunts': planning,
+        'silver': silver,
+        'gold': gold,
+        'silver_examples': examples if silver else 0,
+        'gold_examples': examples if gold and not silver else 0,
+        'silver_template_ids': ['run-key'] * silver,
+        'gold_template_ids': ['scheduled-task'] * gold,
+        'unrated_examples': 0,
+        'queries_executed': False,
     }
 
 
@@ -34,6 +52,7 @@ def test_pooled_pairs_count_each_actor_once_per_tag_without_combining_datasets()
     first = _row('G9001', ['ecrime', 'ransomware'])
     second = _row('G9002', ['ecrime'])
     second['metrics'].update(playbooks=0, query_examples=0, query_examples_by_language={})
+    second['metrics']['runnable_hunts_by_tier'] = _tiers(planning=1)
     second['metrics']['techniques'] = {'available': 20, 'shown': 0, 'playbook_covered': 0}
     second['metrics']['description'] = {'available_characters': 0, 'complete_shown': None}
     third = _row('G9003', ['ecrime'], missing=True)
@@ -62,11 +81,19 @@ def test_pooled_pairs_count_each_actor_once_per_tag_without_combining_datasets()
         'incomplete_shown': 1,
         'not_applicable': 1,
     }
+    # Printed hunts by current R21 tier, pooled over built guides; planning hunts carry no tier.
     assert crime['runnable_hunts_by_tier'] == {
-        'status': 'unverified_pending_r21',
-        'silver': None,
-        'gold': None,
-        'unrated_examples': 2,
+        'status': 'r21_effective_tier',
+        'guides': 2,
+        'guides_with_tiered_hunts': 1,
+        'printed_hunts': 3,
+        'template_hunts': 1,
+        'planning_only_hunts': 2,
+        'silver': 1,
+        'gold': 0,
+        'silver_examples': 2,
+        'gold_examples': 0,
+        'unrated_examples': 0,
         'queries_executed': False,
     }
     assert empty['by_archetype']['ransomware']['actor_ids'] == ['G9001']

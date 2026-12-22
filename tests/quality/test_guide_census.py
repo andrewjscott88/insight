@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import socket
 import subprocess
 import sys
+import textwrap
+import time
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,7 +17,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from scripts import guide_tiers
 from scripts import measure_hunt_guides as measure
+from scripts.guide_archetypes import summarize_coverage
+from scripts.guide_tiers import hunt_tiers, template_tiers
 from sqlalchemy import select
 from tests.quality.fixture_db import (
     FIXED_NOW,
@@ -26,9 +32,15 @@ from tests.quality.fixture_db import (
     subjects,
 )
 
-from insight.hunt_guide import GuideQuery, GuideSection, HuntGuide
+from insight.hunt_events import latest
+from insight.hunt_guide import GuideQuery, GuideSection, HuntGuide, LegacyPlaybookSection
+from insight.hunt_guide_hunts import DetectionExample, Hypothesis, PlannedHunt
 from insight.hunt_guide_sources import catalog_sources, source_line
-from insight.models import AuditEvent, Document
+from insight.hunt_queries import TEMPLATES
+from insight.hunt_verify import current_evidence
+from insight.models import ActorDocument, AuditEvent, Document, DocumentTechnique
+from insight.services import fold
+from insight.services.hunt_guides import _guide_parts
 from insight.threat_library import Detection, TechniqueContext
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,8 +70,10 @@ def test_catalog_citation_count_requires_its_complete_bounded_source_row() -> No
 
 def test_full_census_is_deterministic_across_processes_and_covers_every_subject(tmp_path: Path) -> None:
     """Regression: picker limits must not silently reduce the census to 50 actors or software items."""
+    started = time.monotonic()
     result = measure.census()
-    assert result['format'] == 'insight-guide-census-3'
+    assert time.monotonic() - started < measure.MAX_SECONDS
+    assert result['format'] == 'insight-guide-census-4'
     output = tmp_path / 'census.json'
     process = subprocess.run(
         [sys.executable, str(ROOT / 'scripts/measure_hunt_guides.py'), '--output', str(output)],
@@ -101,10 +115,13 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
             assert 0 <= score['score'] <= 55
             assert score['score_units'] == sum(part['score_units'] for part in score['components'].values())
             tiers = metrics['runnable_hunts_by_tier']
-            assert tiers['gold'] is None
-            assert tiers['silver'] is None
+            assert tiers['status'] == 'r21_effective_tier'
+            assert tiers['gold'] == tiers['gold_examples'] == 0  # no gold review has been recorded
+            assert tiers['silver'] == tiers['template_hunts'] == len(tiers['silver_template_ids'])
+            assert tiers['silver_examples'] == metrics['query_examples']
+            assert tiers['unrated_examples'] == 0
+            assert tiers['printed_hunts'] == tiers['template_hunts'] + tiers['planning_only_hunts']
             assert not tiers['queries_executed']
-            assert tiers['unrated_examples'] == metrics['query_examples']
             assert metrics['log_sources']['shown'] <= metrics['log_sources']['available']
             assert metrics['references']['shown'] <= metrics['references']['available']
             if row['kind'] in ('actor', 'software'):
@@ -118,15 +135,16 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
         for row in rows
         if row['ref'] in ('G1045', 'G0046', 'telecommunications')
     }
-    for dataset, kind, ref, playbooks, covered, available, points in (
-        ('empty', 'actor', 'G1045', 1, 1, 58, 55),
-        ('empty', 'actor', 'G0046', 2, 3, 67, 55),
-        ('empty', 'industry', 'telecommunications', 0, 0, 319, 15),
-        ('seeded', 'actor', 'G1045', 2, 2, 74, 55),
-        ('seeded', 'actor', 'G0046', 2, 3, 80, 55),
-        ('seeded', 'industry', 'telecommunications', 0, 0, 325, 15),
+    for dataset, kind, ref, playbooks, covered, available, points, silver in (
+        ('empty', 'actor', 'G1045', 1, 1, 58, 55, ['password-filter']),
+        ('empty', 'actor', 'G0046', 2, 3, 67, 55, ['encoded-powershell', 'run-key']),
+        ('empty', 'industry', 'telecommunications', 0, 0, 319, 15, []),
+        ('seeded', 'actor', 'G1045', 2, 2, 74, 55, ['encoded-powershell', 'run-key']),
+        ('seeded', 'actor', 'G0046', 2, 3, 80, 55, ['encoded-powershell', 'run-key']),
+        ('seeded', 'industry', 'telecommunications', 0, 0, 325, 15, []),
     ):
         sample = worked[dataset, kind, ref]
+        assert sample['runnable_hunts_by_tier']['silver_template_ids'] == silver
         assert sample['playbooks'] == playbooks
         assert sample['techniques']['playbook_covered'] == covered
         assert sample['techniques']['available'] == available
@@ -152,6 +170,242 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
         for row in rows
         if row['kind'] != 'actor'
     )
+    _assert_tier_totals(result)
+
+
+# guides, with silver/gold hunts, printed hunts, template hunts, planning-only hunts, silver, silver examples
+EXPECTED_TIERS = {
+    'empty': {
+        'actor': (178, 129, 261, 212, 49, 212, 848),
+        'industry': (15, 0, 15, 0, 15, 0, 0),
+        'software': (842, 0, 842, 0, 842, 0, 0),
+        'theme': (13, 0, 13, 0, 13, 0, 0),
+        **dict.fromkeys(SAVED_KINDS, (0, 0, 0, 0, 0, 0, 0)),
+    },
+    'seeded': {
+        'actor': (178, 178, 392, 392, 0, 392, 1568),
+        'industry': (15, 0, 15, 0, 15, 0, 0),
+        'software': (842, 0, 842, 0, 842, 0, 0),
+        'theme': (13, 0, 13, 0, 13, 0, 0),
+        **dict.fromkeys(SAVED_KINDS, (1, 0, 1, 0, 1, 0, 0)),
+    },
+}
+
+
+def _assert_tier_totals(result: dict[str, Any]) -> None:
+    """R01: printed hunts by current R21 tier for all nine kinds on both databases."""
+    state = result['tiers']
+    assert state['log_events'] == 8
+    assert state['effective'] == {'bronze': 0, 'silver': 8, 'gold': 0}
+    assert state['hidden_templates'] == []
+    assert len(state['printed_templates']) == 8
+    assert all(item['hidden_reason'] is None and item['printed'] for item in state['templates'].values())
+    assert {item['eligible_tier'] for item in state['templates'].values()} == {'gold'}
+    keys = ('guides', 'guides_with_tiered_hunts', 'printed_hunts', 'template_hunts', 'planning_only_hunts')
+    for dataset, kinds in EXPECTED_TIERS.items():
+        by_kind = result['tier_summary'][dataset]['by_kind']
+        assert set(by_kind) == set(kinds)
+        assert len(kinds) == 9
+        for kind, expected in kinds.items():
+            block = by_kind[kind]
+            assert (*(block[key] for key in keys), block['silver'], block['silver_examples']) == expected
+            assert block['gold'] == block['gold_examples'] == block['unrated_examples'] == 0
+        overall = result['tier_summary'][dataset]['all']
+        assert overall['silver'] == sum(block[5] for block in kinds.values())
+        assert (
+            result['archetype_summary']['by_dataset'][dataset]['by_archetype']['ics'][
+                'runnable_hunts_by_tier'
+            ]['status']
+            == 'r21_effective_tier'
+        )
+
+
+def test_mixed_gold_and_silver_hunts_count_as_one_tiered_guide() -> None:
+    """Keep hunt and example counts distinct without recording a gold review."""
+    hypotheses = (Hypothesis('Review synthetic evidence.'),)
+
+    def template_hunt(key: str, count: int) -> PlannedHunt:
+        examples = tuple(
+            DetectionExample(f'{key}-{i}', 'Example', 'spl', f'index={key}{i}') for i in range(count)
+        )
+        return PlannedHunt(key, key, hypotheses, template_id=key, detections=examples)
+
+    hunts = (
+        template_hunt('zulu', 1),
+        template_hunt('bravo', 3),
+        template_hunt('alpha', 3),
+        PlannedHunt('plan', 'Planning only', hypotheses),
+    )
+    sections = tuple(
+        LegacyPlaybookSection(
+            hunt.title, (), tuple(GuideQuery(d.title, d.language, d.text) for d in hunt.detections)
+        )
+        for hunt in hunts
+        if hunt.template_id
+    )
+    guide = HuntGuide(
+        'actor',
+        'G9001',
+        'Synthetic guide',
+        'Mixed tiers',
+        'CLEAR',
+        FIXED_NOW.isoformat(),
+        sections,
+        hunts=hunts,
+    )
+    tiers = {'alpha': 'gold', 'bravo': 'silver', 'zulu': 'gold'}
+    with isolated_catalog() as catalog:
+        metrics = measure.metrics(guide, Subject('actor', guide.ref), (), catalog, tiers=tiers)
+    counts = {
+        'status': 'r21_effective_tier',
+        'printed_hunts': 4,
+        'template_hunts': 3,
+        'planning_only_hunts': 1,
+        'silver': 1,
+        'gold': 2,
+        'silver_examples': 3,
+        'gold_examples': 4,
+        'unrated_examples': 0,
+        'queries_executed': False,
+    }
+    assert metrics['runnable_hunts_by_tier'] == {
+        **counts,
+        'silver_template_ids': ['bravo'],
+        'gold_template_ids': ['alpha', 'zulu'],
+    }
+    rows = [
+        {
+            'dataset': 'seeded',
+            'kind': guide.kind,
+            'ref': guide.ref,
+            'status': 'built',
+            'archetypes': ['ecrime'],
+            'metrics': metrics,
+        }
+    ]
+    expected = {**counts, 'guides': 1, 'guides_with_tiered_hunts': 1}
+    summary = guide_tiers.summarize_tiers(rows)['seeded']
+    assert summary['all'] == summary['by_kind']['actor'] == expected
+    archetypes = summarize_coverage(rows)['by_dataset']['seeded']['by_archetype']
+    assert archetypes['ecrime']['runnable_hunts_by_tier'] == expected
+
+
+def _amber_report(db: Any, technique_ids: list[str]) -> None:
+    """A report above the census limit, tagged with every template technique and linked to one actor."""
+    when = '2026-12-02T12:00:00+00:00'
+    body = 'Synthetic AMBER census report. ' + ' '.join(technique_ids)
+    digest = hashlib.sha256(body.encode()).hexdigest()
+    report = fixture_id('amber-report')
+    db.add(
+        Document(
+            id=report, fingerprint=digest, content_hash=digest, title='Hidden synthetic report', body=body,
+            source_name='Synthetic census fixture', tlp='AMBER', created_at=when, search_text=fold(body),
+        )
+    )  # fmt: skip
+    db.flush()
+    for tid in technique_ids:
+        db.add(
+            DocumentTechnique(
+                id=fixture_id(f'amber-tag:{tid}'), document_id=report, technique_id=tid, source='report',
+                status='tagged', evidence=tid, actor='test:census', created_at=when,
+            )
+        )  # fmt: skip
+    db.add(
+        ActorDocument(
+            id=fixture_id('amber-actor'), group_ref='G1045', document_id=report, tlp='AMBER',
+            note='Synthetic association only.', created_at=when, actor='test:census',
+        )
+    )  # fmt: skip
+    db.flush()
+
+
+def test_hidden_tlp_evidence_cannot_add_or_change_tiered_hunts() -> None:
+    """Regression: an AMBER report must not change what a CLEAR census counts as printed hunts."""
+    tiers = measure.template_tier_map(template_tiers())
+    technique_ids = sorted({tid for template in TEMPLATES for tid in template.technique_ids})
+    with isolated_catalog() as catalog, fixture_db(catalog, seeded=True, now=FIXED_NOW) as db:
+        before = hunt_tiers(_guide_parts(db, 'actor', 'G1045', max_tlp='CLEAR', now=FIXED_NOW)[0], tiers)
+        _amber_report(db, technique_ids)
+        after = hunt_tiers(_guide_parts(db, 'actor', 'G1045', max_tlp='CLEAR', now=FIXED_NOW)[0], tiers)
+        visible = hunt_tiers(_guide_parts(db, 'actor', 'G1045', max_tlp='AMBER', now=FIXED_NOW)[0], tiers)
+    assert after == before
+    assert visible['silver_template_ids'] != before['silver_template_ids']  # the hidden report matters
+
+
+STALE = """
+import json, sys
+import insight.hunt_verify as verify
+documents = dict(verify.current_evidence())
+documents['run-key'] = {**documents['run-key'], 'template_sha256': '0' * 64}
+verify.current_evidence = lambda: documents
+import insight.hunt_events  # binds the stale evidence before the guide projection is built
+from scripts import measure_hunt_guides as measure
+from tests.quality.fixture_db import subjects
+keep = {'G1045', 'G0046', 'telecommunications'}
+measure.subjects = lambda catalog: tuple(
+    s for s in subjects(catalog) if s.ref in keep or s.kind == 'document'
+)
+result = measure.census()
+print(json.dumps({'tiers': result['tiers'], 'summary': result['tier_summary'],
+                  'ids': sorted({i for r in result['guides'] if r['metrics']
+                                 for i in r['metrics']['runnable_hunts_by_tier']['silver_template_ids']})}))
+"""
+
+
+def test_stale_evidence_hides_the_template_from_guides_and_counts() -> None:
+    """R21's gate runs at import, so stale evidence is planted before Insight builds its projection."""
+    process = subprocess.run(
+        [sys.executable, '-c', textwrap.dedent(STALE)],
+        cwd=ROOT,
+        env={**os.environ, 'PYTHONPATH': os.pathsep.join((str(ROOT / 'src'), str(ROOT)))},
+        capture_output=True,
+        text=True,
+        timeout=125,
+        check=True,
+    )
+    result = json.loads(process.stdout)
+    run_key = result['tiers']['templates']['run-key']
+    assert (run_key['recorded_tier'], run_key['effective_tier'], run_key['printed']) == (
+        'silver',
+        'bronze',
+        False,
+    )
+    assert run_key['hidden_reason'] == 'stale_evidence'
+    assert result['tiers']['hidden_templates'] == ['run-key']
+    assert result['tiers']['effective'] == {'bronze': 1, 'silver': 7, 'gold': 0}
+    assert 'run-key' not in result['ids']
+    assert 'encoded-powershell' in result['ids']
+    assert result['ids'] == ['encoded-powershell', 'password-filter']
+    # G1045 regains a slot: password-filter is selected in place of the hidden run-key hunt.
+    assert result['summary']['seeded']['by_kind']['actor']['silver'] == 3
+
+
+def test_census_refuses_a_printed_hunt_without_a_current_tier() -> None:
+    with isolated_catalog() as catalog, fixture_db(catalog, seeded=True, now=FIXED_NOW) as db:
+        guide = _guide_parts(db, 'actor', 'G1045', max_tlp='CLEAR', now=FIXED_NOW)[0]
+    tiers = measure.template_tier_map(template_tiers())
+    with pytest.raises(RuntimeError, match='without a current silver or gold tier'):
+        hunt_tiers(guide, {**tiers, 'run-key': 'bronze'})
+    with pytest.raises(RuntimeError, match='without a current silver or gold tier'):
+        hunt_tiers(guide, {})
+
+
+def test_hidden_reasons_and_projection_disagreement(monkeypatch: pytest.MonkeyPatch) -> None:
+    event = latest('run-key')
+    assert event is not None
+    assert guide_tiers._hidden_reason('run-key', 'silver', 'silver') is None
+    assert guide_tiers._hidden_reason('run-key', 'bronze', 'silver') == 'metadata_not_printable'
+    monkeypatch.setattr(guide_tiers, 'latest', lambda _: None)
+    assert guide_tiers._hidden_reason('run-key', 'silver', 'bronze') == 'bronze'
+    monkeypatch.setattr(guide_tiers, 'latest', lambda _: event)
+    assert guide_tiers._hidden_reason('run-key', 'silver', 'bronze') == 'evidence_no_longer_supports_tier'
+    stale = {**current_evidence(), 'run-key': {'changed': True}}
+    monkeypatch.setattr(guide_tiers, 'current_evidence', lambda: stale)
+    assert guide_tiers._hidden_reason('run-key', 'silver', 'bronze') == 'stale_evidence'
+    monkeypatch.undo()
+    monkeypatch.setattr(guide_tiers, 'TEMPLATES', ())
+    with pytest.raises(RuntimeError, match='disagree with current R21 tiers'):
+        template_tiers()
 
 
 def test_metrics_count_printed_values_against_uncapped_sources() -> None:

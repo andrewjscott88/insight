@@ -53,11 +53,12 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   Added-date windows and unknown activity dates remain distinct. Daily ADR 0033 half-life weights mark
   otherwise eligible stale values as retro-hunt only; current hashes and saved comparisons retain those
   facts. Existing expiry and TLP controls remain. [ADR 0084](adr/0084-precision-first-guide-indicators.md).
-- [ ] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)), partial: the
+- [x] **R01** ([#156](https://github.com/andrewjscott88/insight/issues/156)): the
   [offline guide census](TESTING.md#hunt-guide-census-r01) measures every bundled catalog subject and five
   saved-evidence samples on both empty and seeded in-memory databases. It records gaps before display caps
   and preserves explicit missing-subject results. Fixed-time output is repeatable and the full census has
-  a 120-second execution budget. The census still lacks counts by R21 tier, so #156 stays open.
+  a 120-second execution budget. Format 4 counts printed hunts by current R21 tier for all nine kinds and
+  lists hidden templates with reasons; scoring and exports are unchanged.
 - [ ] **R02** ([#157](https://github.com/andrewjscott88/insight/issues/157)), partial:
   [versioned documentation scoring](THREAT_HUNT.md#partial-guide-quality-score-r02) reports per-guide
   and per-kind results with explicit denominators and missing-evidence reasons. All six weights remain

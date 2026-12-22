@@ -10,6 +10,14 @@
 
 ### Added
 
+- **R01 complete:** the guide census (format `insight-guide-census-4`) counts the hunts each guide actually
+  prints by their current R21 tier, for all nine guide kinds on the empty and seeded databases. It lists
+  every template's tier state and why any template is hidden (bronze, stale evidence or unsupported
+  evidence). It also stops if a printed hunt lacks a current silver or gold tier. Today all eight templates
+  are silver and none is gold. Only actor guides print template hunts: 212 silver hunts with 848 examples on
+  the empty database, and 392 with 1,568 on the seeded one. Scoring, guide exports and gold approvals are
+  unchanged. [Census](docs/TESTING.md#hunt-guide-census-r01).
+
 - **R21:** hunt templates now have evidence-bound tiers, and only silver and gold hunts print. Silver means
   every printed query passes Insight's closed-subset syntax check and every field exists in a pinned schema
   profile (Defender tables, Splunk CIM 6.3, Sysmon event 7, ECS 9.1.0). Gold also needs every synthetic
