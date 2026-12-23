@@ -138,7 +138,7 @@ These starters do not change narrow report-to-theme matching and are not verifie
 - [x] **R30** ([#173](https://github.com/andrewjscott88/insight/issues/173)) adds a metadata-only
   [inventory API and YAML import](API_GUIDE.md#telemetry-inventory). Each environment records available
   backends, products, platforms, data components, coverage, retention and owners under hunt package
-  access rules. [ADR 0090](adr/0090-telemetry-inventory.md).
+  access rules. [ADR 0091](adr/0091-telemetry-inventory.md).
 
 - [x] **R39** ([#181](https://github.com/andrewjscott88/insight/issues/181)) stores the original guide hash,
   hypotheses, exact example queries and requirements as read-only [package items](GUIDE_CHANGES.md).

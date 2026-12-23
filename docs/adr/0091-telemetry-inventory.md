@@ -1,4 +1,4 @@
-# ADR 0090. Telemetry inventory for hunt planning
+# ADR 0091. Telemetry inventory for hunt planning
 
 - Accepted on 23 December 2026
 - R30, [issue #173](https://github.com/andrewjscott88/insight/issues/173)

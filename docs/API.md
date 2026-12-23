@@ -705,7 +705,7 @@ participates in each current guide's content hash; a daily transition or source 
 
 ## Telemetry inventory
 
-The [inventory](adr/0090-telemetry-inventory.md) records what an environment has available for
+The [inventory](adr/0091-telemetry-inventory.md) records what an environment has available for
 hunt planning. Supply metadata only. Never put event text, credentials or queries in a name.
 Insight does not connect to a backend, collect logs or verify these declarations.
 
