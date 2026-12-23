@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import re
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
+from functools import cache
+from importlib.resources import files
 from typing import Annotated, Any, Literal, Self, get_args
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import (
+    AfterValidator,
     AliasChoices,
     BaseModel,
     ConfigDict,
@@ -24,6 +28,8 @@ from pydantic import (
 from .egress import effective, never_allowed
 from .extraction import Kind
 from .flags import FLAGS, Flag
+from .hunt_template_schema import Key as TelemetryFamily
+from .hunt_template_schema import QueryLanguage
 from .operator_endpoints import valid_collection_id
 from .source_registry import Reuse
 
@@ -604,6 +610,110 @@ class HuntPackageUpdate(BaseModel):
     @classmethod
     def not_blank(cls, value: str | None) -> str | None:
         return None if value is None else _not_blank(value)
+
+
+MAX_TELEMETRY_BACKENDS = 32
+MAX_TELEMETRY_SOURCES = 256
+
+
+def _inventory_label(value: str) -> str:
+    """Short names only. Allow package-style TLP markings, never multiline text, URIs or assignments."""
+    plain = _TLP_MARKING.sub('TLP', value)
+    if not value.isprintable() or value != value.strip() or not re.fullmatch(r'[^\W_][\w .()+-]*', plain):
+        raise ValueError('Expected a short inventory label')
+    return value
+
+
+@cache
+def _component_ids() -> frozenset[str]:
+    # Match the hunt templates against the same pinned snapshot even with an older synced library.
+    snapshot = files('insight').joinpath('data/actors.json')
+    return frozenset(json.loads(snapshot.read_text(encoding='utf-8'))['data_components'])
+
+
+def _known_component(value: str) -> str:
+    if value not in _component_ids():
+        raise ValueError('Unknown ATT&CK data component')
+    return value
+
+
+def _distinct_labels(values: list[str]) -> list[str]:
+    if len({v.casefold() for v in values}) != len(values):
+        raise ValueError('Repeated inventory label')
+    return values
+
+
+_InventoryName = Annotated[str, Field(max_length=120), AfterValidator(_inventory_label)]
+_PlatformName = Annotated[str, Field(max_length=80), AfterValidator(_inventory_label)]
+_Component = Annotated[str, Field(pattern=r'^DC[0-9]{4}$'), AfterValidator(_known_component)]
+_Components = Annotated[
+    list[_Component], Field(min_length=1, max_length=128), AfterValidator(_distinct_labels)
+]
+_Platforms = Annotated[
+    list[_PlatformName], Field(min_length=1, max_length=32), AfterValidator(_distinct_labels)
+]
+_Coverage = Annotated[int, Field(ge=0, le=100)]
+_Retention = Annotated[int, Field(ge=0, le=36_500)]
+_Profile = Annotated[str, Field(pattern=r'^[A-Za-z][A-Za-z0-9._-]*$', max_length=80)]
+_BackendLanguage = QueryLanguage | Literal['elastic-esql']
+
+
+class _InventoryInput(BaseModel):
+    model_config = ConfigDict(extra='forbid', frozen=True, strict=True, hide_input_in_errors=True)
+
+
+class _InventoryUpdate(_InventoryInput):
+    @model_validator(mode='after')
+    def _provided(self) -> Self:
+        if not self.model_fields_set or any(getattr(self, k) is None for k in self.model_fields_set):
+            raise ValueError('Supply at least one field and omit unchanged fields')
+        return self
+
+
+class TelemetryBackendInput(_InventoryInput):
+    language: _BackendLanguage
+    schema_profile: _Profile
+    tlp: TLP = 'CLEAR'
+
+
+class TelemetryBackendUpdate(_InventoryUpdate):
+    language: _BackendLanguage | None = None
+    schema_profile: _Profile | None = None
+    tlp: TLP | None = None
+
+
+class TelemetrySourceInput(_InventoryInput):
+    telemetry_family: TelemetryFamily
+    product: _InventoryName
+    data_components: _Components
+    platforms: _Platforms
+    coverage_percent: _Coverage
+    retention_days: _Retention
+    owner: _InventoryName
+    tlp: TLP = 'CLEAR'
+
+
+class TelemetrySourceUpdate(_InventoryUpdate):
+    telemetry_family: TelemetryFamily | None = None
+    product: _InventoryName | None = None
+    data_components: _Components | None = None
+    platforms: _Platforms | None = None
+    coverage_percent: _Coverage | None = None
+    retention_days: _Retention | None = None
+    owner: _InventoryName | None = None
+    tlp: TLP | None = None
+
+
+class TelemetryEnvironmentInput(_InventoryInput):
+    name: _InventoryName
+    tlp: TLP = DEFAULT_TLP
+    backends: list[TelemetryBackendInput] = Field(default_factory=list, max_length=MAX_TELEMETRY_BACKENDS)
+    sources: list[TelemetrySourceInput] = Field(default_factory=list, max_length=MAX_TELEMETRY_SOURCES)
+
+
+class TelemetryEnvironmentUpdate(_InventoryUpdate):
+    name: _InventoryName | None = None
+    tlp: TLP | None = None
 
 
 class CriterionInput(BaseModel):

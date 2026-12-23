@@ -6,7 +6,8 @@ fixture, so a migration that breaks real user data fails CI long before it reach
 The database is written through the normal services (not raw SQL) and exercises every table: demo reports,
 a KEV entry with a publisher edit (revisions), an RSS item, a reviewed manual report with an accepted
 observation, a note and a verdict, a watch term, a source run, a cached enrichment, a schedule, a queued job,
-a remembered feed download, an API key and a signed-in session (their secrets are thrown away), and
+a remembered feed download, an API key and a signed-in session (their secrets are thrown away), a
+telemetry inventory (one environment, backend and source), and
 threat-guide records (an actor, a report link, an industry decision, a rule and its link, a hunt and a check).
 All data is synthetic. Only the MFA pairing is left out: it would put an authenticator secret in the
 repository.
@@ -56,6 +57,9 @@ from insight.schemas import (
     SightingInput,
     SoftwareLinkInput,
     SourceRatingInput,
+    TelemetryBackendInput,
+    TelemetryEnvironmentInput,
+    TelemetrySourceInput,
     ThreatLinkInput,
 )
 
@@ -284,6 +288,24 @@ def build(path: Path) -> None:
             services.publish_hunt_package(db, hunt_package.id)
             # Explicit reviewed guide history is forward-only (migration 0038).
             services.create_hunt_package_from_guide(db, 'document', manual.id, max_tlp='AMBER')
+            services.create_telemetry_environment(
+                db,
+                TelemetryEnvironmentInput(
+                    name='Example',
+                    backends=[TelemetryBackendInput(language='spl', schema_profile='CIM')],
+                    sources=[
+                        TelemetrySourceInput(
+                            telemetry_family='process',
+                            product='Sysmon',
+                            data_components=['DC0032'],
+                            platforms=['Windows'],
+                            coverage_percent=80,
+                            retention_days=30,
+                            owner='SOC',
+                        )
+                    ],
+                ),
+            )
             # Public snapshots and durable collection prerequisites (migration 0034).
             services.publish_digest_edition(db, 'daily', max_tlp='CLEAR', now=when, timezone='UTC')
             services.set_digest_schedule(db, 'daily', enabled=True, at=when - timedelta(seconds=1))

@@ -39,6 +39,11 @@
   exports, tiers and approvals are unchanged. [Formulas](docs/THREAT_HUNT.md#guide-quality-score-r02);
   [ADR 0088](docs/adr/0088-evidence-guide-quality-score.md).
 
+- **Telemetry inventory (R30)** adds an [API and YAML import](docs/API_GUIDE.md#telemetry-inventory)
+  for the backends and data sources available in each environment. It stores metadata only and uses
+  hunt package permissions and sharing labels. **Upgrade note** — back up before upgrading. Migration
+  `0039` creates three empty tables. Downgrading drops those tables and their inventory records.
+
 - **R01 complete:** the guide census (format `insight-guide-census-4`) counts the hunts each guide actually
   prints by their current R21 tier, for all nine guide kinds on the empty and seeded databases. It lists
   every template's tier state and why any template is hidden (bronze, stale evidence or unsupported

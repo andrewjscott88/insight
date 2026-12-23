@@ -143,7 +143,9 @@ telemetry execution inside Insight.
 
 **P4 Tailoring and feedback**
 
-- [ ] [#173](https://github.com/andrewjscott88/insight/issues/173) **R30** (L) Telemetry inventory model. Depends on: R17.
+- [x] [#173](https://github.com/andrewjscott88/insight/issues/173) **R30** (L) Telemetry inventory model. Depends on: R17.
+  [Inventory API and YAML import](docs/API_GUIDE.md#telemetry-inventory) record backend and source
+  metadata per environment with the same access and TLP rules as hunt packages.
 - [ ] [#174](https://github.com/andrewjscott88/insight/issues/174) **R31** (M) Can't-run flags per hunt. Depends on: R30, R18.
 - [ ] [#175](https://github.com/andrewjscott88/insight/issues/175) **R32** (L) Exposure-aware ranking. Depends on: R30, R08.
 - [ ] [#150](https://github.com/andrewjscott88/insight/issues/150) **R33** (L) Hunt results contract and endpoint. Depends on: R17.
@@ -155,7 +157,7 @@ telemetry execution inside Insight.
 - [ ] [#178](https://github.com/andrewjscott88/insight/issues/178) **R36** (M) Environment-aware builder. Depends on: R31. Also covers RM-70: a readiness panel (ready, partial or missing with the reason, a score, a "what to enable" list, a "show only hunts I can run" filter).
 - [x] [#179](https://github.com/andrewjscott88/insight/issues/179) **R37** (S) Coverage panel. Scope, exact
   shown-playbook counts, distinct cap reasons and a current-access full list for every guide kind.
-  Local readiness still needs the R30 inventory and R36 assessment. [Contract](docs/HUNT_GUIDE_COVERAGE.md).
+  Local readiness still needs R31 and R36. [Contract](docs/HUNT_GUIDE_COVERAGE.md).
 - [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
 - [x] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
   [Saved guide items](docs/GUIDE_CHANGES.md) retain the original hash and per-hunt hypotheses, queries

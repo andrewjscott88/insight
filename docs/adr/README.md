@@ -90,3 +90,4 @@ superseded ones are marked, never deleted.
 | [0088](0088-evidence-guide-quality-score.md) | Evidence-based Guide Quality Score: query-bound R21 verification, structured relevance and dated freshness | Accepted |
 | [0089](0089-structured-guide-packages.md) | Immutable saved hunt items and field comparisons in guide-backed packages | Accepted |
 | [0090](0090-guide-quality-regression-gate.md) | CI regression gate on hunt-guide quality: exact shares, per-kind GQS means and golden template identity against a reviewed baseline | Accepted |
+| [0091](0091-telemetry-inventory.md) | Environment inventories for hunt planning, with metadata only and package-level access rules | Accepted |
