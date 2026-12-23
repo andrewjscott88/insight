@@ -75,6 +75,7 @@ async def test_a_daily_age_change_requires_another_review_before_download(
     await _build(user)
     with user.scope(marker='hunt-guide-preview'):
         await user.should_see('Review before use.')
+        await user.should_not_see('Retro-hunt only')
     downloads = record_downloads(user, monkeypatch)
     current += timedelta(days=1)
     await user.should_see(marker='hunt-guide-markdown')
@@ -82,5 +83,8 @@ async def test_a_daily_age_change_requires_another_review_before_download(
     await user.should_see('The guide changed.', retries=50)
     await user.should_see('Indicator selection changed.')
     assert not downloads
+    # The warning can arrive before NiceGUI replaces the old preview. Wait for the new text
+    # before entering the scope, then verify that it belongs to the refreshed guide.
+    await user.should_see('Retro-hunt only')
     with user.scope(marker='hunt-guide-preview'):
         await user.should_see('Retro-hunt only')

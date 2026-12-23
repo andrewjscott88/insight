@@ -12,9 +12,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..attack import technique
-from ..models import DetectionRule, Document, Entity, HuntPackage, HuntPackageItem
-from ..schemas import HuntPackageStatusFilter
+from ..hunt_guide_changes import GuidePackageItems
+from ..models import DetectionRule, Document, Entity, HuntGuideSnapshot, HuntPackage, HuntPackageItem
+from ..schemas import HuntPackageStatusFilter, most_restrictive
 from .actors import resolve_group
+from .hunt_snapshot_access import _package_labels, _read_capture
 from .tlp import visible_levels
 
 MAX_HUNT_PACKAGES: Final = 200
@@ -62,16 +64,35 @@ class HuntPackageView:
     published_at: str | None
     created_by: str
     items: tuple[HuntPackageItemView, ...]
+    guide_items: GuidePackageItems | None = None
 
 
-def _package(db: Session, package_id: str, max_tlp: str | None, *, lock: bool = False) -> HuntPackage:
-    stmt = select(HuntPackage).where(
-        HuntPackage.id == package_id, HuntPackage.tlp.in_(visible_levels(max_tlp))
+def _package(
+    db: Session, package_id: str, max_tlp: str | None, *, lock: bool = False
+) -> tuple[HuntPackage, GuidePackageItems | None, str]:
+    """The current row, the original plan and the current source floor, including for edits."""
+    stmt = (
+        select(HuntPackage)
+        .where(HuntPackage.id == package_id, HuntPackage.tlp.in_(visible_levels(max_tlp)))
+        .execution_options(populate_existing=True)
     )
     found = db.scalar(stmt.with_for_update() if lock else stmt)
     if found is None:
         raise LookupError('No such hunt package')
-    return found
+    # Later reviews only change the comparison baseline. They cannot replace the original plan.
+    table = HuntGuideSnapshot.__table__
+    original = (
+        db.execute(select(table).where(table.c.package_id == package_id, table.c.revision == 1))
+        .mappings()
+        .first()
+    )
+    if original is None:
+        return found, None, 'CLEAR'
+    try:
+        data, current_label = _read_capture(db, dict(original), max_tlp)
+    except LookupError as exc:
+        raise LookupError('No such hunt package') from exc
+    return found, data.guide_items, current_label
 
 
 def _target_of(item: HuntPackageItem) -> str:
@@ -131,17 +152,30 @@ def list_hunt_packages(
     )
     if status != 'all':
         stmt = stmt.where(HuntPackage.status == status)
+    rows = db.execute(stmt.execution_options(populate_existing=True)).all()
+    labels = _package_labels(db, [row[0] for row in rows], max_tlp)
     return [
         HuntPackageSummary(
-            p.id, p.title, p.status, p.tlp, p.group_ref, int(t or 0), int(i or 0), int(r or 0), int(d or 0),
-            p.created_at, p.updated_at, p.published_at,
+            p.id,
+            p.title,
+            p.status,
+            labels[p.id],
+            p.group_ref,
+            int(t or 0),
+            int(i or 0),
+            int(r or 0),
+            int(d or 0),
+            p.created_at,
+            p.updated_at,
+            p.published_at,
         )
-        for p, t, i, r, d in db.execute(stmt)
-    ]  # fmt: skip
+        for p, t, i, r, d in rows
+        if p.id in labels
+    ]
 
 
 def get_hunt_package(db: Session, package_id: str, *, max_tlp: str | None = None) -> HuntPackageView:
-    row = _package(db, package_id, max_tlp)
+    row, guide_items, floor = _package(db, package_id, max_tlp)
     items = list(
         db.scalars(
             select(HuntPackageItem)
@@ -164,10 +198,11 @@ def get_hunt_package(db: Session, package_id: str, *, max_tlp: str | None = None
         group_name=group_name,
         status=row.status,
         publication=row.publication,
-        tlp=row.tlp,
+        tlp=most_restrictive(row.tlp, floor),
         created_at=row.created_at,
         updated_at=row.updated_at,
         published_at=row.published_at,
         created_by=row.actor,
         items=tuple(_view(item, names) for item in items),
+        guide_items=guide_items,
     )

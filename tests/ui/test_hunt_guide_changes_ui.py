@@ -50,6 +50,7 @@ async def test_legacy_package_has_no_fabricated_baseline(user: User, ui_env: Sim
             db, HuntPackageInput(title='Older package', hypothesis='A retained plan', tlp='GREEN')
         ).id
     await open_package(user, package_id)
+    await user.should_not_see(marker='hunt-package-plan')
     user.find(marker='hunt-guide-check-changes').click()
     await user.should_see('No guide comparison was saved with this package.')
     await user.should_not_see(marker='hunt-guide-review')
@@ -115,9 +116,9 @@ async def test_hiding_only_a_historical_source_clears_the_cached_comparison_befo
         db.execute(update(Document).where(Document.id == old_id).values(tlp='AMBER'))
     user.find(marker='hunt-guide-current').click()
     await user.should_see('The guide is no longer available as shown. Check its changes again.')
-    with user.scope(marker='hunt-guide-changes'):
-        await user.should_not_see('Guide source')
-        await user.should_not_see(marker='hunt-guide-review')
+    await user.should_not_see(marker='hunt-package-plan')
+    await user.should_not_see(marker='hunt-guide-changes')
+    await user.should_not_see(marker='hunt-guide-review')
     await user.should_not_see(marker='hunt-guide-current-dialog')
     with ui_env.app.state.session_factory() as db:
         assert db.scalar(select(func.count()).select_from(HuntGuideSnapshot)) == 1

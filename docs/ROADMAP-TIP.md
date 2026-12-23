@@ -45,8 +45,9 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   syntax and field checks against pinned Defender, Splunk CIM, Sysmon and ECS profiles. Gold also needs a
   Sigma-subset fixture emulator pass and a named reviewer. Typed promote, demote and reverify events form an
   append-only, hash-chained log bound to evidence hashes, enforced in CI. Only silver and gold print. All eight
-  templates are silver and eligible for gold. Guide exports, census counts and R02 credit still treat examples
-  as unverified until their contracts change. [ADR 0087](adr/0087-hunt-verification-tiers.md).
+  templates are silver and eligible for gold. Exports label examples unverified. The census counts
+  printed hunts by tier. R02 checks the evidence for each printed query before awarding credit.
+  [ADR 0087](adr/0087-hunt-verification-tiers.md).
 - [x] **R22** ([#165](https://github.com/andrewjscott88/insight/issues/165)):
   [precision-first guide indicators](THREAT_HUNT.md#precision-first-indicators-r22) use current accepted
   observations, explicit report-local source exclusions and guide-specific reference-host checks.
@@ -73,7 +74,7 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   full family coverage and verification remain open.
 - [x] **R05** ([#160](https://github.com/andrewjscott88/insight/issues/160)):
   [static, sourced archetype labels](ACTOR_ARCHETYPES.md) cover every one of the 178 bundled groups with
-  one to three tags. Census format 3 groups R01 coverage and partial R02 scores by these overlapping
+  one to three tags. The census groups R01 coverage and R02 scores by these overlapping
   labels, using exact IDs and explicit unknowns. No names, report text or query-verification claims are inferred.
 - [x] **R06** ([#138](https://github.com/andrewjscott88/insight/issues/138)): actor guides retain the shared
   **Behaviours to check** and **Logs and data to gather** sections, alongside their actor playbooks.
@@ -132,7 +133,12 @@ These starters do not change narrow report-to-theme matching and are not verifie
   and a generated JSON Schema. Previews and Markdown/PDF use the validated facts, including when only
   a criterion or guardrail changes. The authenticated schema route is read-only. Legacy JSON remains for
   one transition release with a representation-specific hash. Exports still label examples unverified.
-  R02 scoring does not use R21 template tiers. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
+  R02 scores the printed queries against R21 evidence. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
+
+- [x] **R39** ([#181](https://github.com/andrewjscott88/insight/issues/181)) stores the original guide hash,
+  hypotheses, exact example queries and requirements as read-only [package items](GUIDE_CHANGES.md).
+  Comparisons show which fields changed. Earlier saves keep their original text and history.
+  [ADR 0089](adr/0089-structured-guide-packages.md).
 
 - [x] **R40** ([#182](https://github.com/andrewjscott88/insight/issues/182)):
   [Saved-guide comparisons](GUIDE_CHANGES.md) retain explicit reviewed baselines and show added/removed

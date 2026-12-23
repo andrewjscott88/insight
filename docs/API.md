@@ -717,7 +717,7 @@ is audited on the package.
 | --- | --- | --- |
 | `GET /api/hunt-packages` | `status` (`draft`, `published`, `retired` or `all`; default `all`) | `{hunt_packages: [{id, title, status, tlp, group_ref, techniques, indicators, rules, documents, created_at, updated_at, published_at}]}`, most recently changed first (at most 200); the four counts are items of each kind |
 | `POST /api/hunt-packages` | `{title, hypothesis, group?, tlp?, items?: [{kind, target_id}]}` (`group` an ATT&CK group ID or one of your actor IDs; `tlp` default AMBER; at most 100 items here) | `201` and the package `{id, title, hypothesis, group_ref, status, publication, tlp, created_at, updated_at, published_at, created_by}`, as a draft. Audited as `hunt_package.create` |
-| `GET /api/hunt-packages/{id}` | - | The package with `group_name` and `items: [{id, kind, target_id, name, tlp, added_at, added_by}]` |
+| `GET /api/hunt-packages/{id}` | - | The package with `group_name`, `items: [{id, kind, target_id, name, tlp, added_at, added_by}]` and read-only `guide_items` from the original save, or `null` for older and manual packages |
 | `PATCH /api/hunt-packages/{id}` | Any of `{title, hypothesis, group, tlp}`; `group: null` removes the group | The package. A lower `tlp` stops at the items, the group and the TLP markings in the text. Audited as `hunt_package.update` |
 | `DELETE /api/hunt-packages/{id}` | - | `{deleted}` for a draft or retired package (its items go, what they point to stays); `409` for a published one: retire it first, so hunt tools learn it was withdrawn. Audited as `hunt_package.delete` |
 | `POST /api/hunt-packages/{id}/items` | `{kind, target_id}`: `technique` (`T1059.001`), `indicator` (an indicator ID), `rule` (a rule ID) or `document` (a report ID, as context) | `201` and the item; adding it twice changes nothing. Raises the package label to the item's own. At most 500 items. Audited as `hunt_package.item.add` |
@@ -735,9 +735,16 @@ key grants, and the stricter caller/instance TLP ceiling. Browser writes require
 | Route | Input | Returns |
 | --- | --- | --- |
 | `POST /api/hunt-packages/from-guide` | `{kind, ref, expected_hash}` (one of the nine guide kinds; lowercase 64-digit hash) | `201`, package metadata with its first explicit capture; stale hash `409` |
-| `GET /api/hunt-packages/{id}/guide-changes` | - | `{package_id, available, tlp, before, after, content_changed, expired, deltas, notice}`; legacy packages return `available: false` and no baseline |
+| `GET /api/hunt-packages/{id}/guide-changes` | - | `{package_id, available, tlp, before, after, content_changed, expired, deltas, item_changes, notice}`. Packages without a baseline return `available: false` |
 | `GET /api/hunt-packages/{id}/guide-changes/compare` | `from_hash`, `to_hash` | Same comparison, package-scoped; newest matching stored captures, or a matching live `to_hash` |
 | `POST /api/hunt-packages/{id}/guide-reviews` | `{expected_hash, previous_snapshot_id}` | `201`, capture metadata `{snapshot_id, revision, guide_id, kind, ref, content_hash, guide_schema, created_at, valid_until, captured_tlp}`; audited as `hunt.guide.review` |
+
+The package's `guide_items` contains `guide_hash` and `hunts`. Each hunt has `id`, `title`, `template_id`,
+`hypotheses`, `queries` and `requirements` from the original typed guide. These items stay fixed when the
+package is edited or reviewed. Both comparison routes return `item_changes`, ordered by `hunt_id`, with
+`fields`, `before` and `after` for each changed hunt. An absent side is null. The list is empty for a match
+and null if either capture predates structured items. The package read rechecks the original source
+dependencies. Missing or hidden sources return the same `404` as a missing package.
 
 Each delta is `{kind, added, removed}` for techniques/hunts/sources/indicators; members are
 `{kind, id, label, digest}`. `before`/`after` are capture metadata; live operands have null snapshot ID and

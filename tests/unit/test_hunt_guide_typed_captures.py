@@ -34,6 +34,8 @@ def _legacy_capture(db: Session) -> tuple[str, HuntGuideSnapshot]:
     path = Path(__file__).resolve().parents[1] / 'fixtures/hunt-guide-snapshot-v1.json'
     fixture = json.loads(path.read_text())
     data = decode_snapshot(fixture['payload'], fixture['payload_sha256'])
+    assert data.format == 'insight-guide-snapshot-1'
+    assert data.guide_items is None
     assert data.guide_schema == 'insight-hunt-guide-1'
     assert not data.dependencies
     package = services.create_hunt_package(
@@ -76,8 +78,19 @@ def test_query_free_planning_entries_are_captured_without_inventing_examples(
     assert {member.id for member in captured} == {hunt.id for hunt in guide.hunts}
     assert data.guide_schema == 'insight-hunt-guide-2'
     assert data.content_hash == guide.content_hash
+    assert data.format == 'insight-guide-snapshot-2'
+    items = services.get_hunt_package(db, package.id, max_tlp='GREEN').guide_items
+    assert items is not None
+    assert items == data.guide_items
+    assert items.guide_hash == guide.content_hash
+    for item, hunt in zip(items.hunts, guide.hunts, strict=True):
+        assert item.id == hunt.id
+        assert item.hypotheses == hunt.hypotheses
+        assert item.requirements == hunt.data_requirements
+        assert item.queries == ()
     changes = services.get_hunt_guide_changes(db, package.id, max_tlp='GREEN', now=NOW)
     assert not changes.content_changed
+    assert changes.item_changes == ()
     assert all(not delta.added and not delta.removed for delta in changes.deltas)
 
 
@@ -134,6 +147,13 @@ def test_typed_only_changes_are_hunt_changes_with_unchanged_legacy_queries(
     assert len(hunts.added) == len(hunts.removed) == 1
     assert hunts.added[0].id == hunts.removed[0].id == baseline.hunts[0].id
     assert hunts.added[0].digest != hunts.removed[0].digest
+    if field in {'hypotheses', 'data_requirements'}:
+        assert changes.item_changes is not None
+        (change,) = changes.item_changes
+        assert change.hunt_id == baseline.hunts[0].id
+        assert change.fields == ('requirements' if field == 'data_requirements' else 'hypotheses',)
+    else:
+        assert changes.item_changes == ()
     assert all(not delta.added and not delta.removed for delta in changes.deltas if delta.kind != 'hunts')
     assert (count(db, AuditEvent), count(db, HuntGuideSnapshot), count(db, HuntPackage)) == writes
     db.refresh(row)
@@ -144,7 +164,9 @@ def test_mixed_schema_reads_and_reviews_keep_original_v1_capture_bytes(db: Sessi
     """Regression: introducing typed captures must not rewrite or relabel an actual v1 capture."""
     package_id, old = _legacy_capture(db)
     retained = old.payload, old.payload_sha256, old.content_hash, old.schema_version
+    assert services.get_hunt_package(db, package_id, max_tlp='GREEN').guide_items is None
     changes = services.get_hunt_guide_changes(db, package_id, max_tlp='GREEN', now=NOW)
+    assert changes.item_changes is None
     assert changes.before is not None
     assert changes.after is not None
     assert changes.before.guide_id == changes.after.guide_id
@@ -166,6 +188,9 @@ def test_mixed_schema_reads_and_reviews_keep_original_v1_capture_bytes(db: Sessi
     )
     assert reviewed.revision == 2
     assert reviewed.guide_schema == 'insight-hunt-guide-2'
+    # A new review can be compared with the live guide without backfilling the package's original plan.
+    assert services.get_hunt_guide_changes(db, package_id, max_tlp='GREEN', now=NOW).item_changes == ()
+    assert services.get_hunt_package(db, package_id, max_tlp='GREEN').guide_items is None
     for left, right in ((old.content_hash, reviewed.content_hash), (reviewed.content_hash, old.content_hash)):
         compared = services.compare_hunt_guide_hashes(db, package_id, left, right, max_tlp='GREEN', now=NOW)
         assert compared.before is not None
@@ -173,6 +198,7 @@ def test_mixed_schema_reads_and_reviews_keep_original_v1_capture_bytes(db: Sessi
         assert compared.before.content_hash == left
         assert compared.after.content_hash == right
         assert compared.content_changed
+        assert compared.item_changes is None
     db.refresh(old)
     assert (old.payload, old.payload_sha256, old.content_hash, old.schema_version) == retained
 

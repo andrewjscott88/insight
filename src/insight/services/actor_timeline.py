@@ -15,6 +15,7 @@ from .actor_campaigns import actor_campaigns
 from .actor_reports import _guide_reports
 from .actors import GroupSubject, resolve_group
 from .common import stamp
+from .hunt_snapshot_access import _package_labels
 from .tlp import _visible, visible_levels
 
 MAX_EVENTS = 200
@@ -93,10 +94,14 @@ def _packages(db: Session, subject: GroupSubject, max_tlp: str | None) -> tuple[
             )
             .order_by(HuntPackage.updated_at.desc(), HuntPackage.id)
             .limit(MAX_EVENTS + 1)
+            .execution_options(populate_existing=True)
         )
     )
+    labels = _package_labels(db, rows, max_tlp)
     events = []
     for package in rows:
+        if package.id not in labels:
+            continue
         dates = [('published', package.published_at)]
         if package.status == 'retired':
             dates.append(('retired', package.updated_at))
@@ -111,11 +116,11 @@ def _packages(db: Session, subject: GroupSubject, max_tlp: str | None) -> tuple[
                         'Hunt package',
                         package.id,
                         'explicit group',
-                        most_restrictive(subject.tlp, package.tlp),
+                        most_restrictive(subject.tlp, labels[package.id]),
                         f'Latest recorded {kind} time; earlier publication cycles are not retained.',
                     )
                 )
-    return events, len(rows) > MAX_EVENTS
+    return events, len(labels) > MAX_EVENTS
 
 
 def _sightings(

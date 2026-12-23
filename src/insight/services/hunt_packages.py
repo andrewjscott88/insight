@@ -51,11 +51,11 @@ class HuntPackageConflict(ValueError):
     """The package's status does not allow this (answered with ``409``)."""
 
 
-def _changeable(db: Session, package_id: str, max_tlp: str | None) -> HuntPackage:
-    row = _package(db, package_id, max_tlp, lock=True)
+def _changeable(db: Session, package_id: str, max_tlp: str | None) -> tuple[HuntPackage, str]:
+    row, _, floor = _package(db, package_id, max_tlp, lock=True)
     if row.status == 'retired':
         raise HuntPackageConflict('This hunt package is retired. Publish it again to change it.')
-    return row
+    return row, floor
 
 
 def _item_labels(db: Session, package_id: str) -> list[str]:
@@ -122,7 +122,7 @@ def update_hunt_package(
     db: Session, package_id: str, payload: HuntPackageUpdate, *, max_tlp: str | None = None
 ) -> HuntPackage:
     """Change the title, hypothesis, group or label. Audited as ``hunt_package.update``."""
-    row = _changeable(db, package_id, max_tlp)
+    row, source_floor = _changeable(db, package_id, max_tlp)
     title = payload.title.strip() if payload.title is not None else row.title
     hypothesis = payload.hypothesis.strip() if payload.hypothesis is not None else row.hypothesis
     group_ref, group_label = row.group_ref, 'CLEAR'
@@ -137,7 +137,7 @@ def update_hunt_package(
             group_label = 'CLEAR'
     # An explicit label may lower the package, but never below its items, its group or its text's markings.
     floor = most_restrictive(
-        'CLEAR', group_label, *_item_labels(db, row.id), *tlp_markings(f'{title}\n{hypothesis}')
+        source_floor, group_label, *_item_labels(db, row.id), *tlp_markings(f'{title}\n{hypothesis}')
     )
     label = most_restrictive(payload.tlp if payload.tlp is not None else row.tlp, floor)
     _check_label(label, max_tlp, 'hunt packages')
@@ -164,10 +164,10 @@ def add_hunt_package_item(
     db: Session, package_id: str, payload: HuntPackageItemInput, *, max_tlp: str | None = None
 ) -> HuntPackageItemView:
     """Add a technique, indicator, rule or report (adding it twice changes nothing). Raises the label."""
-    row = _changeable(db, package_id, max_tlp)
+    row, source_floor = _changeable(db, package_id, max_tlp)
     target_id, label = _resolve(db, payload.kind, payload.target_id, max_tlp)
     if _insert(db, row, payload.kind, target_id, label):
-        row.tlp, row.updated_at = most_restrictive(row.tlp, label), now()
+        row.tlp, row.updated_at = most_restrictive(row.tlp, source_floor, label), now()
         detail = {'kind': payload.kind, 'target_id': target_id, 'tlp': label}
         audit(db, 'hunt_package.item.add', row.id, json.dumps(detail, sort_keys=True))
     column = _TARGET_COLUMN[payload.kind]
@@ -192,7 +192,7 @@ def remove_hunt_package_item(
     db: Session, package_id: str, item_id: str, *, max_tlp: str | None = None
 ) -> None:
     """Remove one item. The package keeps its label; a published package keeps at least one huntable item."""
-    row = _changeable(db, package_id, max_tlp)
+    row, source_floor = _changeable(db, package_id, max_tlp)
     item = db.scalar(
         select(HuntPackageItem).where(HuntPackageItem.id == item_id, HuntPackageItem.package_id == row.id)
     )
@@ -204,19 +204,21 @@ def remove_hunt_package_item(
         )
     detail = {'kind': item.kind, 'target_id': _target_of(item), 'tlp': item.tlp}
     db.delete(item)
+    row.tlp = most_restrictive(row.tlp, source_floor)
     row.updated_at = now()
     audit(db, 'hunt_package.item.remove', row.id, json.dumps(detail, sort_keys=True))
 
 
 def publish_hunt_package(db: Session, package_id: str, *, max_tlp: str | None = None) -> HuntPackage:
     """Serve the package over TAXII. Publishing a retired package again gives it new STIX IDs."""
-    row = _package(db, package_id, max_tlp, lock=True)
+    row, _, source_floor = _package(db, package_id, max_tlp, lock=True)
     if row.status == 'published':
-        return row
+        return _refresh_label(db, row, source_floor)
     if not _huntable(db, row.id):
         raise HuntPackageConflict('Add at least one ATT&CK technique, indicator or rule before publishing.')
     if row.status == 'retired':
         row.publication += 1
+    row.tlp = most_restrictive(row.tlp, source_floor)
     row.status, row.published_at = 'published', now()
     row.updated_at = row.published_at
     audit(
@@ -230,18 +232,28 @@ def publish_hunt_package(db: Session, package_id: str, *, max_tlp: str | None = 
 
 def retire_hunt_package(db: Session, package_id: str, *, max_tlp: str | None = None) -> HuntPackage:
     """Withdraw the package: TAXII serves it as revoked, so hunt tools learn it no longer applies."""
-    row = _package(db, package_id, max_tlp, lock=True)
+    row, _, source_floor = _package(db, package_id, max_tlp, lock=True)
     if row.status == 'retired':
-        return row
+        return _refresh_label(db, row, source_floor)
+    row.tlp = most_restrictive(row.tlp, source_floor)
     row.status, row.updated_at = 'retired', now()
     audit(db, 'hunt_package.retire', row.id, row.tlp)
+    return row
+
+
+def _refresh_label(db: Session, row: HuntPackage, floor: str) -> HuntPackage:
+    """An idempotent publish or retire must still return the current sharing label."""
+    label = most_restrictive(row.tlp, floor)
+    if label != row.tlp:
+        row.tlp, row.updated_at = label, now()
+        audit(db, 'hunt_package.update', row.id, json.dumps({'changed': ['tlp'], 'tlp': label}))
     return row
 
 
 def delete_hunt_package(db: Session, package_id: str, *, max_tlp: str | None = None) -> None:
     """Delete a draft or retired package and its items (the techniques, indicators, rules and reports
     stay). Audited as ``hunt_package.delete``."""
-    row = _package(db, package_id, max_tlp, lock=True)
+    row, _, _ = _package(db, package_id, max_tlp, lock=True)
     if row.status == 'published':
         raise HuntPackageConflict('Retire this hunt package first, so hunt tools learn it was withdrawn.')
     audit(

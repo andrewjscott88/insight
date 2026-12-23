@@ -216,7 +216,9 @@ template is treated as bronze and does not print. CI also requires the log to ex
 
 **Current state:** all 32 printed queries pass, so the verifier promoted all eight templates to silver on
 21 December 2026. All 27 fixture cases pass, so all eight are eligible for gold once reviewed. Guide exports
-still label examples `unverified` and the R02 score gives no verification credit; those contracts change separately.
+still label examples `unverified`. The [R02 score](THREAT_HUNT.md#guide-quality-score-r02) checks
+the exact printed queries against current evidence. Silver earns half verification credit and gold
+earns full credit.
 
 ```sh
 python scripts/verify_hunt_templates.py                 # evidence, eligible and effective tiers

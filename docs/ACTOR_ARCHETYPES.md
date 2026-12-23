@@ -3,7 +3,7 @@
 Insight ships a reviewed, non-exhaustive mapping for all **178** groups in its bundled ATT&CK 20.1
 catalog. Each stable group ID has **one to three** operational tags, with an evidence note and a
 section-specific public reference for each tag. The mapping supplies the R01 coverage buckets and
-partial R02 documentation-score buckets. It does not select playbooks, attribute local activity,
+R02 guide quality score buckets. It does not select playbooks, attribute local activity,
 verify a query or supply missing query provenance.
 
 The editable source is [actor_archetypes.json](../src/insight/data/actor_archetypes.json).
@@ -89,7 +89,7 @@ The two aggregate views answer different questions:
 | View | Weighting and denominator |
 | --- | --- |
 | `archetype_summary.by_dataset.*.by_archetype` | R01 totals for built actor guides: playbooks, examples, languages and available/shown/covered **actor-item pairs**. A technique shared by two actors counts as two actor-technique pairs. The IDs in `actor_ids` make membership reviewable. Missing subjects count separately and add no measurements. |
-| `quality_summary.by_dataset.*.by_archetype` | Equal weight per built actor guide in the bucket, using the existing partial R02 policy. Means are macro-averages of guide scores, not weighted by technique or query counts. Missing subjects never become zero-score guides; no built guides means null means and extrema. |
+| `quality_summary.by_dataset.*.by_archetype` | Each built actor guide has equal weight in the mean [R02 score](THREAT_HUNT.md#guide-quality-score-r02), regardless of technique or query count. Missing subjects are excluded. With no built guides, the mean and extrema are null. |
 
 Both views keep empty and synthetic seeded databases separate. Each actor appears once per explicit
 tag; the initial mapping has **208 memberships across 178 actors**. Bucket totals are therefore

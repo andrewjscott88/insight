@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from ... import services
@@ -67,7 +67,8 @@ def _register_hunt_package_routes(
             return _row(services.create_hunt_package(db, payload, max_tlp=limit_of(request)))
 
     @router.get('/api/hunt-packages/{package_id}')
-    def one(request: Request, package_id: str) -> dict[str, Any]:
+    def one(request: Request, package_id: str, response: Response) -> dict[str, Any]:
+        response.headers['Cache-Control'] = 'no-store'
         with _errors(), sessions() as db:
             return asdict(services.get_hunt_package(db, package_id, max_tlp=limit_of(request)))
 

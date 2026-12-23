@@ -1,10 +1,10 @@
-"""Measure all hunt-guide kinds on disposable empty and synthetic databases (R01 and partial R02).
+"""Measure all hunt-guide kinds on disposable empty and synthetic databases (R01 and R02).
 
     python scripts/measure_hunt_guides.py --output guide-census.json
 
-Only bundled catalogs and synthetic in-memory databases are used. The versioned partial quality score
-measures documentation coverage, not efficacy, backend query execution or tenant readiness. Printed hunts
-are counted by their current R21 tier; a tier is not a query run on real data.
+The census uses bundled catalogs and synthetic in-memory databases. It counts printed hunts by R21
+tier and scores guide documentation, relevance and dated verification evidence. It never executes
+queries or assesses tenant readiness.
 """
 
 from __future__ import annotations

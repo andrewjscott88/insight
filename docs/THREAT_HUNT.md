@@ -118,7 +118,7 @@ Use a version 2 preview hash for Markdown/PDF downloads; version 1 is JSON only.
 to rebuild under current access before sending a file. No database migration or dependency is added.
 
 The [typed contract](HUNT_GUIDE_SCHEMA.md) explains fields, evidence kinds, bounds and offline rendering.
-R02's documentation score is unchanged; typed source links earn no additional credit under that policy.
+The [R02 score](#guide-quality-score-r02) uses typed matches and subject evidence to assess relevance.
 [R21 template tiers](HUNT_TEMPLATES.md#verification-tiers-r21) control which hunts print.
 
 ## Choose a starting point
@@ -310,10 +310,10 @@ starter set, not complete technique coverage.
 
 The eight starters and all 32 backend examples live in the [packaged template catalog](HUNT_TEMPLATES.md).
 Each data record names its stable ID, pinned ATT&CK components, telemetry family and Windows platform.
-Authored Sigma drafts and synthetic fixture expectations provide inputs for later conversion and
-verification work. They have not been evaluated and do not establish equivalence with the legacy examples.
-All eight templates retain the `unverified` tier. Editing the catalog requires the documented schema,
-source-hash and relationship checks; no runtime upload or source download is added.
+The build converts authored Sigma drafts. A separate emulator checks the drafts against synthetic fixtures.
+All eight templates are [silver](HUNT_TEMPLATES.md#verification-tiers-r21). Gold requires a named
+reviewer. The examples in guide exports keep their `unverified` label. Editing the catalog requires
+the documented schema, source-hash and relationship checks.
 
 Selection considers the actor's whole direct technique list, plus exact tags on current, visible reports
 explicitly linked to the actor. A template needs an exact or immediate parent/sub-technique match and
@@ -360,8 +360,9 @@ for the analyst's own tools, not connections or jobs that Insight runs.
 Code is kept separate from report text. There are at most twenty-four examples, four per playbook, each up to
 2,500 characters, 40 lines and 100 columns. Unsupported/oversized code is omitted whole with a notice,
 never shortened into a different query. Markdown fences and PDF monospaced blocks preserve the syntax.
-Saved package hypotheses keep bounded prose and selected methods, with an explicit notice to use the live
-guide or full Markdown/PDF for query code. The package's 10,000-character text limit does not truncate code.
+In a new draft, open **Original hunt plan** and expand a hunt to see its hypotheses, data needs and
+exact example queries. Planning-only hunts have no example queries. A saved example describes what the
+guide showed when saved. Check your current logs, permissions and field names before using it.
 
 Primary schema and workflow references: [Defender tables](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-schema-tables),
 [Splunk CIM Endpoint](https://help.splunk.com/en/splunk-cloud-platform/common-information-model/6.3/data-models/endpoint),
@@ -381,8 +382,8 @@ that tool.
 
 **Evidence selection** keeps the separate report windows, caps, source dates and indicator exclusions.
 Each playbook retains its own technical **Limits**, benign causes and safe handling steps; the shared
-block does not replace them. These notes do not establish a verification tier or change the partial
-quality score. [Design decision](adr/0062-conditional-guide-overview-and-evidence-limits.md).
+block does not replace them. These notes do not establish a verification tier or earn verification
+credit. [Design decision](adr/0062-conditional-guide-overview-and-evidence-limits.md).
 
 The guide is deterministic: fixed advice, the pinned ATT&CK library and saved evidence produce its sections.
 It uses up to 20 matching current reports, 100 eligible reviewed indicators and 12 techniques. It explains
@@ -429,9 +430,10 @@ identifier. User text cannot add HTML or Markdown sections. The same text caps a
 lose their annotations. No source is opened, imported or executed by rendering a guide.
 [Design and bounds](adr/0072-copyable-guide-references.md).
 
-Saving rebuilds the guide using the evidence visible at that moment; it does not freeze the earlier preview.
-The draft stores the guidance in its hypothesis, with a 10,000-character cap and a notice if shortened. Its
-title is capped at 200 characters. Up to 12 techniques, 20 current reports and 100 eligible reviewed
+Saving rebuilds the guide with the evidence visible at that moment. A changed hash requires a fresh review.
+The original plan and guide hash stay together as read-only [guide items](GUIDE_CHANGES.md). Edit the
+separate **Hypothesis** field before publishing to describe what to look for in the shared package.
+The title is capped at 200 characters. Up to 12 techniques, 20 current reports and 100 eligible reviewed
 indicators become structured package items. Only an actor-based guide sets the package's group reference.
 Each new save operation creates a draft; **Open saved package** reopens the draft already saved from the
 current built guide.

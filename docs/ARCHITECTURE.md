@@ -115,11 +115,11 @@ continues to apply.
   the recorder and evidence helpers reconcile collection, phases and JUnit against the actual source.
   `ci_test_coverage.py` validates and combines fresh SQLite branch data before the 90% gate
   ([ADR 0074](adr/0074-complete-sqlite-test-batches.md)). These helpers change no application runtime path.
-  `measure_hunt_guides.py` runs the offline R01 census; `guide_quality.py` scores documented slots in
-  bounded guide JSON under the partial R02 policy ([ADR 0059](adr/0059-partial-guide-quality-score.md)).
-  Missing query relevance, verification and freshness earn zero with reasons. This measurement code adds
-  no runtime adapter, query execution or quality gate. R17's typed evidence links do not change that
-  scoring policy. R21 gates which templates print. R02 still gives no credit for template tiers.
+  `measure_hunt_guides.py` runs the offline R01 census. `guide_quality.py` and
+  `guide_quality_evidence.py` compute the six R02 components from guide JSON, typed evidence and
+  dated R21 events ([ADR 0088](adr/0088-evidence-guide-quality-score.md)). Verification credit
+  requires current evidence covering every exact printed query for a hunt. Missing evidence earns
+  zero with a reason. Scoring runs offline without executing queries or enforcing a quality threshold.
   R04's test-only golden projection records selected query bundles and separately sourced family gaps
   for 13 named cases ([ADR 0061](adr/0061-golden-archetype-baselines.md)). It changes no runtime selection.
   `guide_archetypes.py` groups R01 actor/item coverage counts and R02 macro-means by explicit, overlapping
@@ -366,8 +366,10 @@ by fixed guide builders. References also require an exact approved HTTPS host. A
 is bounded with its source text; ordinary evidence continues through the unchanged IOC defanger.
 Markdown links and code spans and PDF text retain these literal values ([ADR 0072](adr/0072-copyable-guide-references.md)).
 The UI shows collapsed platform examples and rechecks current scope and exact query membership on copy.
-Saved packages omit query code with a notice, retaining prose and selected techniques within their existing
-limits. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes selection, coverage and schema requirements.
+Saved packages retain typed guide items in their first immutable capture. The package view authorizes
+the original dependencies and the comparison view authorizes both operands. Only the editable hypothesis
+travels as the STIX description. [ADR 0089](adr/0089-structured-guide-packages.md) describes storage and
+compatibility. [ADR 0049](adr/0049-actionable-actor-hunts.md) describes query selection and coverage.
 `web/routes/hunt_guides.py` and `ui/threat_hunt.py` share those services. Reads use the stricter instance and
 caller ceiling. Hidden and absent subjects look the same; the aggregate label covers contributing evidence
 and cap metadata. Explicit links stay distinct from theme matches and never imply attribution.

@@ -82,15 +82,18 @@ def test_explicit_catalog_profile_keeps_its_label_and_saved_planning_provenance(
     assert all(item.software_ids for item in guide.techniques)
     with pytest.raises(LookupError):
         services.hunt_guide(db, 'actor', actor.id, max_tlp='CLEAR', now=NOW)
-    package = services.create_hunt_package_from_guide(db, 'actor', actor.id, max_tlp='GREEN')
+    package = services.create_hunt_package_from_guide(db, 'actor', actor.id, max_tlp='GREEN', now=NOW)
     assert package.tlp == 'GREEN'
     assert package.group_ref == actor.id
-    assert package.hypothesis.startswith(EMPTY_CATALOG)
-    assert 'Software-derived planning' in package.hypothesis
-    assert 'S0012' in package.hypothesis
-    assert 'S0013' in package.hypothesis
-    items = services.get_hunt_package(db, package.id, max_tlp='GREEN').items
-    methods = [item.target_id for item in items if item.kind == 'technique']
+    view = services.get_hunt_package(db, package.id, max_tlp='GREEN')
+    assert view.guide_items is not None
+    assert view.guide_items.guide_hash == guide.content_hash
+    assert view.guide_items.hunts
+    for item, hunt in zip(view.guide_items.hunts, guide.hunts, strict=True):
+        assert item.hypotheses == hunt.hypotheses
+        assert item.requirements == hunt.data_requirements
+        assert not item.queries
+    methods = [item.target_id for item in view.items if item.kind == 'technique']
     assert len(methods) == 12
     assert set(methods) <= {item.id for item in guide.techniques}
     assert not library().groups['G0017'].techniques

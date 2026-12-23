@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from sqlalchemy import select, tuple_
 from sqlalchemy.orm import Session
 
-from ..hunt_guide import HuntGuide
 from ..hunt_guide_plan import MAX_TECHNIQUES
 from ..models import Document, Entity, HuntPackage, Observation
 from ..schemas import MAX_HUNT_PACKAGE_INPUT_ITEMS, HuntPackageInput, HuntPackageItemInput
@@ -59,30 +58,6 @@ def _items(
     ]
 
 
-def _hypothesis(guide: HuntGuide, items: list[HuntPackageItemInput]) -> str:
-    lines = [
-        guide.summary,
-        f'Saved from {guide.kind}: {guide.ref}. Built: {guide.created_at}. Sharing label: TLP:{guide.tlp}.',
-        'This is a draft plan. No search or rule has run. A match is a lead, not proof of an attack.',
-        f'{len(items)} evidence items are attached. Review them before publishing this package.',
-    ]
-    if any(section.queries for section in guide.sections):
-        lines.append(
-            'Starter queries are not stored in this package. Open the live guide or download its '
-            'Markdown or PDF for complete query blocks. Rebuilt guides use current evidence.'
-        )
-    for section in guide.sections:
-        # The attached items carry these identities. Keep the limited hypothesis field for guidance,
-        # not duplicate lists of indicators and report metadata; no text is parsed back into evidence.
-        if section.title not in ('Reviewed indicators to check', 'Reports used'):
-            lines.extend(('', section.title, *section.lines))
-    text = '\n'.join(lines)
-    if len(text) <= 10_000:
-        return text
-    note = '\n\nGuidance shortened to fit the saved package. Build the guide again for the full current plan.'
-    return text[: 10_000 - len(note)].rstrip() + note
-
-
 def create_hunt_package_from_guide(
     db: Session,
     kind: str,
@@ -107,7 +82,11 @@ def create_hunt_package_from_guide(
         payload = HuntPackageInput.model_validate(
             {
                 'title': guide.title[:200],
-                'hypothesis': _hypothesis(guide, items),
+                # This editable field travels in STIX. Keep the immutable guide items in revision one.
+                'hypothesis': (
+                    'Review the saved hunt plan and check the required data before drawing conclusions. '
+                    'No search or rule has run.'
+                ),
                 'group': guide.ref if guide.kind == 'actor' else None,
                 'tlp': capture.tlp,
                 'items': items[:MAX_HUNT_PACKAGE_INPUT_ITEMS],
@@ -122,7 +101,14 @@ def create_hunt_package_from_guide(
             'hunt_package.from_guide',
             package.id,
             json.dumps(
-                {'kind': guide.kind, 'ref': guide.ref, 'items': len(items), 'tlp': package.tlp},
+                {
+                    'kind': guide.kind,
+                    'ref': guide.ref,
+                    'items': len(items),
+                    'tlp': package.tlp,
+                    'guide_hash': guide.content_hash,
+                    'hunts': len(guide.hunts),
+                },
                 sort_keys=True,
             ),
         )

@@ -191,7 +191,10 @@ def mcp_read(db: Session, name: str, arguments: McpInput, *, max_tlp: str | None
         if name == 'get_report_summary':
             return _report(db, arguments.id, max_tlp)
         if name == 'get_hunt_package':
-            return asdict(get_hunt_package(db, arguments.id, max_tlp=max_tlp))
+            package = asdict(get_hunt_package(db, arguments.id, max_tlp=max_tlp))
+            # Keep the existing read tool limited to editable text and evidence references.
+            package.pop('guide_items')
+            return package
         if name == 'get_threat_group':
             return _group(db, arguments.id, max_tlp)
     if name == 'list_requirements' and isinstance(arguments, McpRequirementsInput):

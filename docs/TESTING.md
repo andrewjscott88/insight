@@ -342,8 +342,9 @@ The reviewed ATT&CK 20.1 baseline after R19 is (11 December 2026):
 | Synthetic document | none | endpoint execution; credential access |
 
 There are **9 current playbooks and 36 unrated platform examples** across these cases. All nine playbooks come
-from templates that are currently silver under R21. "Unrated" keeps its R02 meaning: no verification credit
-and no query execution. Of **32 desired
+from templates that are currently silver under R21. "Unrated" describes the stored R04 examples.
+The R02 census separately checks R21 evidence against the printed queries. Neither runs queries.
+Of **32 desired
 case-family expectations, 29 have no matching example technique**. The remaining three have at least one
 representative exact technique with an example; this does not establish complete family coverage,
 effective detection, silver/gold status or relevance to a deployment. The fixture records individual

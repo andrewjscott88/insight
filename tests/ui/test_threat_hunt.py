@@ -99,12 +99,11 @@ async def test_industry_focus_browses_builds_downloads_and_saves_a_sector_hunt(
         assert package.title == 'Threat hunt guide: Healthcare and pharmaceuticals'
         assert package.group_ref is None
         assert package.tlp == 'GREEN'
-        assert 'Groups known to target this sector' in package.hypothesis
-        assert 'Start the hunt' in package.hypothesis
-        assert any(
-            item.kind == 'document'
-            for item in services.get_hunt_package(db, package.id, max_tlp='AMBER+STRICT').items
-        )
+        view = services.get_hunt_package(db, package.id, max_tlp='AMBER+STRICT')
+        assert 'No search or rule has run.' in view.hypothesis
+        assert view.guide_items is not None
+        assert view.guide_items.hunts
+        assert any(item.kind == 'document' for item in view.items)
 
 
 async def test_selected_guide_saves_a_draft_and_reopens_it_without_a_duplicate(
@@ -128,11 +127,16 @@ async def test_selected_guide_saves_a_draft_and_reopens_it_without_a_duplicate(
         package_id = package.id
         assert package.status == 'draft'
         assert 'Ransomware' in package.title
-        assert 'Start the hunt' in package.hypothesis
-        assert any(
-            item.kind == 'technique'
-            for item in services.get_hunt_package(db, package_id, max_tlp='AMBER+STRICT').items
-        )
+        view = services.get_hunt_package(db, package_id, max_tlp='AMBER+STRICT')
+        assert 'No search or rule has run.' in view.hypothesis
+        assert view.guide_items is not None
+        assert view.guide_items.hunts
+        assert any(item.kind == 'technique' for item in view.items)
+    await user.should_see(marker='hunt-package-plan')
+    with user.scope(marker='hunt-package-plan'):
+        await user.should_see('Planning only. This hunt has no example queries.')
+        await user.should_see(view.guide_items.hunts[0].hypotheses[0].statement)
+        await user.should_not_see('Example queries')
     await user.should_see('Done')
     user.find('Done').click()
     user.find(marker='hunt-guide-save-package').click()

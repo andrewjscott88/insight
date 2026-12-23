@@ -50,8 +50,8 @@ telemetry execution inside Insight.
   archetype-family acceptance still needs the missing R23–R29 families and their verification evidence.
 - [x] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
   [Reviewed static labels](docs/ACTOR_ARCHETYPES.md) give every bundled group one to three sourced
-  operational tags. Exact-ID enrichment drives overlapping R01 coverage and partial R02 score buckets;
-  future unmapped groups stay explicitly unclassified. No label establishes query verification.
+  operational tags. Exact-ID enrichment groups R01 coverage and R02 scores by overlapping archetype.
+  Future unmapped groups stay explicitly unclassified. No label establishes query verification.
 
 **P1 Quick wins**
 
@@ -96,7 +96,7 @@ telemetry execution inside Insight.
   Default version 2 plans have typed hypotheses, requirements, examples, criteria, pivots, guardrails and
   local evidence links. Pure Markdown/PDF rendering and content hashes use those validated facts.
   Authenticated schema reads add no write; legacy JSON remains for one transition release with its own
-  hash. Exports still label examples unverified. R02 scoring does not use R21 template tiers.
+  hash. Exports label examples unverified. R02 checks R21 evidence against the exact printed queries.
   [Contract and compatibility](docs/HUNT_GUIDE_SCHEMA.md); [ADR 0077](docs/adr/0077-typed-hunt-guide-contract.md).
 - [x] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Depends on: R17.
   Eight packaged templates preserve all 32 legacy queries and add pinned data-component metadata,
@@ -153,7 +153,9 @@ telemetry execution inside Insight.
   shown-playbook counts, distinct cap reasons and a current-access full list for every guide kind.
   Local readiness still needs the R30 inventory and R36 assessment. [Contract](docs/HUNT_GUIDE_COVERAGE.md).
 - [ ] [#180](https://github.com/andrewjscott88/insight/issues/180) **R38** (M) Hunt run workspace. Depends on: R33.
-- [ ] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
+- [x] [#181](https://github.com/andrewjscott88/insight/issues/181) **R39** (M) Structured packages from guides. Depends on: R17.
+  [Saved guide items](docs/GUIDE_CHANGES.md) retain the original hash and per-hunt hypotheses, queries
+  and requirements. Rebuilds show field changes. Existing packages keep their original contents.
 - [x] [#182](https://github.com/andrewjscott88/insight/issues/182) **R40** (S) Guide diff and what changed since. Depends on: R15.
   [Explicit saved-guide history](docs/GUIDE_CHANGES.md) compares four semantic member sets, with current
   source authorization, expiry prompts and audited review. Legacy packages have no fabricated baseline;

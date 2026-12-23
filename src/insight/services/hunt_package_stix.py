@@ -23,11 +23,13 @@ from sqlalchemy.orm import Session
 
 from ..attack import DOMAINS, catalog, technique
 from ..models import DetectionRule, Document, Entity, HuntPackage, HuntPackageItem, RuleLink
+from ..schemas import most_restrictive
 from ..stix_export import TLP_MARKINGS, _pattern, stable_id, stix_timestamp, tlp_marking
 from ..stix_validation import validate_stix_bundle
 from .actors import is_catalog_ref, resolve_group
 from .audit import audit
 from .hunt_package_views import _package
+from .hunt_snapshot_access import _package_labels
 from .tlp import tlp_permitted, visible_levels
 
 #: A TAXII snapshot is built per request; a larger collection is refused rather than cut short.
@@ -47,7 +49,6 @@ def _common(row: HuntPackage, object_type: str, object_id: str, created: str) ->
         'id': object_id,
         'created': min(created, modified),
         'modified': modified,
-        'object_marking_refs': [TLP_MARKINGS[row.tlp]],
     }
     if row.status == 'retired':
         obj['revoked'] = True
@@ -137,7 +138,7 @@ def _context(db: Session, row: HuntPackage, documents: list[Document]) -> list[d
     return refs
 
 
-def _package_objects(db: Session, row: HuntPackage) -> list[dict[str, Any]]:
+def _package_objects(db: Session, row: HuntPackage, label: str) -> list[dict[str, Any]]:
     """The package's SDOs and relationships (no marking definitions); empty if nothing huntable is left."""
     items = list(
         db.scalars(
@@ -199,7 +200,10 @@ def _package_objects(db: Session, row: HuntPackage) -> list[dict[str, Any]]:
         object_refs=[obj['id'] for obj in objects],
         external_references=_context(db, row, [documents[d] for d in sorted(documents)]),
     )
-    return [grouping, *objects]
+    objects.insert(0, grouping)
+    for obj in objects:
+        obj['object_marking_refs'] = [TLP_MARKINGS[label]]
+    return objects
 
 
 def _hunt_package_bundle(db: Session, max_tlp: str | None) -> dict[str, Any]:
@@ -214,6 +218,7 @@ def _hunt_package_bundle(db: Session, max_tlp: str | None) -> dict[str, Any]:
             )
             .order_by(HuntPackage.id)
             .limit(MAX_SERVED_HUNT_PACKAGES + 1)
+            .execution_options(populate_existing=True)
         )
     )
     if len(served) > MAX_SERVED_HUNT_PACKAGES:
@@ -226,10 +231,13 @@ def _hunt_package_bundle(db: Session, max_tlp: str | None) -> dict[str, Any]:
     }
     objects: list[dict[str, Any]] = []
     labels: set[str] = set()
+    current = _package_labels(db, served, max_tlp)
     for row in served:
-        if found := _package_objects(db, row):
+        if row.id not in current:
+            continue
+        if found := _package_objects(db, row, current[row.id]):
             objects.extend(found)
-            labels.add(row.tlp)
+            labels.add(current[row.id])
     if objects:
         bundle['objects'] = [tlp_marking(label) for label in TLP_MARKINGS if label in labels] + objects
     return bundle
@@ -238,12 +246,13 @@ def _hunt_package_bundle(db: Session, max_tlp: str | None) -> dict[str, Any]:
 def export_hunt_package(db: Session, package_id: str, *, max_tlp: str | None = None) -> dict[str, Any]:
     """One package as a validated STIX 2.1 bundle, in any status (a draft can be checked before it is
     published). ``LookupError`` if hidden; ``ValueError`` if nothing huntable is in it. Audited."""
-    row = _package(db, package_id, max_tlp)
-    objects = _package_objects(db, row)
+    row, _, floor = _package(db, package_id, max_tlp)
+    label = most_restrictive(row.tlp, floor)
+    objects = _package_objects(db, row, label)
     if not objects:
         raise ValueError('Add at least one ATT&CK technique, indicator or rule first.')
-    bundle = {'type': 'bundle', 'id': f'bundle--{uuid4()}', 'objects': [tlp_marking(row.tlp), *objects]}
+    bundle = {'type': 'bundle', 'id': f'bundle--{uuid4()}', 'objects': [tlp_marking(label), *objects]}
     validate_stix_bundle(bundle)
-    detail = {'objects': len(objects), 'status': row.status, 'tlp': row.tlp, 'max_tlp': max_tlp}
+    detail = {'objects': len(objects), 'status': row.status, 'tlp': label, 'max_tlp': max_tlp}
     audit(db, 'hunt_package.export', row.id, json.dumps(detail, sort_keys=True))
     return bundle

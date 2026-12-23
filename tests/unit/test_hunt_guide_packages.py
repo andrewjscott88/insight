@@ -100,9 +100,11 @@ def test_selected_guides_save_drafts_with_their_actual_structured_evidence(db: S
         assert view.status == 'draft'
         assert view.published_at is None
         assert view.group_ref == ('G1017' if kind == 'actor' else None)
-        assert 'Start the hunt' in view.hypothesis
+        assert view.guide_items is not None
+        assert view.guide_items.hunts
+        assert 'Start the hunt' not in view.hypothesis
         assert 'DO-NOT-COPY-PUBLISHER-TEXT' not in view.hypothesis
-        assert len(view.hypothesis) <= 10_000
+        assert 'DO-NOT-COPY-PUBLISHER-TEXT' not in str(view.guide_items)
         assert ('document', doc.id) in {(item.kind, item.target_id) for item in view.items}
         assert ('indicator', indicator) in {(item.kind, item.target_id) for item in view.items}
         event = db.scalars(
@@ -131,7 +133,9 @@ def test_save_rebuilds_current_evidence_and_preserves_exclusion_labels(db: Sessi
     package = services.create_hunt_package_from_guide(db, 'actor', 'G1017', max_tlp='AMBER')
     view = services.get_hunt_package(db, package.id, max_tlp='AMBER')
     assert view.tlp == 'AMBER'
-    assert 'TLP:AMBER' in view.hypothesis
+    assert view.guide_items is not None
+    assert view.guide_items.guide_hash != preview.content_hash
+    assert 'RESTRICTED REASON' not in str(view.guide_items)
     assert 'RESTRICTED REASON' not in view.hypothesis
     assert safe not in {item.target_id for item in view.items}
     assert _entity(db, 'eligible-hunt-test.net') in {item.target_id for item in view.items}

@@ -17,16 +17,16 @@ from ..hunt_guide_changes import (
     GuideCaptureInfo,
     GuideChanges,
     GuideSnapshotData,
-    decode_snapshot,
     encode_snapshot,
     guide_deltas,
+    guide_item_changes,
 )
 from ..models import HuntGuideSnapshot, HuntPackage, uid
 from ..schemas import HuntGuideReviewInput, most_restrictive
 from .actors import _check_label, _who
 from .audit import audit
 from .hunt_packages import HuntPackageConflict
-from .hunt_snapshot_access import _MISSING, _authorize_dependencies
+from .hunt_snapshot_access import _MISSING, _authorize_dependencies, _read_capture
 from .hunt_snapshot_build import _build_capture
 from .tlp import visible_levels
 
@@ -57,24 +57,6 @@ def _row(db: Session, package_id: str, *, content_hash: str | None = None) -> Ma
         stmt = stmt.where(table.c.content_hash == content_hash)
     row = db.execute(stmt.order_by(table.c.revision.desc()).limit(1)).mappings().first()
     return {str(key): value for key, value in row.items()} if row is not None else None
-
-
-def _read(db: Session, row: Mapping[str, Any] | None, max_tlp: str | None) -> tuple[GuideSnapshotData, str]:
-    if row is None or row['tlp'] not in visible_levels(max_tlp):
-        raise LookupError(_MISSING)
-    try:
-        data = decode_snapshot(str(row['payload']), str(row['payload_sha256']))
-        if (
-            row['content_hash'] != data.content_hash
-            or row['schema_version'] != data.guide_schema
-            or row['tlp'] != data.tlp
-            or datetime.fromisoformat(str(row['created_at'])) != datetime.fromisoformat(data.created_at)
-            or datetime.fromisoformat(str(row['valid_until'])) != datetime.fromisoformat(data.valid_until)
-        ):
-            raise ValueError(_MISSING)
-    except ValueError as exc:
-        raise LookupError(_MISSING) from exc
-    return data, most_restrictive(data.tlp, _authorize_dependencies(db, data.dependencies, max_tlp))
 
 
 def _info(data: GuideSnapshotData, row: Mapping[str, Any] | None = None) -> GuideCaptureInfo:
@@ -110,6 +92,8 @@ def _comparison(
         _authorize_dependencies(db, before.dependencies, max_tlp),
         _authorize_dependencies(db, after.dependencies, max_tlp),
     )
+    if label not in visible_levels(max_tlp):
+        raise LookupError(_MISSING)
     comparison = GuideChanges.model_validate(
         {
             'package_id': package_id,
@@ -120,6 +104,7 @@ def _comparison(
             'content_changed': before.content_hash != after.content_hash,
             'expired': datetime.fromisoformat(before.valid_until) <= when,
             'deltas': guide_deltas(before, after),
+            'item_changes': guide_item_changes(before.guide_items, after.guide_items),
         }
     )
     if before.guide_schema != after.guide_schema:
@@ -153,7 +138,7 @@ def get_hunt_guide_changes(
                 'to start a history; its earlier contents cannot be reconstructed from a hash.',
             }
         )
-    before, _ = _read(db, row, max_tlp)
+    before, _ = _read_capture(db, row, max_tlp)
     when = _clock(now)
     after = _build_capture(db, before.kind, before.ref, max_tlp=max_tlp, when=when)[-1]
     return _comparison(db, package_id, before, after, row, None, max_tlp, when)
@@ -173,11 +158,11 @@ def compare_hunt_guide_hashes(
     before_row = _row(db, package_id, content_hash=from_hash)
     if before_row is None:
         raise LookupError(_MISSING)
-    before, _ = _read(db, before_row, max_tlp)
+    before, _ = _read_capture(db, before_row, max_tlp)
     when = _clock(now)
     after_row = _row(db, package_id, content_hash=to_hash)
     if after_row is not None:
-        after, _ = _read(db, after_row, max_tlp)
+        after, _ = _read_capture(db, after_row, max_tlp)
     else:
         after = _build_capture(db, before.kind, before.ref, max_tlp=max_tlp, when=when)[-1]
         if after.content_hash != to_hash:
@@ -214,7 +199,7 @@ def _store_capture(
     parent = _parent(db, package_id, max_tlp)
     latest = _row(db, package_id)
     if latest is not None:
-        _read(db, latest, max_tlp)
+        _read_capture(db, latest, max_tlp)
     if (str(latest['id']) if latest else None) != previous_snapshot_id:
         raise HuntPackageConflict('Another guide review was saved. Open the comparison again.')
     revision = int(latest['revision']) + 1 if latest else 1
@@ -250,7 +235,7 @@ def _store_capture(
     )
     if found is None:
         _parent(db, package_id, max_tlp)
-        _read(db, _row(db, package_id), max_tlp)
+        _read_capture(db, _row(db, package_id), max_tlp)
         raise HuntPackageConflict('Another guide review was saved. Open the comparison again.')
     final_label = _authorize_dependencies(db, data.dependencies, max_tlp)
     if most_restrictive(label, final_label) != label:
@@ -298,7 +283,7 @@ def review_hunt_guide(
     with db.begin_nested():
         _lock_parent(db, package_id, max_tlp)
         latest = _row(db, package_id)
-        before, _ = _read(db, latest, max_tlp)
+        before, _ = _read_capture(db, latest, max_tlp)
         if latest is None or latest['id'] != payload.previous_snapshot_id:
             raise HuntPackageConflict('Another guide review was saved. Open the comparison again.')
         current = _build_capture(db, before.kind, before.ref, max_tlp=max_tlp, when=when)[-1]

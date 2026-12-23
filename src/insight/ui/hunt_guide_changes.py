@@ -11,6 +11,7 @@ from ..hunt_guide_changes import GuideChanges
 from ..permissions import Permission
 from ..schemas import HuntGuideReviewInput
 from .hunt_guide_view import render_hunt_guide
+from .hunt_package_guide import render_plan_changes
 from .messages import problem_area, tell
 from .theme import tlp_badge
 from .typography import heading
@@ -30,6 +31,7 @@ def render_guide_changes(
     *,
     editable: bool,
     on_review: Callable[[], None],
+    on_unavailable: Callable[[str], None],
 ) -> None:
     if not ws.authorized() or not ws.allowed(Permission.READ):
         return
@@ -48,6 +50,13 @@ def render_guide_changes(
 
         def ceiling() -> str | None:
             return services.stricter_limit(ws.reader_limit, ws.app.state.settings.max_tlp)
+
+        def unavailable(
+            message: str = 'This guide comparison is not available with your current access.',
+        ) -> None:
+            nonlocal state, reviewed_hash
+            state, reviewed_hash = None, None
+            on_unavailable(message)
 
         @ui.refreshable
         def detail() -> None:
@@ -70,7 +79,9 @@ def render_guide_changes(
             else:
                 ui.label('The guide content hash is unchanged.').classes('prose')
             changed = any(delta.added or delta.removed for delta in state.deltas)
-            if state.content_changed and not changed:
+            if state.item_changes:
+                render_plan_changes(state.item_changes)
+            elif state.content_changed and not changed:
                 ui.label(
                     'The four member lists are unchanged. Other text, the schema or the build changed. '
                     'Open the current guide before saving a review.'
@@ -106,13 +117,16 @@ def render_guide_changes(
             state = None
             reviewed_hash = None
             if not ws.authorized() or not ws.allowed(Permission.READ):
-                detail.refresh()
+                unavailable()
                 return
             try:
                 with ws.read() as db:
-                    state = services.get_hunt_guide_changes(db, package_id, max_tlp=ceiling())
+                    limit = ceiling()
+                    services.get_hunt_package(db, package_id, max_tlp=limit)
+                    state = services.get_hunt_guide_changes(db, package_id, max_tlp=limit)
             except LookupError:
-                error.set_text('This guide comparison is not available with your current access.')
+                unavailable()
+                return
             except ValueError:
                 error.set_text('The guide changed while it was checked. Try checking it again.')
             else:
@@ -123,19 +137,18 @@ def render_guide_changes(
             nonlocal state, reviewed_hash, current_dialog
             clear_preview()
             reviewed_hash = None
-            if (
-                not ws.authorized()
-                or not ws.allowed(Permission.READ)
-                or state is None
-                or state.before is None
-                or state.after is None
-            ):
+            if not ws.authorized() or not ws.allowed(Permission.READ):
+                unavailable()
+                return
+            if state is None or state.before is None or state.after is None:
                 state, reviewed_hash = None, None
                 detail.refresh()
                 return
             try:
                 with ws.read() as db:
-                    checked = services.get_hunt_guide_changes(db, package_id, max_tlp=ceiling())
+                    limit = ceiling()
+                    services.get_hunt_package(db, package_id, max_tlp=limit)
+                    checked = services.get_hunt_guide_changes(db, package_id, max_tlp=limit)
                     if (
                         checked.before is None
                         or checked.after is None
@@ -143,12 +156,13 @@ def render_guide_changes(
                         or checked.after.content_hash != state.after.content_hash
                     ):
                         raise ValueError('Guide changed')
-                    current = services.hunt_guide(
-                        db, checked.after.kind, checked.after.ref, max_tlp=ceiling()
-                    )
+                    current = services.hunt_guide(db, checked.after.kind, checked.after.ref, max_tlp=limit)
                 if current.content_hash != checked.after.content_hash:
                     raise ValueError('Guide changed')
-            except (LookupError, ValueError):
+            except LookupError:
+                unavailable('The guide is no longer available as shown. Check its changes again.')
+                return
+            except ValueError:
                 state, reviewed_hash = None, None
                 detail.refresh()
                 error.set_text('The guide is no longer available as shown. Check its changes again.')
@@ -169,10 +183,11 @@ def render_guide_changes(
         def save_review() -> None:
             nonlocal state, reviewed_hash
             clear_preview()
+            if not ws.authorized() or not ws.allowed(Permission.READ) or not ws.allowed(Permission.HUNTING):
+                unavailable()
+                return
             if (
-                not ws.authorized()
-                or not ws.allowed(Permission.HUNTING)
-                or not editable
+                not editable
                 or state is None
                 or state.before is None
                 or state.after is None
@@ -187,11 +202,11 @@ def render_guide_changes(
             )
             try:
                 with ws.write(Permission.HUNTING) as db:
-                    services.review_hunt_guide(db, package_id, payload, max_tlp=ceiling())
+                    limit = ceiling()
+                    services.get_hunt_package(db, package_id, max_tlp=limit)
+                    services.review_hunt_guide(db, package_id, payload, max_tlp=limit)
             except LookupError:
-                state, reviewed_hash = None, None
-                detail.refresh()
-                error.set_text('This guide comparison is not available with your current access.')
+                unavailable()
             except ValueError:
                 state, reviewed_hash = None, None
                 detail.refresh()
