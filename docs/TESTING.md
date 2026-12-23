@@ -371,10 +371,10 @@ missing family as implemented just to pass the test. There is no automatic snaps
 
 `scripts/guide_quality_gate.py` stops hunt-guide quality from silently getting worse
 ([ADR 0090](adr/0090-guide-quality-regression-gate.md)). The CI job **Guide quality regression gate
-(baseline)** runs it once, on Python 3.13, rather than in every test-matrix job. The milestone gate runs it
-too, because it reuses `ci.yml`. The job measures twice in independent processes and requires
-byte-identical results. It then compares them with the reviewed `tests/quality/baseline.json` and checks the
-baseline against the base branch. It never writes or accepts a baseline.
+(baseline)** runs once on Python 3.13. The milestone gate reuses this job from `ci.yml`. To check
+determinism, CI compares two live measurements from independent processes byte for byte. It then checks
+the results against `tests/quality/baseline.json` and reviews changes to that file against the base commit.
+CI never writes the baseline.
 
 ```sh
 python scripts/guide_quality_gate.py check                        # measure and compare (about 40 s)
@@ -394,16 +394,16 @@ gate computes none of them. Empty and seeded databases are kept separate.
 | `gqs_mean.<kind>` (9 kinds) | Exact mean `guide-quality-evidence-2` score of built guides of that kind, compared before display rounding; `not_built` when the kind has no built guide (missing subjects are never a zero) | it drops by more than 1/2, or a measured kind becomes `not_built` |
 | `golden_templates` (13 fixtures) | The sorted set of template IDs each golden fixture prints | any previously printed template is absent, even if another replaces it |
 
-Only effective tiers count. Gold eligibility without a reviewer's event is silver, so today's gold shares
-are `0/212` and `0/392`. Adding silver hunts lowers a non-zero gold share; that is a deliberate,
-reviewable decision. A drop of exactly 0.5 passes; 0.5001 fails. A failure names the metric, the database
+Only effective tiers count. A gold-eligible template remains silver until a reviewer records approval.
+Adding silver hunts lowers a non-zero gold share. A mean GQS drop of exactly 0.5 passes, while a drop of
+0.5001 fails. A failure names the metric, the database
 and kind or fixture, the previous and current exact values, and the difference, for example
 `FAIL empty.gqs_mean.actor [empty / actor]: … previous=49215/712 (=69.1222) current=48858/712 (=68.6208)
 difference=-357/712 (=0.5014)`. Missing, corrupt or incompatible baselines or measurements fail with exit
 code 2 (`FAIL gate data`). Incompatible means a different format, census format, clock, scoring policy,
 golden format, tolerance, metric set or fixture count.
 
-**Current baseline** (21 December 2026 event log; all eight templates silver):
+**Initial baseline.** The 21 December 2026 event log rated all eight templates silver.
 
 | Metric | Empty | Synthetic seeded |
 | --- | --- | --- |
@@ -418,18 +418,35 @@ The goldens print `encoded-powershell` and `run-key` for FIN7 and APT29, `encode
 Scattered Spider, Akira, Volt Typhoon and Sandworm, and `password-filter` for Salt Typhoon. The other six
 print none.
 
-**Raising a baseline.** When a change improves a metric, run `python scripts/guide_quality_gate.py propose
---output /tmp/proposed.json`. Copy only the improved values into `tests/quality/baseline.json`; each metric
-is one line, so the change is one reviewed line per metric. The gate never does this automatically, and a
-better result passes without it.
+**Raising the baseline.** Improvements and added golden templates pass without a baseline edit. To
+protect the gain, run `python scripts/guide_quality_gate.py propose --output /tmp/proposed.json` and copy
+each improved metric or fixture into `tests/quality/baseline.json` as a one-line change.
 
-**Lowering a baseline** (a retired template, a scoring or census change) needs an ADR in the same pull
-request. Add an entry to the baseline's `reductions` list: `{"metric": "<key>", "adr": "docs/adr/NNNN-….md"}`,
-using `golden:<fixture>` for a golden loss and `gqs_tolerance` for a wider tolerance. The ADR must exist and
-name each lowered metric. CI compares the proposed baseline with the base branch's copy, so a baseline
-cannot be lowered silently in the same pull request that causes the regression. A census, clock or policy
-change needs a reviewed baseline update with the new compatibility fields. The P3 coverage and quality
-targets are separate roadmap goals; the baseline protects today's results and does not enforce them.
+**Lowering the baseline.** Every decrease, even within the live GQS tolerance, needs a new decision.
+Preserve all prior `reductions` entries and append one per lowered metric. For example, a fall from 129
+to 128 runnable groups out of 178 would need an entry like this.
+
+```json
+{"metric":"empty.runnable_group_share","from":"129/178","to":"128/178","adr":"docs/adr/NNNN-slug.md"}
+```
+
+Copy the exact old and new strings into `from` and `to`. For a lost or replaced template, use
+`golden:<fixture>` with the full fixture name and both complete, sorted arrays of template IDs. In the same
+pull request, add a line to the cited numbered ADR naming the metric and explaining the reduction. An
+earlier decision cannot be reused. Even with an ADR, the gate rejects missing metrics and any change to
+the fixed `1/2` tolerance.
+
+**Checking a change.** Set `BASE_SHA` to the full commit SHA of the base revision.
+
+```sh
+python scripts/guide_quality_gate.py baseline-change --base-commit "$BASE_SHA"
+python scripts/guide_quality_gate.py baseline-change --base OLD.json
+```
+
+The first command checks the base tree and compares ADR text. Only a confirmed Git tree predating the
+baseline can omit the file. The second compares local files and cannot verify which ADR lines are new.
+A census, clock or policy change needs a reviewed update to the compatibility fields. The P3 coverage
+and quality targets remain separate roadmap goals.
 
 ## Writing tests
 

@@ -27,26 +27,33 @@ the test matrix runs up to four Python versions.
 - **Gold-share denominator:** printed template hunts only. Planning-only hunts carry no template, query or
   tier, so including them would let adding or removing planning text move the share. `0/0` means nothing
   to measure and equals a zero share. Gold counts only effective gold, never eligibility.
-- **Comparisons:** shares and means compare as exact fractions before display rounding. A mean may fall by
-  at most 1/2 (exactly 0.5 passes). A kind that was `not_built` may become measured, but a measured kind may
-  not become `not_built`. Goldens compare by template identity, so a one-for-one replacement still fails.
+- **Live measurements** use exact fractions before display rounding. A mean may fall by at most 1/2
+  (exactly 0.5 passes). A kind that was `not_built` may become measured, but a measured kind may not become
+  `not_built`. Golden fixtures may gain templates. Losing a template fails even if another replaces it.
 - **Baseline** `tests/quality/baseline.json` (`insight-guide-quality-baseline-1`) has one metric per line,
   with compatibility fields (census format, clock, policy, golden format, tolerance). Missing, corrupt or
   incompatible data fails with exit code 2.
-- **Reductions:** compared with the base branch's copy, every lower value, missing metric, lost golden
-  template or wider tolerance must appear in the head baseline's `reductions` with an existing
-  `docs/adr/` file that names the metric. The entry is in-tree, so the rule holds for pull requests,
-  pushes and the merge queue alike.
-- **CI:** one job, **Guide quality regression gate (baseline)**, on Python 3.13. It measures twice in
-  separate processes, requires identical bytes, compares, then checks reductions. It is in `ci.yml`, so the
-  milestone gate runs it. CI never regenerates a baseline; `propose` refuses to write the committed file.
+- **Baseline reductions** require a new decision for each decrease, including a smaller mean within the
+  live tolerance. Preserve earlier `reductions` entries and append one with `metric`, the exact old and new
+  strings in `from` and `to`, and the numbered `docs/adr/NNNN-slug.md` path in `adr`. For `golden:<fixture>`,
+  record both complete sorted arrays of template IDs. The same pull request must add a line to the cited
+  ADR naming the metric and explaining the change. Prior decisions cannot authorize another reduction.
+  A missing metric or a wider tolerance is always invalid. The tolerance stays fixed at `1/2`.
+- **Baseline history** is checked with `baseline-change --base-commit <full SHA>` against the base tree and
+  ADR text. A missing baseline counts as a first introduction only if Git confirms the tree predates it.
+  The local `--base OLD.json` option compares files but cannot verify new ADR lines.
+- **CI** runs one Python 3.13 job, **Guide quality regression gate (baseline)**. It compares the bytes of two
+  independent live measurements for determinism, checks the result against the baseline, then checks the
+  baseline change. The milestone gate reuses `ci.yml`. CI never regenerates a baseline and `propose` refuses
+  to write the committed file.
 
 ## Consequences
 
-- The first baseline: 129/178 and 178/178 groups with a silver or gold hunt; gold shares 0/212 and 0/392;
-  actor means 49215/712 (empty) and 90 (seeded); every other built kind 15; five saved kinds `not_built` on
-  the empty database; 9 printed templates across the 13 goldens.
-- A first gold review raises the gold share and passes. Raising the baseline afterwards is a one-line change.
+- The [initial baseline](../TESTING.md#guide-quality-gate-r03) records 129/178 groups with a silver or gold
+  hunt on the empty database and 178/178 on the seeded database. Gold shares were 0/212 and 0/392, with
+  actor means of 49215/712 and 90 respectively. Other built kinds averaged 15. Five kinds were `not_built`
+  on the empty database. The 13 goldens printed 9 templates.
+- A first gold review raises the gold share and passes. Raising each baseline metric is a one-line change.
 - With a non-zero gold share, adding silver hunts lowers the share and fails until someone reviews the
   change deliberately. This is intended: the gold share is a ratio.
 - Template-hunt counts and coverage beyond these four rules (for example P3 targets) are not gated here.

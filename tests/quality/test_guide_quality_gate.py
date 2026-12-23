@@ -14,16 +14,53 @@ from typing import Any
 import pytest
 from scripts import guide_quality_gate as gate
 from scripts.guide_tiers import hunt_tiers, pooled
+from scripts.measure_hunt_guides import CENSUS_NOW
+from tests.quality.archetype_fixtures import load_goldens
 from tests.quality.fixture_db import FIXED_NOW, fixture_db, isolated_catalog
 
 from insight.services.hunt_guides import _guide_parts
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = json.loads(gate.BASELINE.read_text())
+
+
+def _example_baseline() -> dict[str, Any]:
+    """Stable test inputs for thresholds and messages, independent of the reviewed baseline file."""
+    metrics = {f'{d}.gqs_mean.{k}': '15/1' for d in gate.DATASETS for k in gate.KINDS}
+    for kind in ('campaign', 'cve', 'document', 'exploit', 'indicator'):
+        metrics[f'empty.gqs_mean.{kind}'] = gate.NOT_BUILT
+    metrics.update(
+        {
+            'empty.gqs_mean.actor': '49215/712',
+            'seeded.gqs_mean.actor': '90/1',
+            'empty.runnable_group_share': '129/178',
+            'seeded.runnable_group_share': '178/178',
+            'empty.gold_share': '0/212',
+            'seeded.gold_share': '0/392',
+        }
+    )
+    goldens: dict[str, list[str]] = {
+        f'{case["name"]} ({case["kind"]} {case["ref"]})': [] for case in load_goldens()
+    }
+    goldens['FIN7 (actor G0046)'] = ['encoded-powershell', 'run-key']
+    goldens['Salt Typhoon (actor G1045)'] = ['password-filter']
+    return {
+        'format': gate.FORMAT,
+        'census_format': gate.CENSUS_FORMAT,
+        'census_now': CENSUS_NOW.isoformat(),
+        'policy': gate.POLICY,
+        'goldens_format': gate.GOLDENS_FORMAT,
+        'gqs_tolerance': '1/2',
+        'metrics': metrics,
+        'golden_templates': goldens,
+        'reductions': [],
+    }
+
+
+BASELINE = _example_baseline()
 
 
 def _current(**metrics: str) -> dict[str, Any]:
-    """Measurements equal to the committed baseline, with selected metrics replaced."""
+    """Synthetic measurements equal to the example baseline, with selected metrics replaced."""
     return {
         'format': gate.MEASUREMENT_FORMAT,
         **{key: BASELINE[key] for key in ('census_format', 'census_now', 'policy', 'goldens_format')},
@@ -39,37 +76,30 @@ def _messages(findings: list[gate.Finding]) -> list[str]:
 # --------------------------------------------------------------------------- the committed baseline
 
 
-def test_committed_baseline_is_complete_one_line_per_metric_and_canonical() -> None:
-    text = gate.BASELINE.read_text()
-    assert BASELINE['format'] == gate.FORMAT
-    assert BASELINE['gqs_tolerance'] == '1/2'
-    assert BASELINE['reductions'] == []
-    assert len(BASELINE['metrics']) == 2 * (2 + len(gate.KINDS))
-    assert len(BASELINE['golden_templates']) == 13
-    for key, value in BASELINE['metrics'].items():
+def _assert_canonical(path: Path) -> None:
+    text = path.read_text(encoding='utf-8')
+    committed = json.loads(text)
+    assert committed['format'] == gate.FORMAT
+    assert committed['gqs_tolerance'] == '1/2'
+    assert len(committed['metrics']) == len(gate.DATASETS) * (2 + len(gate.KINDS))
+    assert len(committed['golden_templates']) == gate.GOLDEN_COUNT
+    for key, value in committed['metrics'].items():
         line = next(line for line in text.splitlines() if line.strip().startswith(json.dumps(key)))
         assert line.strip().rstrip(',') == f'{json.dumps(key)}: {json.dumps(value)}'
-    rendered = gate.render_baseline({**_current(), 'golden_templates': BASELINE['golden_templates']})
-    assert rendered == text
+    assert gate.render_baseline(committed, committed['reductions']) == text
 
 
-def test_baseline_records_current_effective_tiers_and_missing_subjects() -> None:
-    metrics = BASELINE['metrics']
-    assert metrics['empty.runnable_group_share'] == '129/178'
-    assert metrics['seeded.runnable_group_share'] == '178/178'
-    assert metrics['empty.gold_share'] == '0/212'  # all eight templates are silver; eligibility is not gold
-    assert metrics['seeded.gold_share'] == '0/392'
-    assert metrics['empty.gqs_mean.actor'] == '49215/712'
-    assert {
-        metrics[f'empty.gqs_mean.{kind}'] for kind in ('campaign', 'cve', 'document', 'exploit', 'indicator')
-    } == {gate.NOT_BUILT}
-    assert metrics['seeded.gqs_mean.document'] == '15/1'
-    assert sum(len(templates) for templates in BASELINE['golden_templates'].values()) == 9
+def test_committed_baseline_is_complete_one_line_per_metric_and_canonical() -> None:
+    _assert_canonical(gate.BASELINE)
 
 
-def test_current_golden_fixtures_match_the_baseline() -> None:
-    assert gate.golden_templates() == BASELINE['golden_templates']
-    assert gate.compare(BASELINE, _current()) == []
+def test_current_golden_fixtures_retain_all_committed_templates() -> None:
+    committed = gate.load(gate.BASELINE, 'baseline')
+    measured = gate.golden_templates()
+    for fixture, required in committed['golden_templates'].items():
+        assert set(required) <= set(measured[fixture]), fixture
+    current = {**_current(), 'metrics': committed['metrics'], 'golden_templates': measured}
+    assert gate.compare(committed, current) == []
 
 
 # --------------------------------------------------------------------------- pass and fail rules
@@ -85,9 +115,36 @@ def test_unchanged_and_improved_results_pass() -> None:
             'empty.gqs_mean.cve': '15/1',  # a kind that was not built before is now measured
         }
     )
-    improved['golden_templates']['LAPSUS$ (actor G1004)'] = ['run-key']
-    improved['golden_templates']['FIN7 (actor G0046)'].append('password-filter')
     assert gate.compare(BASELINE, improved) == []
+
+
+def test_raising_one_metric_changes_only_its_own_line() -> None:
+    """Regression: raising a reviewed threshold previously required rewriting fixed-value tests."""
+    improved = _current(**{'empty.runnable_group_share': '130/178'})
+    before = gate.render_baseline(_current()).splitlines()
+    after = gate.render_baseline(improved).splitlines()
+    assert [new.strip() for old, new in zip(before, after, strict=True) if old != new] == [
+        '"empty.runnable_group_share": "130/178",'
+    ]
+    raised = json.loads(gate.render_baseline(improved))
+    assert gate.baseline_change(BASELINE, raised) == []
+    assert gate.compare(raised, improved) == []
+    assert [finding.metric for finding in gate.compare(raised, _current())] == ['empty.runnable_group_share']
+
+
+def test_golden_additions_pass_and_become_required_only_when_adopted() -> None:
+    """Regression: exact snapshot equality blocked extra hunts even when every required hunt remained."""
+    improved = _current()
+    improved['golden_templates']['LAPSUS$ (actor G1004)'] = ['run-key']
+    improved['golden_templates']['FIN7 (actor G0046)'].insert(1, 'password-filter')
+    assert gate.compare(BASELINE, improved) == []
+    raised = json.loads(gate.render_baseline(improved))
+    assert gate.baseline_change(BASELINE, raised) == []
+    assert gate.compare(raised, improved) == []
+    assert {finding.scope for finding in gate.compare(raised, _current())} == {
+        'FIN7 (actor G0046)',
+        'LAPSUS$ (actor G1004)',
+    }
 
 
 def test_runnable_group_coverage_loss_fails_with_an_actionable_message() -> None:
@@ -191,7 +248,10 @@ def test_missing_subjects_and_zero_scores_stay_distinct() -> None:
         (lambda b, c: c['metrics'].update(extra='1/1'), 'measurements metrics are incomplete'),
         (lambda b, c: b['metrics'].update({'empty.gold_share': '0.0'}), 'exact "numerator/denominator"'),
         (lambda b, c: b['metrics'].update({'empty.gold_share': '1/0'}), 'invalid exact fraction'),
-        (lambda b, c: b['golden_templates'].pop('Akira (actor G1024)'), 'all 13 golden fixtures'),
+        (
+            lambda b, c: b['golden_templates'].pop('Akira (actor G1024)'),
+            f'all {gate.GOLDEN_COUNT} golden fixtures',
+        ),
     ],
 )
 def test_corrupt_or_incompatible_data_fails(change: Any, message: str) -> None:
@@ -202,11 +262,15 @@ def test_corrupt_or_incompatible_data_fails(change: Any, message: str) -> None:
 
 
 def test_command_line_reports_data_errors_and_regressions(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    baseline = tmp_path / 'baseline.json'
+    baseline.write_text(gate.render_baseline(_current()))
+    monkeypatch.setattr(gate, 'BASELINE', baseline)
     measurements = tmp_path / 'm.json'
+    check = ['check', '--baseline', str(baseline), '--measurements', str(measurements)]
     measurements.write_text(json.dumps(_current()))
-    assert gate.main(['check', '--measurements', str(measurements)]) == 0
+    assert gate.main(check) == 0
     assert 'gate passed' in capsys.readouterr().out
     assert (
         gate.main(['check', '--baseline', str(tmp_path / 'none.json'), '--measurements', str(measurements)])
@@ -225,13 +289,13 @@ def test_command_line_reports_data_errors_and_regressions(
         == 2
     )
     measurements.write_text(json.dumps(_current(**{'empty.runnable_group_share': '1/178'})))
-    assert gate.main(['check', '--measurements', str(measurements)]) == 1
+    assert gate.main(check) == 1
     error = capsys.readouterr().err
     assert 'FAIL empty.runnable_group_share' in error
     assert '1 guide-quality regression(s)' in error
     with pytest.raises(SystemExit):  # a subcommand is required
         gate.main([])
-    assert gate.main(['propose', '--output', str(gate.BASELINE)]) == 2  # never overwrite the reviewed file
+    assert gate.main(['propose', '--output', str(baseline)]) == 2  # never overwrite the reviewed file
     assert 'review each line' in capsys.readouterr().err
 
 
@@ -253,65 +317,157 @@ def _adr(tmp_path: Path, text: str) -> str:
     return 'docs/adr/0999-lower.md'
 
 
-def test_raising_a_baseline_needs_no_justification() -> None:
-    head = deepcopy(BASELINE)
-    head['metrics']['empty.runnable_group_share'] = '130/178'
-    head['golden_templates']['LAPSUS$ (actor G1004)'] = ['run-key']
-    assert gate.baseline_change(BASELINE, head) == []
-    one_line = gate.render_baseline({**_current(), **head}).splitlines()
-    assert (
-        sum(a != b for a, b in zip(one_line, gate.render_baseline(_current()).splitlines(), strict=True)) == 2
-    )
-
-
 def test_unauthorized_baseline_reductions_are_rejected(tmp_path: Path) -> None:
     head = deepcopy(BASELINE)
     head['metrics']['empty.gqs_mean.actor'] = '60/1'
-    head['metrics'].pop('seeded.gold_share')
     head['metrics']['seeded.gqs_mean.cve'] = gate.NOT_BUILT
     head['golden_templates']['FIN7 (actor G0046)'] = ['encoded-powershell']
-    head['gqs_tolerance'] = '1/1'
     problems = gate.baseline_change(BASELINE, head, tmp_path)
     assert sorted(problem.split(':')[0] for problem in problems) == [
-        'empty.gqs_mean.actor', 'golden', 'gqs_tolerance', 'seeded.gold_share', 'seeded.gqs_mean.cve',
+        'empty.gqs_mean.actor', 'golden', 'seeded.gqs_mean.cve',
     ]  # fmt: skip
-    head['reductions'] = [{'metric': 'empty.gqs_mean.actor', 'adr': 'docs/adr/0999-missing.md'}]
-    assert 'empty.gqs_mean.actor: lowered without' in '\n'.join(
+    head['metrics'].pop('seeded.gold_share')
+    with pytest.raises(gate.GateError, match='incomplete'):
         gate.baseline_change(BASELINE, head, tmp_path)
-    )
-    head['reductions'] = [{'metric': 'empty.gqs_mean.actor', 'adr': _adr(tmp_path, 'An unrelated decision.')}]
-    assert 'does not name this metric' in '\n'.join(gate.baseline_change(BASELINE, head, tmp_path))
-    head['reductions'] = [{'metric': 'empty.gqs_mean.actor', 'adr': '../outside.md'}]
-    (tmp_path.parent / 'outside.md').write_text('empty.gqs_mean.actor')
-    assert 'lowered without' in '\n'.join(gate.baseline_change(BASELINE, head, tmp_path))
+    with pytest.raises(gate.GateError, match='must stay 1/2'):
+        gate.baseline_change(BASELINE, {**BASELINE, 'gqs_tolerance': '1/1'}, tmp_path)
 
 
-def test_a_reduction_with_an_adr_note_naming_each_metric_is_accepted(tmp_path: Path) -> None:
-    head = deepcopy(BASELINE)
-    head['metrics']['empty.gqs_mean.actor'] = '60/1'
-    head['golden_templates']['FIN7 (actor G0046)'] = ['encoded-powershell']
-    adr = _adr(
-        tmp_path, 'Lowers empty.gqs_mean.actor and golden:FIN7 (actor G0046) because a template retired.'
-    )
-    head['reductions'] = [
-        {'metric': 'empty.gqs_mean.actor', 'adr': adr},
-        {'metric': 'golden:FIN7 (actor G0046)', 'adr': adr},
-    ]
-    assert gate.baseline_change(BASELINE, head, tmp_path) == []
+def _lower_coverage(base: dict[str, Any], target: str, adr: str) -> dict[str, Any]:
+    key = 'empty.runnable_group_share'
+    result = deepcopy(base)
+    result['metrics'][key] = target
+    result['reductions'].append({'metric': key, 'from': base['metrics'][key], 'to': target, 'adr': adr})
+    return result
 
 
-def test_baseline_change_command_against_the_base_branch(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_decisions_apply_to_one_change_only(tmp_path: Path) -> None:
+    """Regression: a previous decision for the same metric silently authorized every later reduction."""
+    adr = _adr(tmp_path, 'Lower empty.runnable_group_share after a retirement.')
+    first = _lower_coverage(BASELINE, '128/178', adr)
+    assert gate.baseline_change(BASELINE, first, tmp_path) == []
+    assert json.loads(gate.render_baseline(first, first['reductions'])) == first
+    assert gate.baseline_change(first, first, tmp_path) == []
+    assert gate.compare(first, _current(**{'empty.runnable_group_share': '128/178'})) == []
+    second = _lower_coverage(first, '127/178', adr)
+    history: list[dict[str, Any]]
+    for history in (first['reductions'], first['reductions'] * 2, second['reductions'][1:], []):
+        assert gate.baseline_change(first, {**second, 'reductions': history}, tmp_path)
+    assert gate.baseline_change(first, second, tmp_path) == []
+    increased = deepcopy(first)
+    increased['metrics']['empty.runnable_group_share'] = '130/178'
+    assert gate.baseline_change(first, increased, tmp_path) == []
+
+
+def test_proposal_preserves_decisions_in_a_reviewed_baseline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Regression: canonical rendering and proposals used to discard approved reductions."""
+    adr = _adr(tmp_path, 'Adjust empty.runnable_group_share after a template retirement.')
+    reviewed = _lower_coverage(BASELINE, '128/178', adr)
+    path = tmp_path / 'baseline.json'
+    path.write_text(gate.render_baseline(reviewed, reviewed['reductions']), encoding='utf-8')
+    monkeypatch.setattr(gate, 'BASELINE', path)
+    monkeypatch.setattr(gate, 'measure', _current)
+    _assert_canonical(path)
+    output = tmp_path / 'draft.json'
+    assert gate.main(['propose', '--output', str(output)]) == 0
+    assert gate.load(output, 'draft') == {**BASELINE, 'reductions': reviewed['reductions']}
+    assert gate.load(path, 'baseline') == reviewed
+
+
+def test_lost_templates_need_the_full_before_and_after_sets(tmp_path: Path) -> None:
+    fixture = 'FIN7 (actor G0046)'
+    name = f'golden:{fixture}'
+    head = deepcopy(BASELINE)
+    head['golden_templates'][fixture] = ['encoded-powershell', 'password-filter']
+    adr = _adr(tmp_path, f'Replace run-key in {name} after a review.')
+    entry = {'metric': name, 'from': ['run-key'], 'to': head['golden_templates'][fixture], 'adr': adr}
+    head['reductions'] = [entry]
+    assert gate.baseline_change(BASELINE, head, tmp_path)
+    entry['from'] = BASELINE['golden_templates'][fixture]
+    assert gate.baseline_change(BASELINE, head, tmp_path) == []
+    head['golden_templates'][fixture] = ['encoded-powershell']
+    assert gate.baseline_change(BASELINE, head, tmp_path)
+
+
+def test_only_numbered_decisions_with_the_exact_metric_count(tmp_path: Path) -> None:
+    """Regression: a path prefix check allowed files outside docs/adr and substring matches."""
+    note = 'Lower empty.runnable_group_share'
+    adr = _adr(tmp_path, note + '_other')
+    (tmp_path / 'docs/0999-other.md').write_text(note)
+    (tmp_path / 'docs/adr/README.md').write_text(note)
+    for path in (adr, 'docs/adr/0000-missing.md', 'docs/adr/../0999-other.md', 'docs/adr/README.md'):
+        assert gate.baseline_change(BASELINE, _lower_coverage(BASELINE, '128/178', path), tmp_path)
+    _adr(tmp_path, note)
+    assert gate.baseline_change(BASELINE, _lower_coverage(BASELINE, '128/178', adr), tmp_path) == []
+
+
+def test_baseline_change_command_against_a_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     base, head = tmp_path / 'base.json', tmp_path / 'head.json'
-    base.write_text('')  # the base branch has no baseline yet (this PR introduces it)
-    assert gate.main(['baseline-change', '--base', str(base)]) == 0
-    base.write_text(gate.BASELINE.read_text())
     lowered = deepcopy(BASELINE)
     lowered['metrics']['seeded.runnable_group_share'] = '177/178'
     head.write_text(json.dumps(lowered))
-    assert gate.main(['baseline-change', '--base', str(base), '--head', str(head)]) == 1
+    args = ['baseline-change', '--base', str(base), '--head', str(head)]
+    assert gate.main(args) == 2  # absent file
+    for invalid in ('', '{}', '{"format":"old"}', '{"format":"insight-guide-quality-baseline-1"}'):
+        base.write_text(invalid)
+        assert gate.main(args) == 2
+    base.write_text(json.dumps(BASELINE))
+    assert gate.main(args) == 1
     assert 'FAIL baseline-change: seeded.runnable_group_share: lowered without' in capsys.readouterr().err
+
+
+def test_base_commit_distinguishes_new_decisions_and_absent_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: an unreadable base was treated like a PR introducing the first baseline."""
+    monkeypatch.setattr(gate, 'ROOT', tmp_path)
+    for key in list(os.environ):
+        if key.startswith('GIT_'):
+            monkeypatch.delenv(key)
+
+    def git(*args: str) -> str:
+        result = subprocess.run(['git', *args], cwd=tmp_path, text=True, capture_output=True, check=True)
+        return result.stdout.strip()
+
+    def commit() -> str:
+        git('add', 'docs/adr', 'tests/quality')
+        return git(
+            '-c',
+            'user.name=Test',
+            '-c',
+            'user.email=test@example.test',
+            'commit-tree',
+            git('write-tree'),
+            '-m',
+            'Synthetic baseline',
+        )
+
+    git('init', '--quiet')
+    path = tmp_path / gate.BASELINE_PATH
+    path.parent.mkdir(parents=True)
+    note = 'Lower empty.runnable_group_share because a template retired.'
+    adr = _adr(tmp_path, note)
+    initial = commit()
+    args = ['baseline-change', '--head', str(path), '--base-commit']
+    path.write_text(json.dumps(BASELINE))
+    assert gate.main([*args, initial]) == 0
+    assert gate.main([*args, '0' * 40]) == 2
+    assert gate.main([*args, 'invalid']) == 2
+    base = commit()
+    path.write_text(json.dumps(_lower_coverage(BASELINE, '128/178', adr)))
+    assert gate.main([*args, base]) == 1  # the old line is insufficient
+    _adr(tmp_path, note + '\nUpdated the title.')
+    assert gate.main([*args, base]) == 1
+    _adr(tmp_path, note + '\nLower empty.runnable_group_share to 128/178 for the second retirement.')
+    assert gate.main([*args, base]) == 0
+
+
+@pytest.mark.parametrize('value', ['bad', '0/0', '-1/1', '101/1'])
+def test_a_previously_unbuilt_kind_still_requires_a_valid_new_score(value: str) -> None:
+    with pytest.raises(gate.GateError):
+        gate.compare(BASELINE, _current(**{'empty.gqs_mean.cve': value}))
 
 
 # --------------------------------------------------------------------------- determinism and CI wiring
@@ -328,9 +484,7 @@ def test_golden_measurement_is_identical_in_an_independent_process() -> None:
         timeout=120,
         check=True,
     )
-    assert (
-        json.loads(process.stdout.splitlines()[-1]) == gate.golden_templates() == BASELINE['golden_templates']
-    )
+    assert json.loads(process.stdout.splitlines()[-1]) == gate.golden_templates()
 
 
 def test_ci_runs_the_gate_once_with_base_branch_and_repeat_checks() -> None:
@@ -344,6 +498,10 @@ def test_ci_runs_the_gate_once_with_base_branch_and_repeat_checks() -> None:
     assert 'python scripts/guide_quality_gate.py measure --output /tmp/gate-2.json' in runs
     assert 'cmp /tmp/gate-1.json /tmp/gate-2.json' in runs
     assert 'python scripts/guide_quality_gate.py check --measurements /tmp/gate-1.json' in runs
-    assert 'git show FETCH_HEAD:tests/quality/baseline.json' in runs
-    assert 'python scripts/guide_quality_gate.py baseline-change --base /tmp/base-baseline.json' in runs
+    base_ref = job['steps'][-1]['env']['BASE_REF']
+    assert 'github.event.pull_request.base.sha' in base_ref
+    assert 'github.event.merge_group.base_sha' in base_ref
+    assert 'github.event.before' in base_ref
+    assert "git rev-parse --verify 'FETCH_HEAD^{commit}'" in runs
+    assert 'python scripts/guide_quality_gate.py baseline-change --base-commit "$base_commit"' in runs
     assert 'strategy' not in job  # one Python, not the test matrix

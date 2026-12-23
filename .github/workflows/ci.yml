@@ -230,12 +230,12 @@ jobs:
         run: python scripts/guide_quality_gate.py check --measurements /tmp/gate-1.json
       - name: Baseline reductions against the base branch need an ADR entry
         env:
-          BASE_REF: ${{ github.base_ref || github.event.before || 'main' }}
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || 'main' }}
         run: |
+          if [[ "$BASE_REF" =~ ^0{40}$ ]]; then BASE_REF=main; fi
           git fetch --depth=1 origin "${BASE_REF}"
-          git show FETCH_HEAD:tests/quality/baseline.json > /tmp/base-baseline.json \
-            || : > /tmp/base-baseline.json
-          python scripts/guide_quality_gate.py baseline-change --base /tmp/base-baseline.json
+          base_commit=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+          python scripts/guide_quality_gate.py baseline-change --base-commit "$base_commit"
 
   package:
     name: Wheel build, clean install, licences

@@ -14,7 +14,7 @@ or selects hunts itself, and CI never writes the baseline.
     python scripts/guide_quality_gate.py check                    # measure and compare (CI)
     python scripts/guide_quality_gate.py measure --output FILE    # write current metrics only
     python scripts/guide_quality_gate.py check --measurements FILE
-    python scripts/guide_quality_gate.py baseline-change --base OLD.json   # reductions need an ADR
+    python scripts/guide_quality_gate.py baseline-change --base-commit SHA  # reductions need a new ADR note
     python scripts/guide_quality_gate.py propose --output FILE    # a reviewed, manual baseline draft
 """
 
@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import subprocess
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -32,7 +34,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:  # run as a script from any directory, like measure_hunt_guides.py
     sys.path.insert(0, str(ROOT))
-BASELINE = ROOT / 'tests' / 'quality' / 'baseline.json'
+BASELINE_PATH = 'tests/quality/baseline.json'
+BASELINE = ROOT / BASELINE_PATH
 FORMAT = 'insight-guide-quality-baseline-1'
 MEASUREMENT_FORMAT = 'insight-guide-quality-measurements-1'
 CENSUS_FORMAT = 'insight-guide-census-5'
@@ -74,8 +77,10 @@ def _parse(value: object, metric: str) -> Fraction:
         raise GateError(f'{metric}: expected an exact "numerator/denominator" string, got {value!r}')
     try:
         numerator, denominator = (int(part) for part in value.split('/'))
-        if numerator == denominator == 0:
-            return Fraction(0)  # nothing to measure (for example no printed template hunt): a zero share
+        if numerator == denominator == 0 and metric.endswith('.gold_share'):
+            return Fraction(0)  # no printed template hunts
+        if denominator <= 0 or numerator < 0:
+            raise ValueError
         return Fraction(numerator, denominator)
     except (ValueError, ZeroDivisionError) as exc:
         raise GateError(f'{metric}: invalid exact fraction {value!r}') from exc
@@ -148,31 +153,66 @@ def measure() -> dict[str, Any]:
     }
 
 
+def _validate_values(data: Mapping[str, Any], name: str) -> None:
+    expected = {f'{d}.{m}' for d in DATASETS for m in ('runnable_group_share', 'gold_share')} | {
+        f'{d}.gqs_mean.{k}' for d in DATASETS for k in KINDS
+    }
+    values = data.get('metrics')
+    if not isinstance(values, dict) or set(values) != expected:
+        keys = set(values) if isinstance(values, dict) else set()
+        raise GateError(
+            f'{name} metrics are incomplete or unknown: missing={sorted(expected - keys)} '
+            f'extra={sorted(keys - expected)}'
+        )
+    for key, value in values.items():
+        score = '.gqs_mean.' in key
+        if score and value == NOT_BUILT:
+            continue
+        if _parse(value, key) > (100 if score else 1):
+            raise GateError(f'{key}: value outside the allowed range')
+    goldens = data.get('golden_templates')
+    if not isinstance(goldens, dict) or (name == 'baseline' and len(goldens) != GOLDEN_COUNT):
+        raise GateError(f'baseline must list all {GOLDEN_COUNT} golden fixtures')
+    for fixture, templates in goldens.items():
+        if (
+            not fixture
+            or not isinstance(templates, list)
+            or not all(isinstance(t, str) and t for t in templates)
+            or len(templates) != len(set(templates))
+            or (name == 'baseline' and templates != sorted(templates))
+        ):
+            raise GateError(f'{name}: invalid template IDs for {fixture}')
+
+
+def _validate_baseline(data: Mapping[str, Any]) -> None:
+    if data.get('format') != FORMAT:
+        raise GateError(f'baseline format {data.get("format")!r} is not {FORMAT}')
+    if _parse(data.get('gqs_tolerance'), 'gqs_tolerance') != GQS_TOLERANCE:
+        raise GateError('baseline gqs_tolerance must stay 1/2 (R03 acceptance)')
+    _validate_values(data, 'baseline')
+    entries = data.get('reductions')
+    if not isinstance(entries, list) or not all(
+        isinstance(item, dict)
+        and set(item) == {'metric', 'from', 'to', 'adr'}
+        and isinstance(item['metric'], str)
+        and isinstance(item['adr'], str)
+        for item in entries
+    ):
+        raise GateError('Invalid reductions list. Each decision needs metric, from, to and adr.')
+
+
 def _compatible(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> None:
-    if baseline.get('format') != FORMAT:
-        raise GateError(f'baseline format {baseline.get("format")!r} is not {FORMAT}')
+    _validate_baseline(baseline)
     if current.get('format') != MEASUREMENT_FORMAT:
         raise GateError(f'measurement format {current.get("format")!r} is not {MEASUREMENT_FORMAT}')
     for key in ('census_format', 'census_now', 'policy', 'goldens_format'):
-        if baseline.get(key) != current.get(key):
+        if not baseline.get(key) or baseline[key] != current.get(key):
             raise GateError(
                 f'incompatible baseline: {key} is {baseline.get(key)!r} but measurements use '
                 f'{current.get(key)!r}. '
                 'A census, clock or policy change needs a reviewed baseline update (docs/TESTING.md).'
             )
-    if _parse(baseline.get('gqs_tolerance'), 'gqs_tolerance') != GQS_TOLERANCE:
-        raise GateError('baseline gqs_tolerance must stay 1/2 (R03 acceptance)')
-    expected = {f'{d}.{m}' for d in DATASETS for m in ('runnable_group_share', 'gold_share')} | {
-        f'{d}.gqs_mean.{k}' for d in DATASETS for k in KINDS
-    }
-    for name, values in (('baseline', baseline.get('metrics')), ('measurements', current.get('metrics'))):
-        if not isinstance(values, dict) or set(values) != expected:
-            missing = sorted(expected - set(values or {}))
-            extra = sorted(set(values or {}) - expected)
-            raise GateError(f'{name} metrics are incomplete or unknown: missing={missing} extra={extra}')
-    goldens = baseline.get('golden_templates')
-    if not isinstance(goldens, dict) or len(goldens) != GOLDEN_COUNT:
-        raise GateError(f'baseline must list all {GOLDEN_COUNT} golden fixtures')
+    _validate_values(current, 'measurements')
 
 
 def compare(baseline: Mapping[str, Any], current: Mapping[str, Any]) -> list[Finding]:
@@ -224,49 +264,77 @@ def _gqs(name: str, scope: str, old: str, new: str) -> list[Finding]:
     return []
 
 
-METRIC_KEYS = ('metrics', 'golden_templates')
+def _at_commit(root: Path, commit: str, path: str) -> str | None:
+    """Only a successful tree lookup can establish absence, including on the first baseline PR."""
+    if not re.fullmatch('[0-9a-f]{40}', commit):
+        raise GateError('Expected the full base commit SHA')
+
+    def git(*args: str) -> str:
+        try:
+            return subprocess.run(
+                ['git', *args], cwd=root, check=True, capture_output=True, encoding='utf-8'
+            ).stdout
+        except (OSError, subprocess.CalledProcessError, UnicodeError) as exc:
+            raise GateError(f'Cannot read {path} at base commit {commit}') from exc
+
+    if not git('ls-tree', '--name-only', commit, '--', path):
+        return None
+    return git('show', f'{commit}:{path}')
 
 
-def _lowered(name: str, value: str, new: str | None) -> bool:
-    if new is None:
-        return True
-    if value == NOT_BUILT:
+def _decision_note(root: Path, adr: str, metric: str, base_commit: str | None) -> bool:
+    """A new note can be added to an existing ADR. A reference to unchanged text is insufficient."""
+    if not re.fullmatch(r'docs/adr/[0-9]{4}-[a-z0-9][a-z0-9-]*\.md', adr):
         return False
-    return new == NOT_BUILT or _parse(new, name) < _parse(value, name)
+    path = root.resolve() / adr
+    if not path.is_file() or path.resolve() != path:
+        return False
+    previous = _at_commit(root, base_commit, adr) if base_commit else None
+    added = set(path.read_text(encoding='utf-8').splitlines()) - set((previous or '').splitlines())
+    pattern = re.compile(rf'(?<![\w.-]){re.escape(metric)}(?![\w-]|\.\w)')
+    return any(pattern.search(line) for line in added)
 
 
-def baseline_change(base: Mapping[str, Any], head: Mapping[str, Any], root: Path = ROOT) -> list[str]:
-    """Problems with a proposed baseline: any reduction against the base branch needs an ADR entry."""
+def baseline_change(
+    base: Mapping[str, Any] | None,
+    head: Mapping[str, Any],
+    root: Path = ROOT,
+    *,
+    base_commit: str | None = None,
+) -> list[str]:
+    """Each reduction needs its own new decision for exactly this change, even for a repeated metric."""
+    _validate_baseline(head)
+    if base is None:
+        return ['An initial baseline cannot contain reductions'] if head['reductions'] else []
+    _validate_baseline(base)
+    history = base['reductions']
+    if head['reductions'][: len(history)] != history:
+        return ['Preserve previous reduction decisions and append new ones']
+    changes: dict[str, tuple[object, object]] = {}
+    for name, old in base['metrics'].items():
+        new = head['metrics'][name]
+        if old != NOT_BUILT and (new == NOT_BUILT or _parse(new, name) < _parse(old, name)):
+            changes[name] = old, new
+    for fixture, templates in base['golden_templates'].items():
+        current = head['golden_templates'].get(fixture, [])
+        if set(templates) - set(current):
+            changes[f'golden:{fixture}'] = templates, current
+
     problems: list[str] = []
-    if base.get('format') != FORMAT:
-        return []  # no comparable base baseline (first introduction); `check` still validates the head
-    justified = {item.get('metric'): item for item in head.get('reductions', []) if isinstance(item, dict)}
-    reduced: list[str] = []
-    for name, value in base.get('metrics', {}).items():
-        new = head.get('metrics', {}).get(name)
-        if _lowered(name, value, new):
-            reduced.append(name)
-    for fixture, templates in base.get('golden_templates', {}).items():
-        if set(templates) - set(head.get('golden_templates', {}).get(fixture, [])):
-            reduced.append(f'golden:{fixture}')
-    if _parse(head.get('gqs_tolerance', '0/1'), 'gqs_tolerance') > _parse(base.get('gqs_tolerance'), 'tol'):
-        reduced.append('gqs_tolerance')
-    for name in reduced:
-        entry = justified.get(name)
-        adr = root / str(entry.get('adr', '')) if entry else None
-        if (
-            entry is None
-            or adr is None
-            or not adr.is_file()
-            or not str(entry.get('adr', '')).startswith('docs/adr/')
-        ):
-            problems.append(f'{name}: lowered without a reductions entry citing an existing docs/adr/ file')
-        elif name not in adr.read_text(encoding='utf-8'):
-            problems.append(f'{name}: {entry["adr"]} does not name this metric')
+    for entry in head['reductions'][len(history) :]:
+        name = entry['metric']
+        if changes.get(name) != (entry['from'], entry['to']):
+            problems.append(f'{name}: decision does not match a pending reduction')
+        elif not _decision_note(root, entry['adr'], name, base_commit):
+            problems.append(f'{name}: expected a new note naming this metric in a numbered docs/adr/ file')
+        else:
+            del changes[name]
+    for name, (before, after) in changes.items():
+        problems.append(f'{name}: lowered without a matching new decision ({before} -> {after})')
     return problems
 
 
-def render_baseline(measurements: Mapping[str, Any], reductions: Sequence[Mapping[str, str]] = ()) -> str:
+def render_baseline(measurements: Mapping[str, Any], reductions: Sequence[Mapping[str, Any]] = ()) -> str:
     """One metric per line, so raising a metric is a one-line, reviewable change."""
     lines = ['{', f'  "format": "{FORMAT}",']
     lines += [
@@ -293,16 +361,20 @@ def render_baseline(measurements: Mapping[str, Any], reductions: Sequence[Mappin
     return '\n'.join(lines) + '\n'
 
 
+def _decode(text: str, what: str) -> dict[str, Any]:
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise GateError(f'{what} is not valid JSON: {exc}') from exc
+    if not isinstance(data, dict):
+        raise GateError(f'{what} must be a JSON object')
+    return data
+
+
 def load(path: Path, what: str) -> dict[str, Any]:
     if not path.is_file():
         raise GateError(f'{what} not found: {path}')
-    try:
-        data = json.loads(path.read_text(encoding='utf-8'))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise GateError(f'{what} is not valid JSON: {path}: {exc}') from exc
-    if not isinstance(data, dict):
-        raise GateError(f'{what} must be a JSON object: {path}')
-    return data
+    return _decode(path.read_text(encoding='utf-8'), what)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -314,7 +386,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     out = sub.add_parser('measure')
     out.add_argument('--output', type=Path, required=True)
     change = sub.add_parser('baseline-change')
-    change.add_argument('--base', type=Path, required=True)
+    base_source = change.add_mutually_exclusive_group(required=True)
+    base_source.add_argument('--base', type=Path)
+    base_source.add_argument('--base-commit')
     change.add_argument('--head', type=Path, default=BASELINE)
     propose = sub.add_parser('propose')
     propose.add_argument('--output', type=Path, required=True)
@@ -326,18 +400,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == 'propose':
             if args.output.resolve() == BASELINE.resolve():
                 raise GateError('write the draft elsewhere and review each line before copying it')
-            args.output.write_text(render_baseline(measure()), encoding='utf-8')
+            reviewed = load(BASELINE, 'baseline')
+            _validate_baseline(reviewed)
+            args.output.write_text(render_baseline(measure(), reviewed['reductions']), encoding='utf-8')
             return 0
         if args.command == 'baseline-change':
-            base = load(args.base, 'base baseline') if args.base.stat().st_size else {}
-            problems = baseline_change(base, load(args.head, 'baseline'))
+            if args.base_commit is not None:
+                text = _at_commit(ROOT, args.base_commit, BASELINE_PATH)
+                base = _decode(text, 'base baseline') if text is not None else None
+            else:
+                base = load(args.base, 'base baseline')
+            problems = baseline_change(base, load(args.head, 'baseline'), ROOT, base_commit=args.base_commit)
             for problem in problems:
                 print(f'FAIL baseline-change: {problem}', file=sys.stderr)
             return 1 if problems else 0
         baseline = load(args.baseline, 'baseline')
         current = load(args.measurements, 'measurements') if args.measurements else measure()
         findings = compare(baseline, current)
-    except GateError as exc:
+    except (GateError, OSError, UnicodeError) as exc:
         print(f'FAIL gate data: {exc}', file=sys.stderr)
         return 2
     for finding in findings:
