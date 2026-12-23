@@ -205,6 +205,38 @@ jobs:
             || : > /tmp/base-events.jsonl
           python scripts/verify_hunt_templates.py --check --base /tmp/base-events.jsonl
 
+  # R03 / ADR 0090: the census and the 13 R04 goldens run once here, on one Python, rather than in every
+  # test-matrix job. The baseline is only ever compared, never regenerated, in CI.
+  guide-quality:
+    name: Guide quality regression gate (baseline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: |
+          pip install --require-hashes -r requirements-dev.lock
+          pip install --no-deps -e .
+      - name: Measure twice in independent processes (deterministic)
+        run: |
+          python scripts/guide_quality_gate.py measure --output /tmp/gate-1.json
+          python scripts/guide_quality_gate.py measure --output /tmp/gate-2.json
+          cmp /tmp/gate-1.json /tmp/gate-2.json
+      - name: No regression against tests/quality/baseline.json
+        run: python scripts/guide_quality_gate.py check --measurements /tmp/gate-1.json
+      - name: Baseline reductions against the base branch need an ADR entry
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || 'main' }}
+        run: |
+          if [[ "$BASE_REF" =~ ^0{40}$ ]]; then BASE_REF=main; fi
+          git fetch --depth=1 origin "${BASE_REF}"
+          base_commit=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+          python scripts/guide_quality_gate.py baseline-change --base-commit "$base_commit"
+
   package:
     name: Wheel build, clean install, licences
     runs-on: ubuntu-latest

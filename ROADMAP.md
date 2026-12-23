@@ -43,7 +43,11 @@ telemetry execution inside Insight.
   relevance (direct exact 1, one inference ½) and freshness from the recorded verification date. Results
   are per guide, per kind and per archetype on both databases, with worked Salt Typhoon, FIN7 and telecom
   examples. [ADR 0088](docs/adr/0088-evidence-guide-quality-score.md).
-- [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
+- [x] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
+  [The gate](docs/TESTING.md#guide-quality-gate-r03) fails CI when the share of groups with a silver or gold
+  hunt, the gold share, any kind's exact mean GQS (by more than 0.5) or a golden fixture's printed templates
+  drop against the reviewed `tests/quality/baseline.json`, on both databases. Reductions need an ADR entry.
+  [ADR 0090](docs/adr/0090-guide-quality-regression-gate.md).
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
   Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
   selected families and separately record sourced family expectations and missing examples. Complete

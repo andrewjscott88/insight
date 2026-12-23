@@ -18,6 +18,15 @@
 
 ### Added
 
+- **R03:** a CI regression gate on hunt-guide quality. The new job **Guide quality regression gate
+  (baseline)** measures once per CI run, and in the milestone gate. It compares the census and the 13 golden
+  fixtures with the reviewed `tests/quality/baseline.json` on both databases. It fails when any of these
+  drops: the share of groups with a silver or gold hunt, the gold share, any guide kind's exact mean score
+  (by more than 0.5), or a golden fixture's printed templates (even when one is replaced by another).
+  Raising a metric is a one-line change. Lowering one needs an ADR entry, checked against the base branch.
+  CI never regenerates the baseline. [Gate](docs/TESTING.md#guide-quality-gate-r03);
+  [ADR 0090](docs/adr/0090-guide-quality-regression-gate.md).
+
 - **R02 complete:** the Guide Quality Score now uses all six weights from evidence (policy
   `guide-quality-evidence-2`, census format 5). Verification uses R21 tiers as of the measurement date and
   counts only when the evidence covers the exact printed queries: gold earns full credit, silver half.
