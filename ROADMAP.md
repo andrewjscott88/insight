@@ -37,11 +37,12 @@ telemetry execution inside Insight.
   on empty and seeded databases. Fixed-time JSON measures actual printed content and, since format 4,
   counts printed hunts by current R21 tier for all nine kinds, listing hidden templates with reasons. The
   full census has a 120-second execution budget (about 31 seconds locally).
-- [ ] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
-  Partial: a [versioned documentation score](docs/THREAT_HUNT.md#partial-guide-quality-score-r02) retains
-  all six weights and reports per-guide/per-kind results. Missing relevance, verification and freshness
-  earn zero, limiting current credit to 55/100. R05 supplies sourced, populated archetype aggregates;
-  R17's typed evidence links do not change that policy or award more credit. Full R02 acceptance stays open.
+- [x] [#157](https://github.com/andrewjscott88/insight/issues/157) **R02** (S) Guide Quality Score (GQS) defined and computed. Depends on: R01.
+  [Policy `guide-quality-evidence-2`](docs/THREAT_HUNT.md#guide-quality-score-r02) scores all six weights
+  from guide JSON and structured evidence: query-bound R21 verification (gold 1, silver ½), typed
+  relevance (direct exact 1, one inference ½) and freshness from the recorded verification date. Results
+  are per guide, per kind and per archetype on both databases, with worked Salt Typhoon, FIN7 and telecom
+  examples. [ADR 0088](docs/adr/0088-evidence-guide-quality-score.md).
 - [ ] [#158](https://github.com/andrewjscott88/insight/issues/158) **R03** (S) CI regression gate on guide quality. Depends on: R01, R02.
 - [ ] [#159](https://github.com/andrewjscott88/insight/issues/159) **R04** (S) Golden archetype fixtures. Depends on: R01.
   Partial: [13 named offline baselines](docs/TESTING.md#golden-archetype-baselines-r04) preserve actual
@@ -49,8 +50,8 @@ telemetry execution inside Insight.
   archetype-family acceptance still needs the missing R23–R29 families and their verification evidence.
 - [x] [#160](https://github.com/andrewjscott88/insight/issues/160) **R05** (S) Archetype labels as data, not name heuristics. Depends on: none.
   [Reviewed static labels](docs/ACTOR_ARCHETYPES.md) give every bundled group one to three sourced
-  operational tags. Exact-ID enrichment drives overlapping R01 coverage and partial R02 score buckets;
-  future unmapped groups stay explicitly unclassified. No label establishes query verification.
+  operational tags. Exact-ID enrichment groups R01 coverage and R02 scores by overlapping archetype.
+  Future unmapped groups stay explicitly unclassified. No label establishes query verification.
 
 **P1 Quick wins**
 
@@ -95,7 +96,7 @@ telemetry execution inside Insight.
   Default version 2 plans have typed hypotheses, requirements, examples, criteria, pivots, guardrails and
   local evidence links. Pure Markdown/PDF rendering and content hashes use those validated facts.
   Authenticated schema reads add no write; legacy JSON remains for one transition release with its own
-  hash. Exports still label examples unverified. R02 scoring does not use R21 template tiers.
+  hash. Exports label examples unverified. R02 checks R21 evidence against the exact printed queries.
   [Contract and compatibility](docs/HUNT_GUIDE_SCHEMA.md); [ADR 0077](docs/adr/0077-typed-hunt-guide-contract.md).
 - [x] [#146](https://github.com/andrewjscott88/insight/issues/146) **R18** (M) Template catalog as data files. Depends on: R17.
   Eight packaged templates preserve all 32 legacy queries and add pinned data-component metadata,

@@ -2,7 +2,7 @@
 
 Status: Accepted
 
-For new saved packages, [ADR 0088](0088-structured-guide-packages.md) supersedes the decision to
+For new saved packages, [ADR 0089](0089-structured-guide-packages.md) supersedes the decision to
 omit query code. Its read-only items retain the exact typed queries.
 
 ## Context

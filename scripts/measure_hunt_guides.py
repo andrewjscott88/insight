@@ -1,10 +1,10 @@
-"""Measure all hunt-guide kinds on disposable empty and synthetic databases (R01 and partial R02).
+"""Measure all hunt-guide kinds on disposable empty and synthetic databases (R01 and R02).
 
     python scripts/measure_hunt_guides.py --output guide-census.json
 
-Only bundled catalogs and synthetic in-memory databases are used. The versioned partial quality score
-measures documentation coverage, not efficacy, backend query execution or tenant readiness. Printed hunts
-are counted by their current R21 tier; a tier is not a query run on real data.
+The census uses bundled catalogs and synthetic in-memory databases. It counts printed hunts by R21
+tier and scores guide documentation, relevance and dated verification evidence. It never executes
+queries or assesses tenant readiness.
 """
 
 from __future__ import annotations
@@ -33,7 +33,6 @@ from insight.threat_library import Library
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests.quality.fixture_db import (
-    FIXED_NOW,
     FIXTURE_VERSION,
     SAVED_KINDS,
     Subject,
@@ -42,11 +41,16 @@ from tests.quality.fixture_db import (
     subjects,
 )
 
+from scripts import guide_quality_evidence as evidence_policy
 from scripts.guide_archetypes import summarize_coverage
-from scripts.guide_quality import score_guide, summarize
+from scripts.guide_quality import summarize
 from scripts.guide_tiers import hunt_tiers, summarize_tiers, template_tiers
 
-FORMAT = 'insight-guide-census-4'
+FORMAT = 'insight-guide-census-5'
+#: Census clock. Format 4 used FIXED_NOW (4 December 2026), which predates every R21 verification event
+#: (21 December 2026), so no verification could exist at that time. Format 5 measures on 22 December. Guide
+#: content is identical at both times; only scoring evidence and the recorded time differ (ADR 0088).
+CENSUS_NOW = datetime(2026, 12, 22, 12, tzinfo=UTC)
 MAX_SECONDS = 120
 HISTORICAL_COUNTS = {'actor': 178, 'theme': 13, 'industry': 15, 'software': 842}
 _TECHNIQUE = re.compile(r'\bT\d{4}(?:\.\d{3})?\b')
@@ -77,6 +81,8 @@ def metrics(
     catalog: Library,
     report_urls: Iterable[str] = (),
     tiers: dict[str, str] | None = None,
+    records: dict[str, evidence_policy.VerificationRecord] | None = None,
+    now: datetime = CENSUS_NOW,
 ) -> dict[str, Any]:
     """Count what the bounded DTO actually prints, keeping unknown verification states explicit."""
     known = set(technique_ids) | set(subject.technique_ids)
@@ -154,7 +160,11 @@ def metrics(
             'available_characters': len(description),
             'complete_shown': description in printed if description else None,
         },
-        'gqs': score_guide(asdict(guide)),
+        'gqs': evidence_policy.score_guide(
+            asdict(guide),
+            now=now,
+            records=records if records is not None else evidence_policy.current_records(now),
+        ),
     }
 
 
@@ -162,7 +172,7 @@ def template_tier_map(state: dict[str, Any]) -> dict[str, str]:
     return {name: item['effective_tier'] for name, item in state['templates'].items()}
 
 
-def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
+def census(now: datetime = CENSUS_NOW) -> dict[str, Any]:
     """Build every catalog choice twice and attempt saved-subject samples even on the empty database."""
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError('The census time needs an explicit UTC offset')
@@ -171,6 +181,7 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     tier_state = template_tiers()
     tier_map = template_tier_map(tier_state)
+    records = evidence_policy.current_records(now)
     with isolated_catalog() as catalog:
         choices = subjects(catalog)
         counts = Counter(subject.kind for subject in choices)
@@ -214,7 +225,9 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
                         row.update(
                             status='built',
                             tlp=guide.tlp,
-                            metrics=metrics(guide, subject, techniques, catalog, report_urls, tier_map),
+                            metrics=metrics(
+                                guide, subject, techniques, catalog, report_urls, tier_map, records, now
+                            ),
                         )
                     rows.append(row)
         mapping = actor_archetypes.catalog()
@@ -255,8 +268,8 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
             'references': 'Technique/detection, catalog and report URLs; other printed URLs are separate',
             'catalog_references': 'Actor citation associations, counting the same source for each actor',
             'tier_verification': 'Printed hunts by current R21 effective tier; a tier is not query execution',
-            'quality_score': 'Partial R02 documentation policy; not efficacy, verified quality or readiness',
-            'quality_limits': 'Relevance, verification and freshness earn zero without structured evidence',
+            'quality_score': 'R02 evidence policy over printed hunts; not efficacy, execution or readiness',
+            'quality_limits': 'Verification and freshness use R21 events up to the census time only',
             'archetypes': 'Static ID labels; overlapping operational tags, not attribution or query evidence',
         },
         'summary': {
@@ -274,7 +287,18 @@ def census(now: datetime = FIXED_NOW) -> dict[str, Any]:
         },
         'tiers': tier_state,
         'tier_summary': summarize_tiers(rows),
-        'quality_summary': summarize(rows),
+        'verification_records': {
+            name: {
+                'tier': record.tier,
+                'verified_on': record.verified_on,
+                'reason': record.reason,
+                'future_events': record.future_events,
+            }
+            for name, record in records.items()
+        },
+        'quality_summary': summarize(
+            rows, policy=evidence_policy.POLICY, status='scored_with_structured_evidence', maximum=100
+        ),
         'archetype_summary': summarize_coverage(rows),
         'guides': rows,
     }
@@ -293,7 +317,7 @@ def _timestamp(value: str) -> datetime:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, help='Write JSON here; omit to print it on standard output')
-    parser.add_argument('--now', type=_timestamp, default=FIXED_NOW)
+    parser.add_argument('--now', type=_timestamp, default=CENSUS_NOW)
     args = parser.parse_args(argv)
     started = time.monotonic()
     result = census(args.now)

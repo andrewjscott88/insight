@@ -240,8 +240,9 @@ R17 rejects claimed silver/gold readiness, verification dates and other undeclar
 [R21 template tiers](HUNT_TEMPLATES.md#verification-tiers-r21) control which hunts print. The guide
 schema still labels exported examples unverified. A template ID alone earns no tier.
 
-The census still uses `guide-quality-documentation-1` over the legacy planning sections. Its weights,
-denominators and maximum current credit of 55/100 are unchanged. Typed references earn no extra
-relevance, verification or freshness credit under that policy. Full R02 acceptance and R03's quality
-gate remain separate work. R17 introduces no database migration, stored-guide import endpoint or new
+The census scores guides under `guide-quality-evidence-2`: documentation slots from the planning
+sections, plus verification, relevance and freshness from typed hunts (template matches, typed evidence
+and printed query bytes) and R21 events ([formulas](THREAT_HUNT.md#guide-quality-score-r02)). The guide
+contract is unchanged: examples still carry `verification: "unverified"`. R03's quality gate is separate
+work. R17 introduces no database migration, stored-guide import endpoint or new
 dependency.

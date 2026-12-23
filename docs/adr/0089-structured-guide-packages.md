@@ -1,4 +1,4 @@
-# ADR 0088. Structured items in saved hunt packages
+# ADR 0089. Structured items in saved hunt packages
 
 - Status: Accepted
 - Date: 2026-12-22

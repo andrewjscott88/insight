@@ -360,13 +360,13 @@ Data survives container rebuilds in `insight_insight-data` (the exact Compose pr
 For a repeatable census of all nine hunt-guide kinds, run
 `python scripts/measure_hunt_guides.py --output guide-census.json` after installing the development
 dependencies. It uses only bundled catalogs and synthetic in-memory databases, records printed coverage
-and missing subjects, and reports a versioned partial documentation score. Its unchanged policy gives
-relevance, verification and freshness zero credit; the current maximum is 55/100. Reviewed
-[static archetype labels](docs/ACTOR_ARCHETYPES.md) cover all 178 bundled groups and support overlapping
-coverage and score summaries. The policy gives no additional credit for version 2 evidence links or
-R21 template tiers. Full R02 acceptance remains open. See the
+and missing subjects, counts printed hunts by R21 tier, and reports the Guide Quality Score
+(`guide-quality-evidence-2`). Verification credit needs current R21 evidence covering the exact printed
+queries, relevance needs typed template matches and subject evidence, and freshness ages the recorded
+verification date. Reviewed [static archetype labels](docs/ACTOR_ARCHETYPES.md) cover all 178 bundled
+groups and support overlapping coverage and score summaries. A score is not query execution. See the
 [census fields and compatibility](docs/TESTING.md#hunt-guide-census-r01) and
-[score formulas and worked examples](docs/THREAT_HUNT.md#partial-guide-quality-score-r02).
+[score formulas and worked examples](docs/THREAT_HUNT.md#guide-quality-score-r02).
 
 The [R04 golden baselines](docs/TESTING.md#golden-archetype-baselines-r04) cover nine named actors,
 ransomware, telecommunications and two synthetic saved subjects. They pin selected hunt families and

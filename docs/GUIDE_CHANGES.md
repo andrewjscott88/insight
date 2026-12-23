@@ -176,7 +176,7 @@ old bytes, digests, IDs or schema labels, or claims that an old hash covered new
 R39 writes `insight-guide-snapshot-2` in the same table. This is a storage format independent of the
 guide schema. Older `insight-guide-snapshot-1` captures can describe either guide schema. Their original
 bytes and digest lists remain readable. Back up before upgrading because old builds cannot decode new
-captures. See [ADR 0088](adr/0088-structured-guide-packages.md).
+captures. See [ADR 0089](adr/0089-structured-guide-packages.md).
 
 Mixed-schema comparisons expose both schema versions and explain that newly recorded planning facts
 can produce hunt additions or changes. The old capture remains an authentic record of its own format.

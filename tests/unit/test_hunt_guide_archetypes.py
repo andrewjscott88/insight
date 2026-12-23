@@ -98,7 +98,7 @@ def test_baseline_counts_do_not_claim_unimplemented_families() -> None:
     assert counts == {'actor': 2, 'theme': 1, 'industry': 1, 'cve': 1, 'document': 1}
     assert sum(case['baseline']['unrated_query_examples'] for case in CASES) == 36
     # R01/R21: the 36 examples are printed only because their 9 templates hold a current silver tier.
-    # "Unrated" keeps its R02 meaning: no verification credit and no query execution.
+    # R04 preserves the original example labels. The R02 census checks R21 evidence separately.
     printed = [p['template'] for case in CASES for p in case['baseline']['selected_playbooks']]
     assert len(printed) == 9
     assert {effective_tier(template) for template in printed} == {'silver'}
