@@ -65,8 +65,14 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
   all six fixed weights. Verification uses R21 tiers as of the measurement date, bound to the exact
   printed queries. Relevance uses typed template matches and subject evidence. Freshness ages the
   verifying event's date. Results are per guide, kind and archetype, with explicit numerators,
-  denominators, bases and reasons. Current real guides reach 90 at most because no template is gold. R03's
-  threshold remains separate. [ADR 0088](adr/0088-evidence-guide-quality-score.md).
+  denominators, bases and reasons. Current real guides reach 90 at most because no template is gold. R03
+  gates it in CI. [ADR 0088](adr/0088-evidence-guide-quality-score.md).
+- [x] **R03** ([#158](https://github.com/andrewjscott88/insight/issues/158)): a
+  [CI regression gate](TESTING.md#guide-quality-gate-r03) compares exact runnable-group and gold shares,
+  per-kind mean GQS (0.5 tolerance) and golden template identity with a reviewed baseline on both
+  databases. It runs once per CI run and in the milestone gate. Raising a metric is a one-line change;
+  lowering one needs an ADR entry checked against the base branch.
+  [ADR 0090](adr/0090-guide-quality-regression-gate.md).
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their

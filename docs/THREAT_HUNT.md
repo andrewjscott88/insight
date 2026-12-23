@@ -484,7 +484,8 @@ The offline [guide census](TESTING.md#hunt-guide-census-r01) scores every built 
 **`guide-quality-evidence-2`**: six fixed weights that total 100, each a formula over the guide JSON and
 structured evidence. The score measures documentation and recorded evidence. It is not a probability of
 success, a risk score, a result of running any query, or a claim that a guide suits a particular
-environment. It adds no score badge and no CI threshold (R03 is separate).
+environment. It adds no score badge. The [R03 gate](TESTING.md#guide-quality-gate-r03) fails CI when a
+kind's exact mean drops by more than 0.5 against the reviewed baseline.
 [ADR 0088](adr/0088-evidence-guide-quality-score.md) records this policy and
 [ADR 0059](adr/0059-partial-guide-quality-score.md) the earlier documentation-only one.
 

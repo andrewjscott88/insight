@@ -273,7 +273,8 @@ aggregates, replacing version 2's `unclassified_pending_r05` quality bucket with
 tags and `unclassified_no_mapping`. Check census `format`, fixture, catalog and mapping version/digests,
 and `gqs.policy` before comparing artifacts. Old artifacts are not scored, reclassified or backfilled.
 Existing per-guide R01 measurements are unchanged. R21 tiers come only from the verified event log,
-never from typed evidence links or offline tests. R03's CI quality threshold is not part of this command. See the
+never from typed evidence links or offline tests. The [R03 gate](#guide-quality-gate-r03) compares this
+command's results with a reviewed baseline. See the
 [archetype taxonomy, editing workflow and grouped baseline](ACTOR_ARCHETYPES.md).
 
 R01 supplies the census and its R21 tier counts, R05 supplies static archetype groupings and R02 computes
@@ -365,6 +366,70 @@ subjects make no claim about a real CVE, intrusion or actor. See
 Review changed snapshots against the actual guide and source evidence. Update desired families and
 missing-coverage records deliberately when capabilities improve; never delete a hard case or record a
 missing family as implemented just to pass the test. There is no automatic snapshot rewrite command.
+
+## Guide-quality gate (R03)
+
+`scripts/guide_quality_gate.py` stops hunt-guide quality from silently getting worse
+([ADR 0090](adr/0090-guide-quality-regression-gate.md)). The CI job **Guide quality regression gate
+(baseline)** runs it once, on Python 3.13, rather than in every test-matrix job. The milestone gate runs it
+too, because it reuses `ci.yml`. The job measures twice in independent processes and requires
+byte-identical results. It then compares them with the reviewed `tests/quality/baseline.json` and checks the
+baseline against the base branch. It never writes or accepts a baseline.
+
+```sh
+python scripts/guide_quality_gate.py check                        # measure and compare (about 40 s)
+python scripts/guide_quality_gate.py measure --output gate.json   # current metrics only
+python scripts/guide_quality_gate.py check --measurements gate.json
+```
+
+**What it measures.** One run of the census (format 5, fixed clock `2026-12-22T12:00:00+00:00`, offline,
+CLEAR, inside the 120-second budget) and the 13 R04 golden fixtures, built exactly as their tests build
+them. Scores, tiers and hunt selection come from the census, `guide_quality_evidence` and `guide_tiers`; the
+gate computes none of them. Empty and seeded databases are kept separate.
+
+| Metric (per database) | Definition | Fails when |
+| --- | --- | --- |
+| `runnable_group_share` | Built actor (ATT&CK group) guides with at least one printed hunt whose template is currently silver or gold, over all built actor guides | the exact share is lower |
+| `gold_share` | Printed template hunts whose current effective tier is gold, over all printed template hunts, all nine kinds pooled. Planning-only hunts have no template, query or tier and are in neither count. `0/0` means nothing to measure. | the exact share is lower |
+| `gqs_mean.<kind>` (9 kinds) | Exact mean `guide-quality-evidence-2` score of built guides of that kind, compared before display rounding; `not_built` when the kind has no built guide (missing subjects are never a zero) | it drops by more than 1/2, or a measured kind becomes `not_built` |
+| `golden_templates` (13 fixtures) | The sorted set of template IDs each golden fixture prints | any previously printed template is absent, even if another replaces it |
+
+Only effective tiers count. Gold eligibility without a reviewer's event is silver, so today's gold shares
+are `0/212` and `0/392`. Adding silver hunts lowers a non-zero gold share; that is a deliberate,
+reviewable decision. A drop of exactly 0.5 passes; 0.5001 fails. A failure names the metric, the database
+and kind or fixture, the previous and current exact values, and the difference, for example
+`FAIL empty.gqs_mean.actor [empty / actor]: … previous=49215/712 (=69.1222) current=48858/712 (=68.6208)
+difference=-357/712 (=0.5014)`. Missing, corrupt or incompatible baselines or measurements fail with exit
+code 2 (`FAIL gate data`). Incompatible means a different format, census format, clock, scoring policy,
+golden format, tolerance, metric set or fixture count.
+
+**Current baseline** (21 December 2026 event log; all eight templates silver):
+
+| Metric | Empty | Synthetic seeded |
+| --- | --- | --- |
+| Groups with a silver or gold hunt | 129/178 | 178/178 |
+| Gold share | 0/212 | 0/392 |
+| Actor mean GQS (fail below) | 49215/712 ≈ 69.1222 (48859/712 ≈ 68.6222) | 90 (89.5) |
+| Software, theme, industry (fail below) | 15 (14.5) each | 15 (14.5) each |
+| Document, CVE, exploit, indicator, campaign | `not_built` | 15 (14.5) each |
+| Golden fixtures | 13; 9 printed templates in 7 fixtures | (goldens use their own database) |
+
+The goldens print `encoded-powershell` and `run-key` for FIN7 and APT29, `encoded-powershell` for
+Scattered Spider, Akira, Volt Typhoon and Sandworm, and `password-filter` for Salt Typhoon. The other six
+print none.
+
+**Raising a baseline.** When a change improves a metric, run `python scripts/guide_quality_gate.py propose
+--output /tmp/proposed.json`. Copy only the improved values into `tests/quality/baseline.json`; each metric
+is one line, so the change is one reviewed line per metric. The gate never does this automatically, and a
+better result passes without it.
+
+**Lowering a baseline** (a retired template, a scoring or census change) needs an ADR in the same pull
+request. Add an entry to the baseline's `reductions` list: `{"metric": "<key>", "adr": "docs/adr/NNNN-….md"}`,
+using `golden:<fixture>` for a golden loss and `gqs_tolerance` for a wider tolerance. The ADR must exist and
+name each lowered metric. CI compares the proposed baseline with the base branch's copy, so a baseline
+cannot be lowered silently in the same pull request that causes the regression. A census, clock or policy
+change needs a reviewed baseline update with the new compatibility fields. The P3 coverage and quality
+targets are separate roadmap goals; the baseline protects today's results and does not enforce them.
 
 ## Writing tests
 
