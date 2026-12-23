@@ -1,4 +1,4 @@
-"""The census measures real guide projections and a partial policy without claiming query verification."""
+"""The census measures real guide projections and scores them from structured, query-bound evidence only."""
 
 from __future__ import annotations
 
@@ -73,7 +73,10 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
     started = time.monotonic()
     result = measure.census()
     assert time.monotonic() - started < measure.MAX_SECONDS
-    assert result['format'] == 'insight-guide-census-4'
+    assert result['format'] == 'insight-guide-census-5'
+    assert result['now'] == measure.CENSUS_NOW.isoformat() == '2026-12-22T12:00:00+00:00'
+    assert {item['tier'] for item in result['verification_records'].values()} == {'silver'}
+    assert {item['verified_on'] for item in result['verification_records'].values()} == {'2026-12-21'}
     output = tmp_path / 'census.json'
     process = subprocess.run(
         [sys.executable, str(ROOT / 'scripts/measure_hunt_guides.py'), '--output', str(output)],
@@ -110,9 +113,12 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
             metrics = row['metrics']
             assert row['tlp'] == 'CLEAR'
             score = metrics['gqs']
-            assert score['policy'] == 'guide-quality-documentation-1'
-            assert score['status'] == 'partial_provenance_unavailable'
-            assert 0 <= score['score'] <= 55
+            assert score['policy'] == 'guide-quality-evidence-2'
+            assert score['status'] == 'scored'
+            assert 0 <= score['score'] <= 100
+            # No gold review exists, so verification never exceeds silver's half credit.
+            verification = score['components']['verification']
+            assert verification['numerator'] * 2 <= verification['denominator']
             assert score['score_units'] == sum(part['score_units'] for part in score['components'].values())
             tiers = metrics['runnable_hunts_by_tier']
             assert tiers['status'] == 'r21_effective_tier'
@@ -136,11 +142,11 @@ def test_full_census_is_deterministic_across_processes_and_covers_every_subject(
         if row['ref'] in ('G1045', 'G0046', 'telecommunications')
     }
     for dataset, kind, ref, playbooks, covered, available, points, silver in (
-        ('empty', 'actor', 'G1045', 1, 1, 58, 55, ['password-filter']),
-        ('empty', 'actor', 'G0046', 2, 3, 67, 55, ['encoded-powershell', 'run-key']),
+        ('empty', 'actor', 'G1045', 1, 1, 58, 82.5, ['password-filter']),
+        ('empty', 'actor', 'G0046', 2, 3, 67, 90, ['encoded-powershell', 'run-key']),
         ('empty', 'industry', 'telecommunications', 0, 0, 319, 15, []),
-        ('seeded', 'actor', 'G1045', 2, 2, 74, 55, ['encoded-powershell', 'run-key']),
-        ('seeded', 'actor', 'G0046', 2, 3, 80, 55, ['encoded-powershell', 'run-key']),
+        ('seeded', 'actor', 'G1045', 2, 2, 74, 90, ['encoded-powershell', 'run-key']),
+        ('seeded', 'actor', 'G0046', 2, 3, 80, 90, ['encoded-powershell', 'run-key']),
         ('seeded', 'industry', 'telecommunications', 0, 0, 325, 15, []),
     ):
         sample = worked[dataset, kind, ref]

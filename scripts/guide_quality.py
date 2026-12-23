@@ -1,8 +1,9 @@
-"""Versioned documentation-coverage policy for bounded hunt-guide JSON (partial roadmap R02).
+"""Policy ``guide-quality-documentation-1``: documentation-coverage scoring of hunt-guide sections.
 
-No score here proves efficacy, query verification or environment readiness. This policy continues to
-measure the legacy planning sections. Version 2's typed evidence links earn no extra credit under this
-policy, and no verification events exist. The remaining R02 and R21 work stays separate.
+The census now scores with ``guide-quality-evidence-2`` (``scripts/guide_quality_evidence.py``, ADR 0088),
+which reuses this module's actionability, context and telemetry components and shared arithmetic. This
+policy is kept unchanged for comparison: it awards no verification, relevance or freshness credit, and its
+historical reason codes (for example ``unverified_pending_r21``) describe that policy, not current R21 state.
 """
 
 from __future__ import annotations
@@ -294,8 +295,17 @@ def _aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Equal weight per built guide within a dataset/kind; missing subjects are never zero-score guides."""
+def summarize(
+    rows: list[dict[str, Any]],
+    *,
+    policy: str = POLICY,
+    status: str = 'partial_pending_query_provenance',
+    maximum: int = 55,
+) -> dict[str, Any]:
+    """Equal weight per built guide within a dataset/kind; missing subjects are never zero-score guides.
+
+    Defaults keep the documentation-1 summary; the evidence-2 census passes its own policy and maximum.
+    """
     identities = set()
     for row in rows:
         identity = (row['dataset'], row['kind'], row['ref'])
@@ -304,20 +314,20 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         identities.add(identity)
         if row['status'] not in ('built', 'subject_missing'):
             raise ValueError('Unknown guide status cannot enter a quality summary')
-        if row['status'] == 'built' and row['metrics']['gqs']['policy'] != POLICY:
+        if row['status'] == 'built' and row['metrics']['gqs']['policy'] != policy:
             raise ValueError('Quality summaries cannot mix scoring policies')
     datasets = sorted({row['dataset'] for row in rows})
     kinds = sorted({row['kind'] for row in rows})
     return {
-        'policy': POLICY,
-        'status': 'partial_pending_query_provenance',
+        'policy': policy,
+        'status': status,
         'weights': WEIGHTS.copy(),
         'display': {
             'units_per_point': DISPLAY_SCALE,
             'rounding': 'floor_each_component_then_sum',
             'aggregate_mean': 'floor_mean_of_reported_guide_totals',
         },
-        'maximum_with_current_provenance': 55,
+        'maximum_with_current_provenance': maximum,
         'archetype_status': 'curated_static_mapping_with_explicit_unknowns',
         'archetype_mapping_version': catalog().version,
         'archetype_membership': 'non-exclusive; one actor per explicit tag; bucket totals are not additive',

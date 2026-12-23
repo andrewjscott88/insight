@@ -97,35 +97,36 @@ tag; the initial mapping has **208 memberships across 178 actors**. Bucket total
 actors when interpreting a particular tag's mean or coverage. An available count of zero does not
 produce a successful coverage percentage; coverage ratios require a nonzero denominator.
 
-The score policy stays `guide-quality-documentation-1`, with weights 30/20/15/15/10/10. Relevance,
-verification and freshness still earn zero with unavailable-evidence reasons. The attainable maximum
-remains **55/100**. A source-backed actor label does not establish that a particular query applies,
-has been tested or is fresh. Silver/gold counts remain null and no query is run. **R02 remains
-incomplete** for structured query provenance; R03's quality threshold is separate.
+The census scores guides under `guide-quality-evidence-2` ([formulas](THREAT_HUNT.md#guide-quality-score-r02)),
+with weights 30/20/15/15/10/10, and reports per-archetype means. An archetype label earns no score by
+itself: relevance comes only from typed template matches and subject evidence, verification and freshness
+only from R21 events. A source-backed actor label does not establish that a particular query applies, has
+been tested or is fresh, and no query is run. R03's quality threshold is separate.
 
 ### Worked grouped baseline
 
 These values were computed with `guide-census-fixture-1`, `actor-archetypes-1`, the bundled ATT&CK
-20.1 catalog and fixed time `2026-12-04T12:00:00+00:00`. They describe the current synthetic census,
+20.1 catalog and fixed time `2026-12-04T12:00:00+00:00` (scores: census format 5 at
+`2026-12-22T12:00:00+00:00`, `guide-quality-evidence-2`; coverage is identical at both times). They describe the current synthetic census,
 not live tenant coverage or threat-actor prevalence. These values were rechecked after R19 with the
 current bundled catalog, software-planning boundaries and displayed source metadata. Covered methods
 include labelled parent planning matches; no inferred template child becomes an actor attribution.
 
-| Tag | Actors | Empty: actors with playbooks | Empty: covered / available actor-technique pairs | Empty: mean partial score |
-| --- | ---: | ---: | ---: | ---: |
-| `ecrime` | 49 | 35 | 57 / 1468 | 43.5714 |
-| `ransomware` | 18 | 16 | 23 / 587 | 50.5555 |
-| `identity-cloud` | 10 | 4 | 6 / 361 | 31 |
-| `endpoint-apt` | 66 | 57 | 108 / 2223 | 49.5454 |
-| `endpoint-intrusion` | 51 | 32 | 55 / 939 | 40.098 |
-| `edge-network` | 7 | 7 | 8 / 310 | 55 |
-| `ics` | 2 | 1 | 1 / 101 | 35 |
-| `hacktivist` | 1 | 0 | 0 / 12 | 15 |
-| `mobile` | 4 | 2 | 3 / 60 | 35 |
+| Tag | Actors | Empty: actors with playbooks | Empty: covered / available actor-technique pairs | Empty: version 1 mean | Empty: mean score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `ecrime` | 49 | 35 | 57 / 1468 | 43.5714 | 68.4183 |
+| `ransomware` | 18 | 16 | 23 / 587 | 50.5555 | 81.6666 |
+| `identity-cloud` | 10 | 4 | 6 / 361 | 31 | 45 |
+| `endpoint-apt` | 66 | 57 | 108 / 2223 | 49.5454 | 79.659 |
+| `endpoint-intrusion` | 51 | 32 | 55 / 939 | 40.098 | 61.7647 |
+| `edge-network` | 7 | 7 | 8 / 310 | 55 | 88.9285 |
+| `ics` | 2 | 1 | 1 / 101 | 35 | 52.5 |
+| `hacktivist` | 1 | 0 | 0 / 12 | 15 | 15 |
+| `mobile` | 4 | 2 | 3 / 60 | 35 | 51.5625 |
 
 The seeded fixture deliberately attaches the same synthetic report's methods to every actor. It makes
-all 178 seeded actor guides earn 55 documentation points, including the small ICS and mobile buckets.
-That is a property of the synthetic fixture and the presence-based policy, not proof that their queries
+all 178 seeded actor guides score 90 (55 under version 1), including the small ICS and mobile buckets.
+That is a property of the synthetic fixture's broad report tags, not proof that their queries
 cover ICS, mobile or every labeled operation. The FIN7, Salt Typhoon and telecom
 examples in [THREAT_HUNT.md](THREAT_HUNT.md#worked-census-examples) retain their uncapped coverage
 denominators. Telecommunications is an industry subject and does not inherit actor tags.

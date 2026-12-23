@@ -1,6 +1,8 @@
 # 0059: A partial, versioned guide documentation score
 
-Status: Accepted for the bounded R02 measurement step, 9 December 2026. Full R02 acceptance remains open.
+Status: Accepted for the bounded R02 measurement step, 9 December 2026. Superseded for the census by
+[ADR 0088](0088-evidence-guide-quality-score.md) (`guide-quality-evidence-2`), which completes R02; this
+policy remains available for comparison.
 
 Follow-up: [ADR 0060](0060-sourced-actor-archetypes.md) supplies the static R05 labels and replaces this
 decision's initial unclassified actor grouping with sourced, overlapping aggregates in census format 3.
@@ -23,7 +25,7 @@ that missing provenance.
 
 Implement policy `guide-quality-documentation-1` wholly in repository measurement code. It is a partial
 documentation-coverage policy, not evidence of detection efficacy, correctness or environment readiness.
-The [formulas and worked examples](../THREAT_HUNT.md#partial-guide-quality-score-r02) define the observable
+The [formulas and worked examples](../THREAT_HUNT.md#guide-quality-score-r02) define the observable
 JSON fields, denominators, explicit placeholder handling and limits.
 
 Only three components can earn credit in this policy:
