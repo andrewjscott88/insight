@@ -113,6 +113,10 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   sources and indicators. Saving a review keeps the original plan intact. Every read checks current
   source access. Older packages keep their original text. [Workflow and API](docs/GUIDE_CHANGES.md).
 
+- **Telemetry inventory** records which query backends and log sources each environment has, who owns
+  them, and how much they cover and retain. Use the [API or YAML import](docs/API_GUIDE.md#telemetry-inventory).
+  Insight stores metadata only. It does not connect to those systems or run searches.
+
 - **Read-only MCP for agents:** Search reports and indicators, read report summaries, check indicator verdicts
   and confidence, and retrieve open requirements, hunt packages, group profiles and the threat landscape.
   Uses bearer API keys, TLP ceilings, publisher reuse rules and audited reads. Supports protocols

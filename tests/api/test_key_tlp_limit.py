@@ -40,6 +40,7 @@ from insight.schemas import (
     RequirementInput,
     SightingInput,
     SoftwareLinkInput,
+    TelemetryEnvironmentInput,
 )
 from insight.services import SourceRef
 
@@ -179,6 +180,9 @@ def world(app: FastAPI) -> dict[str, Any]:
             ),
         )  # fmt: skip
         services.publish_hunt_package(db, hunt.id)
+        environment = services.create_telemetry_environment(
+            db, TelemetryEnvironmentInput(name=MARKER, tlp='AMBER'), max_tlp='AMBER'
+        )
         # An AMBER sighting of the shared indicator, and a GREEN one of the hidden indicator (TIP 4.2): the
         # key sees neither, nor the sighting in the shared indicator's confidence.
         seen = datetime.now(UTC) - timedelta(hours=1)
@@ -207,6 +211,7 @@ def world(app: FastAPI) -> dict[str, Any]:
         'hidden_actor': hidden_actor.id,
         'hidden_source': hidden_source.key,
         'hunt_package': hunt.id,
+        'telemetry_environment': environment['id'],
         'guide_green': guide_green.id,
         'guide_amber': guide_amber.id,
         'guide_green_hash': green_hash,
@@ -459,6 +464,8 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
         f'/api/documents/{world["amber"]}/requirements',
         f'/api/documents/{world["green"]}/requirements',
         '/api/hunt-packages',
+        '/api/telemetry/environments',
+        f'/api/telemetry/environments/{world["telemetry_environment"]}',
         '/api/sightings',
         f'/api/sightings?entity_id={world["shared_entity"]}',
         f'/api/hunt-packages/{world["hunt_package"]}',
@@ -494,6 +501,7 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
             '/api/actors/G0016/timeline',
             '/api/actors/G0016/campaigns',
             '/api/software/S0154/navigator',
+            '/api/telemetry/environments',
             '/api/hunt-guides',
             '/api/hunt-guides/schema',
             '/api/hunt-guides?kind=industry',
@@ -515,6 +523,7 @@ def test_nothing_hidden_leaks_through_any_read_route(client: TestClient, world: 
             world['hidden_entity'],
             world['actor_campaign'],
             world['hidden_source'],
+            world['telemetry_environment'],
         ):
             # A value the caller itself sent (e.g. an IOC export echoing its filters) discloses nothing.
             if secret not in path:

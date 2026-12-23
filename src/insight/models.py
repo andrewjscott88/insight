@@ -12,6 +12,7 @@ from typing import Any, TypeAlias
 from uuid import uuid4
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Engine,
@@ -1090,6 +1091,59 @@ class HuntCheck(Base):
     period_start: Mapped[str] = mapped_column(String(40), default='')
     period_end: Mapped[str] = mapped_column(String(40), default='')
     notes: Mapped[str] = mapped_column(Text, default='')
+    updated_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    actor: Mapped[str] = mapped_column(String(80), default='')
+
+
+class TelemetryEnvironment(Base):
+    """A named scope for an analyst's inventory of available telemetry (R30)."""
+
+    __tablename__ = 'telemetry_environments'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    name: Mapped[str] = mapped_column(String(120))
+    tlp: Mapped[str] = mapped_column(String(20), default='AMBER')
+    created_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    updated_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    actor: Mapped[str] = mapped_column(String(80), default='')
+
+
+class TelemetryBackend(Base):
+    """A query language and schema profile available in one environment."""
+
+    __tablename__ = 'telemetry_backends'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    environment_id: Mapped[str] = mapped_column(
+        ForeignKey('telemetry_environments.id', ondelete='CASCADE'), index=True
+    )
+    language: Mapped[str] = mapped_column(String(32))
+    schema_profile: Mapped[str] = mapped_column(String(80))
+    tlp: Mapped[str] = mapped_column(String(20), default='CLEAR')
+    created_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    updated_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
+    actor: Mapped[str] = mapped_column(String(80), default='')
+
+
+class TelemetrySource(Base):
+    """Declared coverage and retention for one product. This inventory holds no collected events."""
+
+    __tablename__ = 'telemetry_sources'
+    __table_args__ = (
+        CheckConstraint('coverage_percent BETWEEN 0 AND 100', name='telemetry_source_coverage'),
+        CheckConstraint('retention_days BETWEEN 0 AND 36500', name='telemetry_source_retention'),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    environment_id: Mapped[str] = mapped_column(
+        ForeignKey('telemetry_environments.id', ondelete='CASCADE'), index=True
+    )
+    telemetry_family: Mapped[str] = mapped_column(String(80))
+    product: Mapped[str] = mapped_column(String(120))
+    data_components: Mapped[list[str]] = mapped_column(JSON(none_as_null=True))
+    platforms: Mapped[list[str]] = mapped_column(JSON(none_as_null=True))
+    coverage_percent: Mapped[int] = mapped_column(Integer)
+    retention_days: Mapped[int] = mapped_column(Integer)
+    owner: Mapped[str] = mapped_column(String(120))
+    tlp: Mapped[str] = mapped_column(String(20), default='CLEAR')
+    created_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
     updated_at: Mapped[str] = mapped_column(UtcTimestamp(), default=now)
     actor: Mapped[str] = mapped_column(String(80), default='')
 

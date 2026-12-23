@@ -16,6 +16,7 @@ from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, create_engine, func, inspect, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from insight import migrations, services
@@ -31,6 +32,9 @@ from insight.models import (
     HuntPackageItem,
     Note,
     Observation,
+    TelemetryBackend,
+    TelemetryEnvironment,
+    TelemetrySource,
     ThreatActor,
     WatchTerm,
     database,
@@ -155,6 +159,79 @@ def test_alias_reviews_survive_guide_snapshot_upgrade_and_downgrade(engine: Engi
         assert (
             connection.execute(HuntPackageItem.__table__.select().order_by(HuntPackageItem.id)).all() == items
         )
+
+
+def _inventory_source(environment_id: str, coverage: int, retention: int) -> TelemetrySource:
+    return TelemetrySource(
+        environment_id=environment_id,
+        telemetry_family='process',
+        product='Sysmon',
+        data_components=['DC0032', 'DC0009'],
+        platforms=['Windows', 'Linux'],
+        coverage_percent=coverage,
+        retention_days=retention,
+        owner='SOC',
+        actor='fixture',
+    )
+
+
+def test_0039_inventory_upgrade_and_downgrade_preserve_existing_guide_history(engine: Engine) -> None:
+    migrations.upgrade(engine, '0038')
+    original_tables = set(inspect(engine).get_table_names())
+    with Session(engine) as db, db.begin():
+        services.create_hunt_package_from_guide(db, 'theme', 'ransomware', max_tlp='GREEN')
+        capture = db.execute(HuntGuideSnapshot.__table__.select()).one()
+
+    migrations.upgrade(engine, '0039')
+    assert set(inspect(engine).get_table_names()) == original_tables | {
+        'telemetry_environments',
+        'telemetry_backends',
+        'telemetry_sources',
+    }
+    with Session(engine) as db, db.begin():
+        assert db.execute(HuntGuideSnapshot.__table__.select()).one() == capture
+        assert db.scalar(select(func.count()).select_from(TelemetryEnvironment)) == 0
+        # A hidden environment cannot reserve its name for other readers.
+        private = TelemetryEnvironment(name='Lab', actor='fixture')
+        public = TelemetryEnvironment(name='Lab', tlp='CLEAR', actor='fixture')
+        db.add_all([private, public])
+        db.flush()
+        assert private.tlp == 'AMBER'
+        for environment, coverage, retention in ((private, 100, 36500), (public, 0, 0)):
+            db.add(TelemetryBackend(environment_id=environment.id, language='spl', schema_profile='CIM'))
+            db.add(_inventory_source(environment.id, coverage, retention))
+        db.flush()
+        db.delete(public)
+
+    with Session(engine) as db:
+        environment = db.scalars(select(TelemetryEnvironment)).one()
+        backend = db.scalars(select(TelemetryBackend)).one()
+        source = db.scalars(select(TelemetrySource)).one()
+        assert environment.id == source.environment_id == backend.environment_id
+        assert backend.tlp == source.tlp == 'CLEAR'
+        assert source.data_components == ['DC0032', 'DC0009']
+        assert source.platforms == ['Windows', 'Linux']
+        assert (source.coverage_percent, source.retention_days) == (100, 36500)
+        assert source.actor == 'fixture'
+        assert source.created_at
+        assert source.updated_at
+
+    migrations.downgrade(engine, '0038')
+    assert set(inspect(engine).get_table_names()) == original_tables
+    with engine.connect() as connection:
+        assert connection.execute(HuntGuideSnapshot.__table__.select()).one() == capture
+
+
+@pytest.mark.parametrize(('coverage', 'retention'), [(-1, 30), (101, 30), (80, -1), (80, 36501)])
+def test_inventory_source_bounds_are_enforced_by_the_database(
+    db: Session, coverage: int, retention: int
+) -> None:
+    environment = TelemetryEnvironment(name='Lab')
+    db.add(environment)
+    db.flush()
+    db.add(_inventory_source(environment.id, coverage, retention))
+    with pytest.raises(IntegrityError):
+        db.flush()
 
 
 # --------------------------------------------------------------------------- upgrading real releases

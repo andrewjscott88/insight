@@ -646,6 +646,72 @@ curl -fsS "$INSIGHT_URL/api/rules/$RULE_ID/export" -H "Authorization: Bearer $IN
 curl -sS -X DELETE "$INSIGHT_URL/api/rules/$RULE_ID" -H "Authorization: Bearer $INSIGHT_API_KEY"
 ```
 
+### Telemetry inventory
+
+Use the [inventory API](API.md#telemetry-inventory) to describe available sources. Use short names for
+products and teams. Keep log samples, passwords, addresses and queries out of this inventory.
+These commands use a key with both `read-intel` and `admin` scopes at AMBER or higher.
+
+Create one example environment, add a backend and a source, then read both lists.
+
+```bash
+AUTH="Authorization: Bearer $INSIGHT_API_KEY"
+JSON='Content-Type: application/json'
+ENV_ID=$(curl -fsS -X POST "$INSIGHT_URL/api/telemetry/environments" -H "$AUTH" -H "$JSON" \
+  -d '{"name":"Example lab"}' | jq -er '.id')
+BACKEND_ID=$(curl -fsS -X POST "$INSIGHT_URL/api/telemetry/environments/$ENV_ID/backends" \
+  -H "$AUTH" -H "$JSON" -d '{"language":"spl","schema_profile":"splunk-cim"}' | jq -er '.id')
+SOURCE_ID=$(curl -fsS -X POST "$INSIGHT_URL/api/telemetry/environments/$ENV_ID/sources" \
+  -H "$AUTH" -H "$JSON" -d '{"telemetry_family":"endpoint-registry","product":"Sysmon",
+  "data_components":["DC0063"],"platforms":["Windows"],"coverage_percent":85,
+  "retention_days":30,"owner":"Blue Team"}' | jq -er '.id')
+curl -fsS "$INSIGHT_URL/api/telemetry/environments?limit=25&offset=0" -H "$AUTH"
+curl -fsS "$INSIGHT_URL/api/telemetry/environments/$ENV_ID" -H "$AUTH" | jq .
+```
+
+Edit by ID. Recheck the environment's `tlp` after changes. It applies to both lists.
+
+```bash
+curl -fsS -X PATCH "$INSIGHT_URL/api/telemetry/environments/$ENV_ID" \
+  -H "$AUTH" -H "$JSON" -d '{"name":"West lab"}'
+curl -fsS -X PATCH "$INSIGHT_URL/api/telemetry/environments/$ENV_ID/backends/$BACKEND_ID" \
+  -H "$AUTH" -H "$JSON" -d '{"language":"kql","schema_profile":"ASIM"}'
+curl -fsS -X PATCH "$INSIGHT_URL/api/telemetry/environments/$ENV_ID/sources/$SOURCE_ID" \
+  -H "$AUTH" -H "$JSON" -d '{"retention_days":90}'
+```
+
+To create a separate environment from YAML, send one document up to 256 KiB. For a local file,
+use `--data-binary @inventory.yaml`. Every successful import creates a new ID. If any field fails,
+the whole import fails.
+
+```bash
+curl -fsS -X POST "$INSIGHT_URL/api/telemetry/import" -H "$AUTH" \
+  -H 'Content-Type: application/yaml' --data-binary @- <<'YAML'
+name: East lab
+tlp: AMBER
+backends:
+  - language: elastic-eql
+    schema_profile: ecs
+sources:
+  - telemetry_family: endpoint-registry
+    product: Sysmon
+    data_components: [DC0063]
+    platforms: [Windows]
+    coverage_percent: 95
+    retention_days: 90
+    owner: Blue Team
+YAML
+```
+
+To remove the example records, use their saved IDs. Deleting an environment also deletes any
+remaining backends and sources in it. The separate YAML import keeps its own ID.
+
+```bash
+curl -fsS -X DELETE "$INSIGHT_URL/api/telemetry/environments/$ENV_ID/backends/$BACKEND_ID" -H "$AUTH"
+curl -fsS -X DELETE "$INSIGHT_URL/api/telemetry/environments/$ENV_ID/sources/$SOURCE_ID" -H "$AUTH"
+curl -fsS -X DELETE "$INSIGHT_URL/api/telemetry/environments/$ENV_ID" -H "$AUTH"
+```
+
 ### Hunt packages
 
 One hypothesis for a hunt tool, with the ATT&CK techniques, indicators, rules and reports behind it

@@ -30,6 +30,7 @@ ORM_CLASSES = {'Document', 'Entity', 'Observation', 'Note', 'AuditEvent', 'KEVRe
 ORM_CLASSES |= {'SourceRating', 'HuntPackage', 'HuntPackageItem', 'Sighting', 'CaseJudgement'}
 ORM_CLASSES |= {'CaseJudgementItem', 'CaseGap', 'CaseVersion'}
 ORM_CLASSES |= {'SoftwareDocument', 'HuntGuideSnapshot'}
+ORM_CLASSES |= {'TelemetryEnvironment', 'TelemetryBackend', 'TelemetrySource'}
 ORM_CLASSES |= {'ActorCampaign'}
 ORM_CLASSES |= {'ActorAliasDecision'}
 ORM_CLASSES |= {'OperatorSource'}
@@ -165,6 +166,10 @@ TLP_AWARE_SERVICES = {
     'indicator_confidence', 'set_credibility', 'source_statistics',
     'list_hunt_packages', 'create_hunt_package', 'get_hunt_package', 'update_hunt_package',
     'delete_hunt_package', 'add_hunt_package_item', 'remove_hunt_package_item', 'publish_hunt_package',
+    'list_telemetry_environments', 'get_telemetry_environment', 'create_telemetry_environment',
+    'update_telemetry_environment', 'delete_telemetry_environment',
+    'add_telemetry_backend', 'update_telemetry_backend', 'remove_telemetry_backend',
+    'add_telemetry_source', 'update_telemetry_source', 'remove_telemetry_source',
     'retire_hunt_package', 'export_hunt_package', 'record_sighting', 'list_sightings', 'delete_sighting',
     'product_parts', 'add_judgement', 'update_judgement', 'remove_judgement', 'add_gap', 'remove_gap',
     'ask_gap', 'publish_product', 'product_view', 'export_product',
