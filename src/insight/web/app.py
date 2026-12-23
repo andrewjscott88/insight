@@ -68,6 +68,7 @@ from .routes.sources import _register_enrichment_route, _register_source_routes
 from .routes.sso import _register_sso_routes
 from .routes.taxii import _register_taxii_routes
 from .routes.techniques import _register_technique_routes
+from .routes.telemetry_inventory import _register_telemetry_inventory_routes
 from .routes.threats import _register_threat_routes
 from .routes.triage import _register_triage_routes
 from .routes.workspace import _register_workspace_routes
@@ -274,6 +275,7 @@ def create_app(settings: Settings | None = None, *, with_ui: bool = True) -> Fas
         _register_hunt_guide_routes,
         _register_hunt_package_routes,
         _register_hunt_guide_change_routes,
+        _register_telemetry_inventory_routes,
         _register_sighting_routes,
         _register_technique_routes,
         _register_threat_routes,

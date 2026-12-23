@@ -135,6 +135,11 @@ These starters do not change narrow report-to-theme matching and are not verifie
   one transition release with a representation-specific hash. Exports still label examples unverified.
   R02 scores the printed queries against R21 evidence. [ADR 0077](adr/0077-typed-hunt-guide-contract.md).
 
+- [x] **R30** ([#173](https://github.com/andrewjscott88/insight/issues/173)) adds a metadata-only
+  [inventory API and YAML import](API_GUIDE.md#telemetry-inventory). Each environment records available
+  backends, products, platforms, data components, coverage, retention and owners under hunt package
+  access rules. [ADR 0090](adr/0090-telemetry-inventory.md).
+
 - [x] **R39** ([#181](https://github.com/andrewjscott88/insight/issues/181)) stores the original guide hash,
   hypotheses, exact example queries and requirements as read-only [package items](GUIDE_CHANGES.md).
   Comparisons show which fields changed. Earlier saves keep their original text and history.
@@ -731,8 +736,8 @@ The per-key sharing ceiling applies to each result. [MCP guide](MCP.md), [ADR 00
 
 R37's guide coverage panel is implemented in the hunt-guide roadmap: all nine kinds expose their full
 technique scope, exact shown-playbook counts, separate cap reasons and a paged current-access list.
-`Runnable here` remains unassessed; R21 verification, R30 inventory, R36 readiness and RM-21 defensive
-coverage retain their separate acceptance work. [Contract and limits](HUNT_GUIDE_COVERAGE.md).
+`Runnable here` remains unassessed. R30 records declarations. R31 and R36 will assess them against
+individual hunts. RM-21 tracks defensive coverage separately. [Contract and limits](HUNT_GUIDE_COVERAGE.md).
 
 Proposed, not scheduled, and not part of the milestone checklist total below. Phases 0 to 4 make Insight a
 strong single-team workbench. Insight is single-user for now (8 December 2026). Phase 5 is the plan to make it the

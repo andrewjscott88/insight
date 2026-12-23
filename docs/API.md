@@ -703,6 +703,56 @@ Hunt-guide v1 field shapes and older v2 input defaults remain unchanged. New ind
 participates in each current guide's content hash; a daily transition or source policy edit can make
 `expected_hash` return `409`. Existing access and preview-expiry checks still apply.
 
+## Telemetry inventory
+
+The [inventory](adr/0090-telemetry-inventory.md) records what an environment has available for
+hunt planning. Supply metadata only. Never put event text, credentials or queries in a name.
+Insight does not connect to a backend, collect logs or verify these declarations.
+
+| Method and path | Input | Result |
+| --- | --- | --- |
+| `GET /api/telemetry/environments` | `limit` (1–200, default 100), `offset` (default 0) | `{environments: [...]}` with visible summaries ordered by name and ID |
+| `POST /api/telemetry/environments` | JSON with `name` and optional `tlp`, `backends` and `sources` | `201` and the new environment with both lists |
+| `POST /api/telemetry/import` | One UTF-8 `application/yaml` document with the same fields | `201` and the new environment with both lists |
+| `GET /api/telemetry/environments/{environment_id}` | — | Summary with all `backends` and `sources` |
+| `PATCH /api/telemetry/environments/{environment_id}` | `name` or `tlp` or both | Updated environment with both lists |
+| `DELETE /api/telemetry/environments/{environment_id}` | — | `{deleted}` with the ID. Also deletes its backends and sources |
+| `POST /api/telemetry/environments/{environment_id}/backends` | Backend | `201` and the backend |
+| `PATCH /api/telemetry/environments/{environment_id}/backends/{backend_id}` | Changed backend fields | Updated backend |
+| `DELETE /api/telemetry/environments/{environment_id}/backends/{backend_id}` | — | `{removed}` with the backend ID |
+| `POST /api/telemetry/environments/{environment_id}/sources` | Source | `201` and the source |
+| `PATCH /api/telemetry/environments/{environment_id}/sources/{source_id}` | Changed source fields | Updated source |
+| `DELETE /api/telemetry/environments/{environment_id}/sources/{source_id}` | — | `{removed}` with the source ID |
+
+Summaries return `id`, `name`, `tlp`, `created_by`, `created_at` and `updated_at`. Child objects return
+their input fields, `id`, `environment_id` and the same creation and update metadata. Use IDs for edits.
+Names may repeat. Omit unchanged fields on PATCH. Empty changes, explicit nulls and unknown fields fail.
+
+- An environment holds up to 32 backends and 256 sources. A backend requires `language` (`kql`, `spl`,
+  `elastic-eql`, `elastic-esql` or `security-onion`) and `schema_profile` (an identifier of up to 80
+  characters starting with a letter, such as `splunk-cim`, `ecs` or `ASIM`).
+- A source requires `telemetry_family` (up to 80 lowercase letters, digits and separating hyphens,
+  starting with a letter), `product`, `owner`, `data_components` (1–128 distinct IDs from the bundled
+  ATT&CK catalog), `platforms` (1–32 distinct names), `coverage_percent` (integer 0–100) and
+  `retention_days` (integer 0–36,500). Zero expresses no coverage or retention.
+- Environment names, products and owners are short labels up to 120 characters. Platform names
+  allow 80. Start with a letter or digit. Spaces, periods, parentheses, underscores, plus signs,
+  hyphens and TLP markings are allowed. Use a team label for the owner.
+
+As for hunt packages, reads require `READ` and writes require `HUNTING`. Scoped keys need `read-intel`
+for reads and `admin` for writes. Both the instance and caller ceilings apply. An environment defaults
+to AMBER. Optional child `tlp` labels default to CLEAR and can only raise the environment's label.
+The environment governs the entire response. Removing or lowering a child keeps the higher label.
+Explicitly lowering the environment stops at current child labels and TLP markings in names.
+Hidden environments and missing or mismatched IDs return `404`. Above-limit writes return `403`.
+Audit events record actions and IDs without the submitted text.
+
+Imports create a new environment in one transaction, even when another has the same name. Use
+plain or quoted strings and decimal integers. Quote values like `"on"` or dates to keep them as text.
+Duplicate keys, aliases, anchors, merges, tags, directives and multiple documents fail. An oversized
+file (over 256 KiB) returns `413` and the wrong media type returns `415`. Invalid data returns `422`.
+See the [curl examples](API_GUIDE.md#telemetry-inventory).
+
 ## Hunt packages
 
 [ADR 0034](adr/0034-hunt-packages.md). A hunt package is one hypothesis for a hunt tool, with the ATT&CK
