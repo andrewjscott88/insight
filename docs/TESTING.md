@@ -357,6 +357,54 @@ The fixture preserves every desired-family target and now records typed exact/pa
 The [R19 decision](adr/0082-component-and-telemetry-selection.md) records the changed selections and
 reduced example counts; these are a selection-policy tradeoff, not a quality improvement claim.
 
+### Coverage classes and failures (ADR 0092)
+
+Each expectation row in a snapshot is derived from the printed hunts alone:
+
+| Status | Meaning |
+| --- | --- |
+| `represented` | Every example technique is matched exactly by a printed template |
+| `partial` | Some techniques match exactly, or any is printed only through a parent or sub-technique inference |
+| `missing` | No example technique is printed |
+
+Exact, inferred and missing techniques are listed separately; an inferred match never counts as exact.
+Every missing technique has a reason. `verified_template_not_selected` names a template that is silver or
+gold today but was not selected, because R19 keeps one hunt per telemetry family. `no_verified_template`
+names the expectation's roadmap items. Bronze templates are planning only, so they never count.
+
+Each golden test first checks for losses against the reviewed snapshot: a lost template (even when another
+replaces it), a lost exact technique, a status downgrade or a removed expectation. The message names the
+case, kind, reference, archetypes, family, template, techniques and the observed result. Then the whole
+snapshot must still be equal, so an improvement or a new order also fails until a reviewer adopts it.
+
+**Adopting a change.** Review the evidence (the new verified template, its R21 events and the changed
+selection). Then edit that case's `baseline` by hand: `selected_playbooks` first, then the coverage rows
+exactly as `family_coverage` derives them. A consistency test checks that rows match their selection. If
+the R03 golden templates change too, update `tests/quality/baseline.json` as
+[the gate section](#guide-quality-gate-r03) says. Never regenerate snapshots wholesale. Tiers are not in the
+snapshot: a silver-to-gold promotion needs no fixture edit. The manifest's `acceptance` becomes `complete`
+only when every expectation is represented.
+
+Print the per-archetype summary (printed templates with current tiers, family status, unselected templates
+and the roadmap items still needed). Output is deterministic:
+
+```sh
+python scripts/golden_coverage.py            # Markdown, from the reviewed snapshots
+python scripts/golden_coverage.py --measure  # rebuild the snapshots first, offline
+python scripts/golden_coverage.py --json
+```
+
+| Status (24 December 2026) | Expectations |
+| --- | --- |
+| Represented | 2 (FIN7 and APT29 endpoint execution) |
+| Partial | 1 (Volt Typhoon endpoint execution: T1059.001 exact; T1047's `wmi-child-process` not selected) |
+| Missing | 29 |
+
+Of 53 missing techniques, 6 have a verified template that was not selected (Akira T1560.001; Volt Typhoon
+T1047 and T1003.001; Sandworm T1003.001; the synthetic document's T1059.001 and T1003.001, whose saved
+subject selects no templates yet). The other 47 need new families: R23 for 8 expectations, R24 7, R26 7,
+R29 5, R25 3, R27 1 and R28 1. Synthetic cases for these rules are in `tests/quality/test_golden_coverage.py`.
+
 **R04 remains incomplete.** The snapshots preserve the baseline while R23–R29 add the absent families.
 R21 checks the templates available today. A passing snapshot cannot establish coverage of missing families.
 Fixture archetype labels name review cases; R05 owns runtime catalog classification. The synthetic

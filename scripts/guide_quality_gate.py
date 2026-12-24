@@ -118,20 +118,14 @@ def metrics_from_census(census: Mapping[str, Any]) -> dict[str, Any]:
 
 def golden_templates() -> dict[str, list[str]]:
     """Template IDs each R04 golden fixture prints, built exactly as the golden fixture tests build them."""
-    from tests.quality.archetype_fixtures import family_snapshot, golden_db, load_goldens
-    from tests.quality.fixture_db import FIXED_NOW, isolated_catalog
+    from tests.quality.archetype_fixtures import golden_snapshots
 
-    from insight import services
-
-    result: dict[str, list[str]] = {}
-    with isolated_catalog() as catalog:
-        for case in load_goldens():
-            with golden_db(case, catalog) as db:
-                guide = services.hunt_guide(db, case['kind'], case['ref'], max_tlp='CLEAR', now=FIXED_NOW)
-            snapshot = family_snapshot(guide, case)
-            result[f'{case["name"]} ({case["kind"]} {case["ref"]})'] = sorted(
-                {playbook['template'] for playbook in snapshot['selected_playbooks']}
-            )
+    result: dict[str, list[str]] = {
+        f'{case["name"]} ({case["kind"]} {case["ref"]})': sorted(
+            {playbook['template'] for playbook in snapshot['selected_playbooks']}
+        )
+        for case, snapshot in golden_snapshots()
+    }
     if len(result) != GOLDEN_COUNT:
         raise GateError(f'expected {GOLDEN_COUNT} golden fixtures, measured {len(result)}')
     return result

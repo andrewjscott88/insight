@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, TypedDict, cast
@@ -13,8 +13,10 @@ from uuid import NAMESPACE_URL, uuid5
 from sqlalchemy.orm import Session
 
 from insight import services
+from insight.hunt_events import effective_tier
 from insight.hunt_guide import HuntGuide
-from insight.hunt_queries import TEMPLATES
+from insight.hunt_queries import TEMPLATES, HuntTemplate
+from insight.hunt_verify import PRINTABLE
 from insight.models import AuditEvent, Document, DocumentTechnique, Entity, Observation
 from insight.themes import THEMES_BY_KEY
 from insight.threat_library import Library
@@ -24,6 +26,7 @@ from .fixture_db import FIXED_NOW, fixture_db
 GOLDENS = Path(__file__).resolve().parents[1] / 'fixtures' / 'hunt_guide_archetypes.json'
 SUBJECT_TECHNIQUES = {'cve': ('T1190',), 'document': ('T1059.001', 'T1003.001')}
 CVE = 'CVE-2099-99999'
+COVERAGE_CONTRACT = 'insight-golden-coverage-1'  # represented / partial / missing, exact vs inferred
 
 
 class FamilyExpectation(TypedDict):
@@ -50,7 +53,8 @@ def golden_id(label: str) -> str:
 def load_goldens() -> tuple[GoldenCase, ...]:
     manifest = json.loads(GOLDENS.read_text())
     assert manifest['format'] == 'insight-guide-goldens-1'
-    assert manifest['acceptance'] == 'baseline_only_missing_families'
+    assert manifest['coverage_contract'] == COVERAGE_CONTRACT
+    assert manifest['acceptance'] in {'baseline_only_missing_families', 'complete'}
     return tuple(cast(list[GoldenCase], manifest['cases']))
 
 
@@ -178,17 +182,6 @@ def family_snapshot(guide: HuntGuide, case: GoldenCase) -> dict[str, Any]:
                 'languages': [query.language for query in section.queries],
             }
         )
-    coverage = []
-    for expected in case['expected_hunt_families']:
-        ids = set(expected['technique_ids'])
-        coverage.append(
-            {
-                'family': expected['family'],
-                'domain': expected['domain'],
-                'example_techniques_present': sorted(ids & example_ids),
-                'example_techniques_missing': sorted(ids - example_ids),
-            }
-        )
     return {
         'kind': guide.kind,
         'ref': guide.ref,
@@ -196,8 +189,122 @@ def family_snapshot(guide: HuntGuide, case: GoldenCase) -> dict[str, Any]:
         'created_at': guide.created_at,
         'selected_playbooks': selected,
         'unrated_query_examples': sum(len(section.queries) for section in guide.sections),
-        'expected_family_examples': coverage,
-        'unrepresented_families': [
-            row['family'] for row in coverage if not row['example_techniques_present']
-        ],
+        **family_coverage(selected, case),
     }
+
+
+def family_coverage(
+    selected: list[dict[str, Any]],
+    case: GoldenCase,
+    templates: tuple[HuntTemplate, ...] = TEMPLATES,
+    tier: Callable[[str], str] = effective_tier,
+) -> dict[str, Any]:
+    """Classify each desired family from printed hunts only; planning hunts and inferred matches never count
+    as exact coverage.
+
+    ``represented``: every example technique is printed through an exact template match. ``partial``: some
+    are, or any is printed only through a parent or sub-technique inference. ``missing``: none is printed.
+    A missing technique names the printable template that could cover it but was not selected, or the
+    roadmap items that must supply a verified template.
+    """
+    exact: set[str] = set()
+    inferred: set[str] = set()
+    printed_families = {p['telemetry_family']: p['template'] for p in selected}
+    for playbook in selected:
+        for match in playbook['matches']:
+            if match['relation'] == 'exact':
+                exact.add(match['technique_id'])
+            else:
+                inferred.update((match['technique_id'], match['template_technique_id']))
+    inferred -= exact
+    rows = []
+    for expected in case['expected_hunt_families']:
+        ids = expected['technique_ids']
+        exact_ids = sorted(set(ids) & exact)
+        inferred_ids = sorted(set(ids) & inferred)
+        missing_ids = sorted(set(ids) - exact - inferred)
+        if len(exact_ids) == len(set(ids)):
+            status = 'represented'
+        elif exact_ids or inferred_ids:
+            status = 'partial'
+        else:
+            status = 'missing'
+        reasons: dict[str, dict[str, Any]] = {}
+        for tid in missing_ids:
+            # Only a template that prints today (R21 silver or gold) counts as verified; bronze is planning.
+            template = next(
+                (t for t in templates if tid in t.technique_ids and tier(t.key) in PRINTABLE), None
+            )
+            if template is None:
+                reasons[tid] = {'reason': 'no_verified_template', 'roadmap': list(expected['roadmap'])}
+            else:
+                reasons[tid] = {
+                    'reason': 'verified_template_not_selected',
+                    'template': template.key,
+                    'telemetry_family': template.telemetry_family,
+                    'family_held_by': printed_families.get(template.telemetry_family),
+                }
+        rows.append(
+            {
+                'family': expected['family'],
+                'domain': expected['domain'],
+                'status': status,
+                'exact_techniques': exact_ids,
+                'inferred_techniques': inferred_ids,
+                'missing_techniques': missing_ids,
+                'missing_reasons': reasons,
+                'example_techniques_present': sorted(set(exact_ids) | set(inferred_ids)),
+                'example_techniques_missing': missing_ids,
+            }
+        )
+    return {
+        'expected_family_examples': rows,
+        'unrepresented_families': [row['family'] for row in rows if row['status'] == 'missing'],
+    }
+
+
+def golden_snapshots() -> list[tuple[GoldenCase, dict[str, Any]]]:
+    """Fresh snapshots of every golden case, built as the golden tests build them (shared with R03)."""
+    from .fixture_db import isolated_catalog
+
+    result = []
+    with isolated_catalog() as catalog:
+        for case in load_goldens():
+            with golden_db(case, catalog) as db:
+                guide = services.hunt_guide(db, case['kind'], case['ref'], max_tlp='CLEAR', now=FIXED_NOW)
+            result.append((case, family_snapshot(guide, case)))
+    return result
+
+
+STATUS_RANK = {'missing': 0, 'partial': 1, 'represented': 2}
+
+
+def coverage_regressions(case: GoldenCase, previous: dict[str, Any], observed: dict[str, Any]) -> list[str]:
+    """Actionable losses against the reviewed snapshot; improvements and tier changes are not regressions."""
+    subject = f'{case["name"]} ({case["kind"]} {case["ref"]}; archetypes {", ".join(case["archetypes"])})'
+    now_templates = [p['template'] for p in observed['selected_playbooks']]
+    shown = ', '.join(now_templates) or 'none'
+    problems = []
+    before = {p['template']: p for p in previous['selected_playbooks']}
+    for key, playbook in before.items():
+        if key not in now_templates:
+            problems.append(
+                f'{subject}: lost template {key} (techniques {", ".join(playbook["technique_ids"])}); '
+                f'observed templates: {shown}'
+            )
+    current = {row['family']: row for row in observed['expected_family_examples']}
+    for row in previous['expected_family_examples']:
+        now = current.get(row['family'])
+        if now is None:
+            problems.append(f'{subject}: expected family {row["family"]} is no longer measured')
+            continue
+        lost = sorted(set(row['exact_techniques']) - set(now['exact_techniques']))
+        if lost or STATUS_RANK[now['status']] < STATUS_RANK[row['status']]:
+            exact_now = ', '.join(now['exact_techniques']) or 'none'
+            inferred_now = ', '.join(now['inferred_techniques']) or 'none'
+            problems.append(
+                f'{subject}: family {row["family"]} went {row["status"]} -> {now["status"]}; lost exact '
+                f'techniques {", ".join(lost) or "none"}; observed exact {exact_now}, '
+                f'inferred {inferred_now}; observed templates: {shown}'
+            )
+    return problems

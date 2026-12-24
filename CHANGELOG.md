@@ -18,6 +18,16 @@
 
 ### Added
 
+- **R04 (partial):** golden archetype fixtures now classify each expected hunt family as represented, partial
+  or missing. Exact and inferred technique matches are kept apart, and each gap names either a verified
+  template that was not selected or the roadmap items that must add one. A lost template, lost exact
+  technique or downgraded family fails first, with the case, family, template and techniques named. Tier
+  promotions and full coverage no longer break unrelated tests. `python scripts/golden_coverage.py` prints a
+  per-archetype coverage table. Today 2 of 32 expectations are represented, 1 partial and 29 missing; R04
+  stays open until R23–R29 add the families. Test and developer tooling only; guides are unchanged.
+  [Golden baselines](docs/TESTING.md#golden-archetype-baselines-r04);
+  [ADR 0092](docs/adr/0092-golden-coverage-classification.md).
+
 - **R03:** a CI regression gate on hunt-guide quality. The new job **Guide quality regression gate
   (baseline)** measures once per CI run, and in the milestone gate. It compares the census and the 13 golden
   fixtures with the reviewed `tests/quality/baseline.json` on both databases. It fails when any of these
