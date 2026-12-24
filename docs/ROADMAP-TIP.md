@@ -76,8 +76,11 @@ Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 - [ ] **R04** ([#159](https://github.com/andrewjscott88/insight/issues/159)), partial:
   [13 golden baselines](TESTING.md#golden-archetype-baselines-r04) name each actor or subject and compare
   actual family selection with a reviewed snapshot. Desired family examples remain separate and their
-  gaps stay visible. The baseline has 32 case-family expectations, 29 with no matching query example;
-  full family coverage and verification remain open.
+  gaps stay visible. Each expectation is classified as represented, partial or missing, with exact and
+  inferred techniques kept apart, and each missing technique names either an unselected verified template or
+  the roadmap items that must add one ([ADR 0092](adr/0092-golden-coverage-classification.md)). Losses
+  fail with the case, family, template and techniques named. Of 32 expectations, 2 are represented, 1 is
+  partial and 29 are missing; full coverage waits on R23–R29.
 - [x] **R05** ([#160](https://github.com/andrewjscott88/insight/issues/160)):
   [static, sourced archetype labels](ACTOR_ARCHETYPES.md) cover every one of the 178 bundled groups with
   one to three tags. The census groups R01 coverage and R02 scores by these overlapping

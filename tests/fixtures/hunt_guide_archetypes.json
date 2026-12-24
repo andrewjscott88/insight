@@ -3,6 +3,7 @@
   "reviewed_on": "2026-12-11",
   "catalog_attack_version": "20.1",
   "acceptance": "baseline_only_missing_families",
+  "coverage_contract": "insight-golden-coverage-1",
   "scope": "Test-only desired family examples and observed current output. No runtime actor classification, query execution, verified tiers, or claim that a selected example covers a whole family.",
   "cases": [
     {
@@ -127,6 +128,13 @@
           {
             "family": "endpoint-execution",
             "domain": "enterprise",
+            "status": "represented",
+            "exact_techniques": [
+              "T1059.001"
+            ],
+            "inferred_techniques": [],
+            "missing_techniques": [],
+            "missing_reasons": {},
             "example_techniques_present": [
               "T1059.001"
             ],
@@ -135,6 +143,27 @@
           {
             "family": "remote-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1021.001",
+              "T1078"
+            ],
+            "missing_reasons": {
+              "T1021.001": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23"
+                ]
+              },
+              "T1078": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1021.001",
@@ -144,6 +173,20 @@
           {
             "family": "ransomware-impact",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1486"
+            ],
+            "missing_reasons": {
+              "T1486": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1486"
@@ -241,6 +284,34 @@
           {
             "family": "identity-authentication",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1078.004",
+              "T1556.006",
+              "T1621"
+            ],
+            "missing_reasons": {
+              "T1078.004": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1556.006": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1621": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1078.004",
@@ -251,6 +322,27 @@
           {
             "family": "cloud-account-control",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1098.003",
+              "T1484.002"
+            ],
+            "missing_reasons": {
+              "T1098.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1484.002": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1098.003",
@@ -260,6 +352,20 @@
           {
             "family": "remote-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1219.002"
+            ],
+            "missing_reasons": {
+              "T1219.002": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1219.002"
@@ -357,6 +463,27 @@
           {
             "family": "remote-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1078",
+              "T1133"
+            ],
+            "missing_reasons": {
+              "T1078": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23"
+                ]
+              },
+              "T1133": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1078",
@@ -366,6 +493,20 @@
           {
             "family": "data-staging",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1560.001"
+            ],
+            "missing_reasons": {
+              "T1560.001": {
+                "reason": "verified_template_not_selected",
+                "template": "archive-utility",
+                "telemetry_family": "endpoint-process",
+                "family_held_by": "encoded-powershell"
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1560.001"
@@ -374,6 +515,21 @@
           {
             "family": "ransomware-impact",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1486"
+            ],
+            "missing_reasons": {
+              "T1486": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23",
+                  "R27"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1486"
@@ -499,6 +655,34 @@
           {
             "family": "cloud-account-control",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1078.004",
+              "T1098.002",
+              "T1136.003"
+            ],
+            "missing_reasons": {
+              "T1078.004": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1098.002": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1136.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1078.004",
@@ -509,6 +693,27 @@
           {
             "family": "cloud-token-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1528",
+              "T1550.003"
+            ],
+            "missing_reasons": {
+              "T1528": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1550.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1528",
@@ -518,6 +723,13 @@
           {
             "family": "endpoint-execution",
             "domain": "enterprise",
+            "status": "represented",
+            "exact_techniques": [
+              "T1059.001"
+            ],
+            "inferred_techniques": [],
+            "missing_techniques": [],
+            "missing_reasons": {},
             "example_techniques_present": [
               "T1059.001"
             ],
@@ -615,6 +827,34 @@
           {
             "family": "network-pivoting",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1090.001",
+              "T1133",
+              "T1190"
+            ],
+            "missing_reasons": {
+              "T1090.001": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              },
+              "T1133": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              },
+              "T1190": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1090.001",
@@ -625,6 +865,27 @@
           {
             "family": "credential-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1003.001",
+              "T1003.003"
+            ],
+            "missing_reasons": {
+              "T1003.001": {
+                "reason": "verified_template_not_selected",
+                "template": "lsass-dump-command",
+                "telemetry_family": "endpoint-process",
+                "family_held_by": "encoded-powershell"
+              },
+              "T1003.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R28"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1003.001",
@@ -634,6 +895,22 @@
           {
             "family": "endpoint-execution",
             "domain": "enterprise",
+            "status": "partial",
+            "exact_techniques": [
+              "T1059.001"
+            ],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1047"
+            ],
+            "missing_reasons": {
+              "T1047": {
+                "reason": "verified_template_not_selected",
+                "template": "wmi-child-process",
+                "telemetry_family": "endpoint-process",
+                "family_held_by": "encoded-powershell"
+              }
+            },
             "example_techniques_present": [
               "T1059.001"
             ],
@@ -732,6 +1009,34 @@
           {
             "family": "network-device-control",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1059.008",
+              "T1599",
+              "T1602.002"
+            ],
+            "missing_reasons": {
+              "T1059.008": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              },
+              "T1599": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              },
+              "T1602.002": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1059.008",
@@ -742,6 +1047,27 @@
           {
             "family": "network-traffic-collection",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1020.001",
+              "T1040"
+            ],
+            "missing_reasons": {
+              "T1020.001": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              },
+              "T1040": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1020.001",
@@ -751,6 +1077,20 @@
           {
             "family": "identity-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1078"
+            ],
+            "missing_reasons": {
+              "T1078": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1078"
@@ -849,6 +1189,37 @@
           {
             "family": "destructive-impact",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1485",
+              "T1489",
+              "T1561.002"
+            ],
+            "missing_reasons": {
+              "T1485": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23",
+                  "R25"
+                ]
+              },
+              "T1489": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23",
+                  "R25"
+                ]
+              },
+              "T1561.002": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23",
+                  "R25"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1485",
@@ -859,6 +1230,20 @@
           {
             "family": "credential-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1003.001"
+            ],
+            "missing_reasons": {
+              "T1003.001": {
+                "reason": "verified_template_not_selected",
+                "template": "lsass-dump-command",
+                "telemetry_family": "endpoint-process",
+                "family_held_by": "encoded-powershell"
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1003.001"
@@ -867,6 +1252,27 @@
           {
             "family": "industrial-control",
             "domain": "ics",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T0813",
+              "T0831"
+            ],
+            "missing_reasons": {
+              "T0813": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R25"
+                ]
+              },
+              "T0831": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R25"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T0813",
@@ -915,6 +1321,27 @@
           {
             "family": "industrial-safety",
             "domain": "ics",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T0843.003",
+              "T1692.001"
+            ],
+            "missing_reasons": {
+              "T0843.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R25"
+                ]
+              },
+              "T1692.001": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R25"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T0843.003",
@@ -986,6 +1413,34 @@
           {
             "family": "identity-authentication",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1078",
+              "T1111",
+              "T1621"
+            ],
+            "missing_reasons": {
+              "T1078": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1111": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1621": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1078",
@@ -996,6 +1451,27 @@
           {
             "family": "cloud-account-control",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1098.003",
+              "T1136.003"
+            ],
+            "missing_reasons": {
+              "T1098.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              },
+              "T1136.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R24"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1098.003",
@@ -1005,6 +1481,29 @@
           {
             "family": "data-theft-and-destruction",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1213.003",
+              "T1485"
+            ],
+            "missing_reasons": {
+              "T1213.003": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23",
+                  "R24"
+                ]
+              },
+              "T1485": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23",
+                  "R24"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1213.003",
@@ -1053,6 +1552,21 @@
           {
             "family": "ransomware-impact",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1486"
+            ],
+            "missing_reasons": {
+              "T1486": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R23",
+                  "R29"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1486"
@@ -1121,6 +1635,29 @@
           {
             "family": "network-device-control",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1059.008",
+              "T1602.002"
+            ],
+            "missing_reasons": {
+              "T1059.008": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26",
+                  "R29"
+                ]
+              },
+              "T1602.002": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26",
+                  "R29"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1059.008",
@@ -1130,6 +1667,21 @@
           {
             "family": "network-traffic-collection",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1040"
+            ],
+            "missing_reasons": {
+              "T1040": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26",
+                  "R29"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1040"
@@ -1138,6 +1690,21 @@
           {
             "family": "identity-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1078"
+            ],
+            "missing_reasons": {
+              "T1078": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R26",
+                  "R29"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1078"
@@ -1184,6 +1751,20 @@
           {
             "family": "public-facing-exploitation",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1190"
+            ],
+            "missing_reasons": {
+              "T1190": {
+                "reason": "no_verified_template",
+                "roadmap": [
+                  "R29"
+                ]
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1190"
@@ -1239,6 +1820,20 @@
           {
             "family": "endpoint-execution",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1059.001"
+            ],
+            "missing_reasons": {
+              "T1059.001": {
+                "reason": "verified_template_not_selected",
+                "template": "encoded-powershell",
+                "telemetry_family": "endpoint-process",
+                "family_held_by": null
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1059.001"
@@ -1247,6 +1842,20 @@
           {
             "family": "credential-access",
             "domain": "enterprise",
+            "status": "missing",
+            "exact_techniques": [],
+            "inferred_techniques": [],
+            "missing_techniques": [
+              "T1003.001"
+            ],
+            "missing_reasons": {
+              "T1003.001": {
+                "reason": "verified_template_not_selected",
+                "template": "lsass-dump-command",
+                "telemetry_family": "endpoint-process",
+                "family_held_by": null
+              }
+            },
             "example_techniques_present": [],
             "example_techniques_missing": [
               "T1003.001"

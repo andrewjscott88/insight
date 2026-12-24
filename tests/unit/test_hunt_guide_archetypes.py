@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
 
 import pytest
 from sqlalchemy import func, select
@@ -12,6 +11,8 @@ from tests.quality.archetype_fixtures import (
     GOLDENS,
     GoldenCase,
     available_techniques,
+    coverage_regressions,
+    family_coverage,
     family_snapshot,
     golden_db,
     golden_id,
@@ -22,6 +23,7 @@ from tests.quality.fixture_db import FIXED_NOW, isolated_catalog
 from insight import services
 from insight.attack import technique
 from insight.hunt_events import effective_tier
+from insight.hunt_verify import PRINTABLE
 from insight.models import ActorDocument, AuditEvent, Document
 
 CASES = load_goldens()
@@ -65,8 +67,11 @@ def test_golden_manifest_keeps_every_requested_case_and_explicit_provenance() ->
                 known = technique(tid)
                 assert known is not None, (case['name'], tid)
                 assert known.domain == family['domain'], (case['name'], tid, family['domain'])
-        # Full R04 acceptance remains open; zero coverage is never removed from the fixture to go green.
-        assert case['baseline']['unrepresented_families'], case['name']
+    # R04 is complete only when every desired family is printed through exact, verified matches. The manifest
+    # cannot claim that early, and a fixture reaching full coverage is allowed rather than forbidden.
+    rows = [row for case in CASES for row in case['baseline']['expected_family_examples']]
+    gaps = [row for row in rows if row['status'] != 'represented']
+    assert manifest['acceptance'] == ('baseline_only_missing_families' if gaps else 'complete')
 
 
 @pytest.mark.parametrize(
@@ -81,9 +86,15 @@ def test_archetype_family_golden(case: GoldenCase) -> None:
                 assert set(expected['technique_ids']) <= available, case['name']
         before = db.scalar(select(func.count()).select_from(AuditEvent))
         guide = services.hunt_guide(db, case['kind'], case['ref'], max_tlp='CLEAR', now=FIXED_NOW)
-        assert family_snapshot(guide, case) == case['baseline'], (
-            f'{case["name"]} / {", ".join(case["archetypes"])}: review the changed family baseline '
-            'and its missing families; do not regenerate without evidence.'
+        observed = family_snapshot(guide, case)
+        # Losses first, with the archetype, subject, family, templates and technique IDs named.
+        regressions = coverage_regressions(case, case['baseline'], observed)
+        assert not regressions, '\n'.join(regressions)
+        # Then any other change (an improvement, new selection or order) needs a deliberate, reviewed update.
+        assert observed == case['baseline'], (
+            f'{case["name"]} / {", ".join(case["archetypes"])}: selection, order or coverage changed '
+            "without a loss. Review the evidence and adopt it by editing this case's baseline; "
+            'never regenerate blindly.'
         )
         assert services.hunt_guide(db, case['kind'], case['ref'], max_tlp='CLEAR', now=FIXED_NOW) == guide
         assert db.scalar(select(func.count()).select_from(AuditEvent)) == before
@@ -93,15 +104,27 @@ def test_archetype_family_golden(case: GoldenCase) -> None:
         )
 
 
-def test_baseline_counts_do_not_claim_unimplemented_families() -> None:
-    counts = Counter(case['kind'] for case in CASES if not case['baseline']['selected_playbooks'])
-    assert counts == {'actor': 2, 'theme': 1, 'industry': 1, 'cve': 1, 'document': 1}
-    assert sum(case['baseline']['unrated_query_examples'] for case in CASES) == 36
-    # R01/R21: the 36 examples are printed only because their 9 templates hold a current silver tier.
-    # R04 preserves the original example labels. The R02 census checks R21 evidence separately.
-    printed = [p['template'] for case in CASES for p in case['baseline']['selected_playbooks']]
-    assert len(printed) == 9
-    assert {effective_tier(template) for template in printed} == {'silver'}
+def test_baselines_are_internally_consistent_and_printed_only_with_current_tiers() -> None:
+    """Invariants instead of today's counts: a gold promotion or a new family needs no unrelated edits."""
+    for case in CASES:
+        baseline = case['baseline']
+        # Coverage rows are derived from the reviewed selection, never edited separately.
+        assert family_coverage(baseline['selected_playbooks'], case) == {
+            key: baseline[key] for key in ('expected_family_examples', 'unrepresented_families')
+        }, case['name']
+        printed = baseline['selected_playbooks']
+        assert baseline['unrated_query_examples'] == sum(len(p['languages']) for p in printed)
+        for playbook in baseline['selected_playbooks']:
+            # R21: only silver or gold prints; eligibility alone is never gold.
+            assert effective_tier(playbook['template']) in PRINTABLE, (case['name'], playbook['template'])
+    # R03 and R04 measure the same golden selections; one cannot change without the other.
+    r03 = json.loads((GOLDENS.parents[1] / 'quality' / 'baseline.json').read_text())['golden_templates']
+    assert r03 == {
+        f'{case["name"]} ({case["kind"]} {case["ref"]})': sorted(
+            {p['template'] for p in case['baseline']['selected_playbooks']}
+        )
+        for case in CASES
+    }
     assert {
         case['ref'] for case in CASES if any(f['domain'] == 'ics' for f in case['expected_hunt_families'])
     } == {'G0034', 'G0088'}
