@@ -11,6 +11,12 @@ Docutils and pypdf after the [1.2.0 image scan](https://github.com/andrewjscott8
 
 ### Package and upgrade checks
 
+- The source tree at the [ESET merge](https://github.com/andrewjscott88/insight/pull/232) matched
+  the tested head. [CI](https://github.com/andrewjscott88/insight/actions/runs/51638516881),
+  [CodeQL](https://github.com/andrewjscott88/insight/actions/runs/51638516885) and the
+  [milestone gate](https://github.com/andrewjscott88/insight/actions/runs/51638516951/attempts/2)
+  passed. The sign-in job needed a retry after the runner could not bind port 443. Release preparation
+  has its own checks, including a rehearsal using the published 1.2.0 image for signature verification.
 - The 1.3.0 wheel and its installed metadata both reported 1.3.0 on Python 3.13. The focused Windows
   run passed 469 tests covering packaging, documentation, migrations, sources, digests, inventories and
   saved hunts. SQLite skipped one PostgreSQL-only timestamp test.
