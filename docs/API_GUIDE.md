@@ -229,7 +229,7 @@ most every five minutes and means a valid credential was checked, even if its ro
 
 Migration 0036 keeps the original token's old access and labels it Legacy. Rotation requires explicit scopes
 and never reproduces that grant. A legacy writer that also uses MCP needs separate scoped replacements.
-Rollback revokes scoped credentials rather than forgetting their restrictions; see the Unreleased notes.
+Rollback revokes scoped credentials. See the 1.2.0 upgrade notes for migration `0036`.
 
 ### 2.2 Browser session (what the workspace uses)
 

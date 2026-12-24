@@ -25,8 +25,8 @@ concurrency:
 env:
   IMAGE: localhost:5000/insight
   REHEARSAL_VERSION: v9.9.9
-  # The last published release, signed by release.yml: this cosign must still verify it.
-  PUBLISHED_DIGEST: sha256:22779e2053bd5f015c737e012f60550f5f0d24ebb531029fbd141673ed672c7d
+  # Verify the signed v1.2.0 image from release run 49416074492, attempt 2.
+  PUBLISHED_DIGEST: sha256:a568b3a71036f45e81449cfb09697accb0de6a79d6e5bbbce7dcf298415158cb
 
 jobs:
   inputs:

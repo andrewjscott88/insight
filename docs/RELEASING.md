@@ -6,7 +6,10 @@ optional dry runs of the gate.
 
 ## 1. Prepare (pull request)
 
-1. Bump `__version__` in `src/insight/__init__.py`. It is the single source: packaging reads it.
+1. Bump `__version__` in `src/insight/__init__.py`. Packaging reads it. Update the version in
+   `README.md` and `docs/API.md`. With the updated checkout installed in editable mode, run
+   `python scripts/make_ioc_example.py` to refresh the example's `generator` field. Review the diff
+   and check it with `python scripts/make_ioc_example.py --check` before committing.
 2. `CHANGELOG.md`: rename `## Unreleased` to `## X.Y.Z - YYYY-MM-DD`.
 3. `docs/VALIDATION.md`: record what was validated for `X.Y.Z`.
 4. Create the upgrade fixture for this version and commit it:

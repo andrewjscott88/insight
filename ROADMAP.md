@@ -393,7 +393,7 @@ it must not turn Insight into a full IR or case platform.
 - [ ] **RM-58** (XL) Multi-tenancy for MSSPs and federations. Depends on: RM-26, RM-30.
 - [ ] **RM-59** (XL) FedRAMP, CMMC and NIST 800-53 readiness. Depends on: RM-32, RM-33, RM-48, RM-55, RM-57.
 
-## Workspace enhancement: daily and weekly editions (unreleased)
+## Daily and weekly editions in 1.2.0
 
 Intel Brief opens with daily and weekly digests of the broader collected threat landscape. The leading
 theme comes from the reports; CISA exploitation and ransomware facts and dated EPSS forecasts stay separate
@@ -409,16 +409,18 @@ with up to three evidence-linked themes and comparison limits, while daily leads
 This is a workspace enhancement with migration `0034`, not an additional TIP milestone or deployment
 acceptance. TIP 0.1 remains a separate, unchecked operational task. It adds no digest email or webhook delivery.
 
-## Workspace enhancements in 1.0.0
+## Investigate and actor playbooks
 
-The unreleased navigation merger brings report review and evidence exploration into **Investigate**,
+Version 1.2.0 brought report review and evidence exploration into **Investigate**,
 with a new-report review filter and return-to-results navigation
 ([ADR 0050](docs/adr/0050-unified-investigate-workspace.md)). It preserves report links, review permissions
 and the separate Threat Hunt builder; it requires no migration and completes no additional TIP milestone.
 
-The unreleased actor-guide enhancement adds up to six telemetry-family playbooks, four-platform query
+Actor guides now include up to six telemetry-family playbooks, four-platform query
 examples and a Security Onion analyst workflow ([ADR 0049](docs/adr/0049-actionable-actor-hunts.md)).
 It improves plans and exports; it does not add telemetry execution or complete another TIP milestone.
+
+## Workspace enhancements in 1.0.0
 
 [ADR 0041](docs/adr/0041-guided-threat-hunt-workspace.md) adds a clearer Intel Brief, an on-demand
 [Threat Hunt guide builder](docs/THREAT_HUNT.md), and plain-language sharing audiences. It brings existing
@@ -450,7 +452,7 @@ where the operator asked for it: ATT&CK techniques were brought forward from 0.9
       themes, and KEV ransomware use (TIP 1.1) and EPSS (TIP 1.2) in it.
 - [x] **TIP 1.4 Alerts** (#15, [ADR 0022](docs/adr/0022-alerts.md)), brought forward from 0.8.0: watch-term
       matches and new KEV entries to chat webhooks, signed JSON webhooks or e-mail, once each, within each
-      destination's TLP limit. CLI management is available with `insight notify`. The unreleased daily and
+      destination's TLP limit. CLI management is available with `insight notify`. The daily and
       weekly workspace editions above are separate from alert delivery.
 - [x] **Threat-research sources** ([ADR 0021](docs/adr/0021-threat-research-sources.md)): Cisco Talos,
       Microsoft Threat Intelligence, The DFIR Report, ESET, Kaspersky Securelist and The Record, off until

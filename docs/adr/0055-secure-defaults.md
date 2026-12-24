@@ -51,7 +51,7 @@ trusting a name that a hosts file could redirect. Operators who need IPv6 loopba
 
 ## Upgrade and verification
 
-See the Unreleased upgrade notes and [runbook](../RUNBOOK.md#secure-defaults-and-start-up-check).
+See the 1.2.0 upgrade notes and [runbook](../RUNBOOK.md#secure-defaults-and-start-up-check).
 Pair an authenticator before upgrading, keep the session secret that encrypted it, and configure TLS,
 secure cookies and trusted proxy addresses for non-loopback listeners. The built-in password stays
 locked until pairing; a CLI command can repair settings without starting the server.

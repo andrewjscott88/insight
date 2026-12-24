@@ -1,4 +1,4 @@
-# HTTP API (1.2.0)
+# HTTP API (1.3.0)
 
 ## Start-up self-check
 
@@ -263,7 +263,7 @@ A new RFI writer needs explicit `admin`; a migrated `read-feedback` token keeps 
 
 Downgrade to `0035` revokes scoped credentials and overlapping legacy originals, with audit events, because
 old code cannot represent their restrictions. Untouched legacy originals retain their state. Re-upgrading
-never revives revoked tokens. See [ADR 0053](adr/0053-scoped-api-keys.md) and the Unreleased upgrade notes.
+never revives revoked tokens. See [ADR 0053](adr/0053-scoped-api-keys.md) and the 1.2.0 upgrade notes.
 
 ## Rate limits
 
