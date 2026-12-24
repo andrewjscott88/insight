@@ -66,8 +66,8 @@ def test_every_source_is_https_on_an_allowed_host_in_a_known_category() -> None:
 def test_eset_uses_the_direct_feed_without_allowing_the_redirecting_host() -> None:
     """Regression: the old WeLiveSecurity URL returns a 301 that the downloader correctly refuses."""
     assert SOURCES['eset'].fetch_urls == ('https://www.eset.com/blog/en/rss/feed/',)
-    assert 'www.eset.com' in ALLOWED_HOSTS
-    assert 'www.welivesecurity.com' not in ALLOWED_HOSTS
+    eset_hosts = {'www.welivesecurity.com', 'www.eset.com'}
+    assert ALLOWED_HOSTS.intersection(eset_hosts) == {'www.eset.com'}
 
 
 def test_threat_research_and_news_sources_start_off_and_stay_in_insight() -> None:
