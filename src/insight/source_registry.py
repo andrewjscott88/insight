@@ -131,7 +131,7 @@ SOURCES: Final[dict[str, Source]] = {
         Source(
             'eset',
             'ESET WeLiveSecurity',
-            'https://www.welivesecurity.com/en/rss/feed/',
+            'https://www.eset.com/blog/en/rss/feed/',
             'rss',
             'Research on malware, spying groups and campaigns from ESET. ' + _RESEARCH,
             category='threat research',
