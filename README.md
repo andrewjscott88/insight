@@ -11,7 +11,10 @@ sightings and requests for information. It never writes anything with a language
 publish it behind a TLS reverse proxy. Application logic and the interactive GUI are authored in **Python**,
 using **NiceGUI + FastAPI + SQLAlchemy**; no separate React/Node build is required.
 
-**Version 1.2.0 adds daily and weekly intelligence digests, one Investigate workspace and much richer Threat Hunt guides** (typed, source-backed and comparable between reviews), plus a strict Content-Security-Policy, secure-by-default start-up and named, scoped API keys. Version 1.1.0 added people and roles: an operator, plus viewers, analysts and admins who sign in through your organisation's identity provider, and an optional read-only public view. You choose where to deploy it and which sources to connect.
+**Version 1.3.0** groups digest editions by day or week, restores ESET collection and updates two
+dependencies with security fixes. You can now filter hunts by effort, compare the original plan with
+the current guide and record which logs each environment has available.
+Read the [upgrade notes](CHANGELOG.md#upgrade-notes) before switching versions.
 For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). For scripts, see the
 [API guide with `curl` examples](docs/API_GUIDE.md). Browse the [documentation index](docs/README.md).
 
@@ -32,7 +35,9 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
 - **Daily and weekly digests:** Intel Brief opens with a short, cited view of the broader threat landscape
   in your collected reports. Specific evidence, supported changes and recurring themes guide the lead;
   CISA exploitation and ransomware facts and dated EPSS forecasts supply separate context. Publish a public
-  edition to keep an immutable archive, or enable a calendar in **Settings → Digest publication**. Both
+  edition to keep an immutable archive, or enable a calendar in **Settings → Digest publication**.
+  The archive shows the latest visible edition for each day or Monday-start week. Choose **Show all
+  updates** to see individual refreshes. Existing edition links still work. Both
   schedules start off. Choose **Every two hours (UTC)** for either or both digests, or retain the calendar
   defaults of 00:00 UTC, daily or Monday. Refresh frequency does not change the reporting window.
   Set matching source schedules; each
@@ -95,7 +100,8 @@ For setup, backups and upgrades, see the [operator runbook](docs/RUNBOOK.md). Fo
   [Guide identity and downloads](docs/THREAT_HUNT.md#guide-identity-and-checked-downloads-r15).
   Default JSON now uses `insight-hunt-guide-2`: hypotheses, required data, example queries, result
   criteria and sources have explicit fields. Markdown and PDF use those same validated planning facts.
-  All examples remain unverified. API clients can request the previous JSON shape with `version=1`
+  Exports label examples `unverified` for live use. Silver checks syntax and schema fields without
+  running a search. API clients can request the previous JSON shape with `version=1`
   for one transition release. [Typed contract, schema and client transition](docs/HUNT_GUIDE_SCHEMA.md).
   Template-backed hunt cards show level, time estimates, useful skills and suggested roles. Filter by
   level or available time, or sort by level/time. Estimates assume the required logs are ready; generic

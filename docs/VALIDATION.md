@@ -1,7 +1,36 @@
-# Validation report · 1.2.0
+# Validation report · 1.3.0
 
 What was verified for each release, what was not, and how. Update this file for every release (see
 [RELEASING.md](RELEASING.md)).
+
+## 1.3.0
+
+This release adds the compact edition archive, telemetry inventory, saved guide items, hunt effort
+filters, template verification and guide quality checks. It restores ESET collection and updates
+Docutils and pypdf after the [1.2.0 image scan](https://github.com/andrewjscott88/insight/actions/runs/51564085216/job/159366195351).
+
+### Package and upgrade checks
+
+- The 1.3.0 wheel and its installed metadata both reported 1.3.0 on Python 3.13. The focused Windows
+  run passed 469 tests covering packaging, documentation, migrations, sources, digests, inventories and
+  saved hunts. SQLite skipped one PostgreSQL-only timestamp test.
+- On a copy of the 1.2.0 SQLite fixture, running the upgrade twice advanced the schema from `0038`
+  to `0039` once. All 168 rows in the 56 existing application tables matched the originals. The three
+  inventory tables started empty. SQLite integrity and foreign key checks passed. Downgrading the
+  unused schema to `0038` reproduced the original rows.
+- The live ESET test passed against the installed wheel. The direct HTTPS feed returned distinct
+  article links in a separate parser check. The registry still rejects redirects. The source switch
+  and schedule require no migration.
+
+### Limits
+
+- The rollback check used an empty inventory and no new guide snapshots. A downgrade drops inventory
+  data, and 1.2.0 cannot read new snapshots. Restore the pre-upgrade backup for an operational rollback.
+- The eight shipped templates have silver evidence. Gold requires individual review. No live telemetry
+  search or production deployment forms part of these checks.
+- The weekly mutation assessment remains separate from the release checks. Its last incomplete
+  result is recorded under 1.2.0. Image signing and verification by the published digest happen in
+  the tagged release workflow.
 
 ## 1.2.0
 

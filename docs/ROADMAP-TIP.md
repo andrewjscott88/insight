@@ -11,12 +11,12 @@ Existing project issues are cited where they already exist (`ROADMAP.md`). Sched
 
 ## Workspace enhancement under review
 
-The unreleased **Investigate** workspace now includes Reports, Threat groups, Vulnerabilities, Indicators
+The **Investigate** workspace introduced in 1.2.0 includes Reports, Threat groups, Vulnerabilities, Indicators
 and Techniques. Reviewers can filter new, current reports; evidence pivots return to their original results.
 Existing report links, read-only roles, note drafts and hunt handoffs remain in place
 ([ADR 0050](adr/0050-unified-investigate-workspace.md)). This navigation change adds no migration or TIP milestone.
 
-The unreleased actor-playbook enhancement supplies concrete, evidence-backed hunt steps and examples for
+Actor playbooks supply concrete, evidence-backed hunt steps and examples for
 Defender, Splunk, Elastic and Security Onion, preserved in both guide exports
 ([ADR 0049](adr/0049-actionable-actor-hunts.md)). It adds no telemetry execution or new TIP milestone.
 
@@ -173,7 +173,7 @@ packages ([ADR 0045](adr/0045-sector-threat-hunt-guides.md)).
 Public TLP:CLEAR guides also offer both file formats directly from the workspace, with current-access
 checks and no public API access ([ADR 0048](adr/0048-public-hunt-guide-downloads.md)).
 
-The unreleased [daily and weekly digests](EXECUTIVE_BRIEF.md) add a new opening view and immutable public
+The [daily and weekly digests](EXECUTIVE_BRIEF.md) introduced in 1.2.0 provide an opening view and immutable public
 editions ([ADR 0047](adr/0047-published-digests.md), migration `0034`). Theme selection follows the broader
 collected reporting and its earlier report-share baseline; CISA exploitation and ransomware records and
 dated EPSS forecasts remain separate context. Publication is explicit or scheduled by an admin, with both
@@ -894,7 +894,7 @@ Phases: **Now (0–30 days)** 10 items; **Next (1–3 months)** 32 items; **Late
 
 #### RM-66. Difficulty levels and estimated time
 
-**Delivered (unreleased):** all eight shipped templates now supply authored difficulty, minute bounds,
+**In 1.3.0** all eight shipped templates supply authored difficulty, minute bounds,
 skills and suggested roles. Typed JSON and file exports retain these fields; current-access hunt cards
 filter by exact level or available time and sort stably by level/time. Generic query-free outlines and
 older documents remain explicitly unrated. [Contract and limits](HUNT_TEMPLATES.md#difficulty-and-time-estimates-rm-66).
@@ -1134,9 +1134,9 @@ older documents remain explicitly unrated. [Contract and limits](HUNT_TEMPLATES.
 
 - **Phase:** Now (0–30 days) · **Theme:** PLT · **Effort:** S · **Impact:** Medium
 - **Depends on:** RM-01
-- **Links:** `CHANGELOG.md` (Unreleased), ADR 0047, 0049–0052, `docs/RELEASING.md`
-- **What:** Tag the unreleased digests, the Investigate workspace and actor playbooks as 1.2.0 through the
-  normal release gate. Fix README lines that contradict shipped features. For example, *Scope and known
+- **Links:** `CHANGELOG.md` (1.2.0), ADR 0047, 0049–0052, `docs/RELEASING.md`
+- **What:** [1.2.0](https://github.com/andrewjscott88/insight/releases/tag/v1.2.0) shipped digests,
+  Investigate and actor playbooks. Fix README lines that contradict shipped features. For example, *Scope and known
   limits* still says "No full-text relevance ranking engine or drawn graph visualization yet", but TIP 3.2 /
   ADR 0027 shipped. Prune or archive the roughly 80 remote branches that are 0 commits ahead of `main`.
 - **Why:** Users and evaluators read the README and the releases page, not `main`. Drift makes strong work look

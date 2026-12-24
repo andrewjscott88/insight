@@ -542,6 +542,17 @@ yourself after changing the backup procedure.
 
 ## 6. Upgrades
 
+### Moving from 1.2.0 to 1.3.0
+
+Back up the database before the first start. Migration `0039` adds three empty telemetry inventory
+tables. Verify that the migration reached `0039` and that saved packages and digest links still open.
+If you paused ESET collection, the upgrade leaves it paused. To resume, check the source in Settings,
+run a manual sync, review the results for older articles with changed links, then enable its schedule.
+
+For rollback, use the previous image with the pre-upgrade backup. Downgrading the schema drops the
+inventory tables, and 1.2.0 cannot read the new snapshots that 1.3.0 saves during guide reviews.
+Restoring a backup loses changes made after that backup.
+
 ### Before
 1. Read the new version's section of `CHANGELOG.md`, especially **Upgrade notes**.
 2. Take a backup (§5) and copy it off the host.
@@ -557,21 +568,22 @@ yourself after changing the backup procedure.
 - From a published image: set `image: ghcr.io/<org>/insight@sha256:<digest>` in `compose.yaml`, then
   `docker compose up -d`.
 
-Migrations run at start-up. `docker compose logs insight` shows, for example:
+Migrations run at start-up. When upgrading from 1.2.0, look for these lines in `docker compose logs insight`.
 
 ```
-WARNING  insight.migrations: Unversioned (0.1.0) database detected: stamping it at baseline 0001
-WARNING  insight.migrations: Database schema upgraded 0001 -> 0003
+WARNING  insight.migrations: Database schema upgraded 0038 -> 0039
 INFO:     Application startup complete.
 ```
 
-An up-to-date database logs `Database schema at revision 0003 (up to date)`. `insight migrate` is idempotent
+An up-to-date database logs `Database schema at revision 0039 (up to date)`. `insight migrate` is idempotent
 and prints the before and after revision.
 
 ### After
 - `curl -fsS http://127.0.0.1:8080/health` returns `{"status":"ok"}`.
 - `docker compose exec insight insight --version` shows the new version. A signed-in browser session can also read the `version` field from `GET /api/session`.
-- `python scripts/smoke.py http://127.0.0.1:8080 --password … --no-demo` passes.
+- Sign in through the usual site URL and confirm you can open Settings with an admin account.
+  For a private test instance with password sign-in, use `scripts/smoke.py` with the instance URL,
+  `INSIGHT_PASSWORD` in the environment and `--no-demo`. Supply a fresh code with `--otp` if MFA is on.
 
 ### Roll back
 Prefer **restore, not downgrade**:

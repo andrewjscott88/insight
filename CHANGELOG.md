@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-24
+
+Insight now groups digest editions by day or week, restores ESET collection, and keeps the original
+hunt plan so you can compare it with later reviews. This release also updates two dependencies with
+security fixes.
+
+### Upgrade notes
+
+- **Back up before the first start.** Migration `0039` adds three empty telemetry inventory tables.
+  Older builds cannot read new version 2 guide snapshots. Downgrading the schema drops the inventory
+  tables. To roll back, restore the pre-upgrade backup with the previous image. Changes since that
+  backup will be lost. See the [operator runbook](docs/RUNBOOK.md#6-upgrades).
+- **ESET schedules stay as configured.** If collection was paused, check a manual sync before resuming
+  the schedule. Some past stories may appear again when their article links change.
+- **Clients that validate hunt guides** should refresh the [version 2 schema](docs/HUNT_GUIDE_SCHEMA.md)
+  for the new fields and higher hunt limit. The actor sweep CSV adds columns at the end.
+
+### Security
+
+- The runtime, development and browser locks now use Docutils 0.23.1 and pypdf 7.2.0. These address
+  CVE-2026-144963 and CVE-2026-150312 reported by the
+  [1.2.0 image scan](https://github.com/andrewjscott88/insight/actions/runs/51564085216/job/159366195351).
 
 ### Changed
 
@@ -8,8 +29,7 @@
   with the original guide hash. **Check guide changes** shows saved and current values for changed fields.
   Lists and exports recheck source access before sharing a copied report title and apply the current
   sharing label. Existing packages keep their original text. New saves and reviews use a version 2
-  snapshot in the existing table. Back up before upgrading because older builds cannot read those new
-  snapshots.
+  snapshot in the existing table.
   [Saved guide items and comparisons](docs/GUIDE_CHANGES.md).
 
 - **Edition archive** now shows the latest visible update per day or Monday-start week. Choose
@@ -41,16 +61,14 @@
 
 - **Telemetry inventory (R30)** adds an [API and YAML import](docs/API_GUIDE.md#telemetry-inventory)
   for the backends and data sources available in each environment. It stores metadata only and uses
-  hunt package permissions and sharing labels. **Upgrade note** — back up before upgrading. Migration
-  `0039` creates three empty tables. Downgrading drops those tables and their inventory records.
+  hunt package permissions and sharing labels.
 
-- **R01 complete:** the guide census (format `insight-guide-census-4`) counts the hunts each guide actually
+- **R01 complete:** the guide census (format `insight-guide-census-5`) counts the hunts each guide actually
   prints by their current R21 tier, for all nine guide kinds on the empty and seeded databases. It lists
   every template's tier state and why any template is hidden (bronze, stale evidence or unsupported
   evidence). It also stops if a printed hunt lacks a current silver or gold tier. Today all eight templates
   are silver and none is gold. Only actor guides print template hunts: 212 silver hunts with 848 examples on
-  the empty database, and 392 with 1,568 on the seeded one. Scoring, guide exports and gold approvals are
-  unchanged. [Census](docs/TESTING.md#hunt-guide-census-r01).
+  the empty database, and 392 with 1,568 on the seeded one. [Census](docs/TESTING.md#hunt-guide-census-r01).
 
 - **R21:** hunt templates now have evidence-bound tiers, and only silver and gold hunts print. Silver means
   every printed query passes Insight's closed-subset syntax check and every field exists in a pinned schema
@@ -61,7 +79,7 @@
   automatically, so guides print the same hunts. All are eligible for gold once reviewed.
   `scripts/verify_hunt_templates.py` reports, checks, syncs and records reviews, and a new CI job enforces
   the log. **Contract note:** template metadata `tier` is now `bronze`, `silver` or `gold`, and `unverified`
-  is retired. Guide exports keep `verification: "unverified"`, and R02 scoring is unchanged.
+  is retired. Guide exports keep `verification: "unverified"`. R02 uses the evidence behind the tiers.
   No migration or dependency. [Tiers](docs/HUNT_TEMPLATES.md#verification-tiers-r21);
   [ADR 0087](docs/adr/0087-hunt-verification-tiers.md).
 
@@ -112,8 +130,7 @@
 ### Fixed
 
 - **ESET WeLiveSecurity** now reads the feed directly from ESET's blog. The old address redirects,
-  and Insight still refuses redirects. Saved reports and schedule settings stay unchanged. The first
-  sync may import past stories again if ESET changed their article links.
+  and Insight still refuses redirects. Saved reports remain available.
 
 - The weekly dependency check now has 75 minutes to run the full SQLite suite in sequential batches.
   It requires 90% combined branch coverage and retains the resolved dependencies and batch results
