@@ -21,7 +21,7 @@ from insight.source_registry import CATEGORIES, METADATA_ONLY, SOURCES, in_use, 
 NOW = datetime(2026, 11, 21, 6, 0, tzinfo=UTC)
 RSS = b'<rss><channel><item><title>Ransomware crew returns</title><link>https://example.org/a</link></item></channel></rss>'
 
-#: How the Ghost-run Cisco Talos feed and WordPress feeds (Microsoft, DFIR Report, ESET, Securelist) look:
+#: How the Ghost-run Cisco Talos feed and WordPress feeds (Microsoft, DFIR Report, Securelist) look:
 #: an excerpt in <description>, the whole article in <content:encoded>, which Insight never reads.
 WORDPRESS = (
     b"""<?xml version="1.0" encoding="UTF-8"?>
@@ -61,6 +61,13 @@ def test_every_source_is_https_on_an_allowed_host_in_a_known_category() -> None:
             assert parts.scheme == 'https', url
             assert parts.hostname in ALLOWED_HOSTS, url
         assert source.category in CATEGORIES, source.key
+
+
+def test_eset_uses_the_direct_feed_without_allowing_the_redirecting_host() -> None:
+    """Regression: the old WeLiveSecurity URL returns a 301 that the downloader correctly refuses."""
+    assert SOURCES['eset'].fetch_urls == ('https://www.eset.com/blog/en/rss/feed/',)
+    eset_hosts = {'www.welivesecurity.com', 'www.eset.com'}
+    assert ALLOWED_HOSTS.intersection(eset_hosts) == {'www.eset.com'}
 
 
 def test_threat_research_and_news_sources_start_off_and_stay_in_insight() -> None:

@@ -111,6 +111,10 @@
 
 ### Fixed
 
+- **ESET WeLiveSecurity** now reads the feed directly from ESET's blog. The old address redirects,
+  and Insight still refuses redirects. Saved reports and schedule settings stay unchanged. The first
+  sync may import past stories again if ESET changed their article links.
+
 - The weekly dependency check now has 75 minutes to run the full SQLite suite in sequential batches.
   It requires 90% combined branch coverage and retains the resolved dependencies and batch results
   on failure. The release image scan fails if it cannot identify a stable release. Weekly mutation

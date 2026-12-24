@@ -86,6 +86,7 @@ def test_official_host_alone_does_not_promote_an_unknown_feed(key: str | None) -
     [
         ('microsoft-ti', 'https://www.microsoft.com/security/report'),
         ('eset', 'https://www.welivesecurity.com/report'),
+        ('eset', 'https://www.eset.com/blog/en/research/report/'),
         ('securelist', 'https://securelist.com/report'),
         ('dfir-report', 'https://thedfirreport.com/report'),
         ('sans-isc', 'https://isc.sans.edu/diary/report'),
