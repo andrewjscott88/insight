@@ -181,7 +181,7 @@ jobs:
       - run: python scripts/convert_hunt_templates.py --check
 
   # R21 / ADR 0087: a tier counts only while its event is bound to current evidence, and the event log may only
-  # grow. The base copy comes from the pull request's base branch, or the previous commit on a push.
+  # grow. Compare with the PR or queue base, or the previous commit on a push.
   hunt-tiers:
     name: Hunt template tiers verify (append-only log)
     runs-on: ubuntu-latest
@@ -198,12 +198,13 @@ jobs:
           pip install --no-deps -e .
       - name: Event log only grows and every tier matches current evidence
         env:
-          BASE_REF: ${{ github.base_ref || github.event.before || 'main' }}
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before || 'main' }}
         run: |
+          # A new tag has no previous commit. Use main as the reviewed baseline, as in guide-quality.
+          if [[ "$BASE_REF" =~ ^0{40}$ ]]; then BASE_REF=main; fi
           git fetch --depth=1 origin "${BASE_REF}"
-          git show FETCH_HEAD:src/insight/hunt_templates/hunt_events.jsonl > /tmp/base-events.jsonl \
-            || : > /tmp/base-events.jsonl
-          python scripts/verify_hunt_templates.py --check --base /tmp/base-events.jsonl
+          git show FETCH_HEAD:src/insight/hunt_templates/hunt_events.jsonl > "$RUNNER_TEMP/base-events.jsonl"
+          python scripts/verify_hunt_templates.py --check --base "$RUNNER_TEMP/base-events.jsonl"
 
   # R03 / ADR 0090: the census and the 13 R04 goldens run once here, on one Python, rather than in every
   # test-matrix job. The baseline is only ever compared, never regenerated, in CI.

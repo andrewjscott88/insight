@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -383,5 +385,52 @@ def test_ci_checks_tiers_against_the_base_branch_log() -> None:
 
     job = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['hunt-tiers']
     runs = '\n'.join(step.get('run', '') for step in job['steps'])
-    assert 'python scripts/verify_hunt_templates.py --check --base /tmp/base-events.jsonl' in runs
+    assert 'python scripts/verify_hunt_templates.py --check --base "$RUNNER_TEMP/base-events.jsonl"' in runs
     assert 'git show FETCH_HEAD:src/insight/hunt_templates/hunt_events.jsonl' in runs
+
+
+@pytest.mark.parametrize(
+    ('previous', 'missing_log'), [('0' * 40, False), ('a' * 40, False), ('0' * 40, True)]
+)
+def test_tier_check_fetches_a_real_base_for_new_tags_and_existing_refs(
+    previous: str, missing_log: bool, tmp_path: Path
+) -> None:
+    """Regression: a new release tag supplied forty zeroes to git fetch and blocked publication."""
+    import yaml
+
+    job = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['hunt-tiers']
+    [step] = [s for s in job['steps'] if 'verify_hunt_templates.py --check' in s.get('run', '')]
+    base = step['env']['BASE_REF']
+    assert 'github.event.pull_request.base.sha' in base
+    assert 'github.event.merge_group.base_sha' in base
+    assert 'github.event.before' in base
+    bash = 'bash' if os.name != 'nt' else str(Path(os.environ['PROGRAMFILES']) / 'Git/bin/bash.exe')
+    mocks = """
+git() {
+  case "$1" in
+    fetch) echo "$@" ;;
+    show) if [[ "$MISSING_LOG" == 1 ]]; then return 2; fi; echo 'reviewed events' ;;
+    *) return 1 ;;
+  esac
+}
+python() { echo "$@"; cat "$4"; }
+"""
+    result = subprocess.run(
+        [bash, '--noprofile', '--norc', '-e', '-c', mocks + step['run']],
+        cwd=tmp_path,
+        env={**os.environ, 'BASE_REF': previous, 'MISSING_LOG': str(int(missing_log)), 'RUNNER_TEMP': '.'},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    expected = 'main' if previous == '0' * 40 else previous
+    if missing_log:
+        assert result.returncode == 2
+        assert result.stdout.splitlines() == [f'fetch --depth=1 origin {expected}']
+        return
+    result.check_returncode()
+    assert result.stdout.splitlines() == [
+        f'fetch --depth=1 origin {expected}',
+        'scripts/verify_hunt_templates.py --check --base ./base-events.jsonl',
+        'reviewed events',
+    ]
