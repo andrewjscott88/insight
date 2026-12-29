@@ -1,6 +1,7 @@
 # 0061: Golden archetype baselines with explicit missing families
 
-- Status: Accepted
+- Status: Accepted; amended by [ADR 0092](0092-golden-coverage-classification.md) (coverage classes and
+  snapshot maintenance)
 - Date: 2026-12-09
 - Roadmap: partial R04 ([#159](https://github.com/andrewjscott88/insight/issues/159))
 

@@ -91,3 +91,4 @@ superseded ones are marked, never deleted.
 | [0089](0089-structured-guide-packages.md) | Immutable saved hunt items and field comparisons in guide-backed packages | Accepted |
 | [0090](0090-guide-quality-regression-gate.md) | CI regression gate on hunt-guide quality: exact shares, per-kind GQS means and golden template identity against a reviewed baseline | Accepted |
 | [0091](0091-telemetry-inventory.md) | Environment inventories for hunt planning, with metadata only and package-level access rules | Accepted |
+| [0092](0092-golden-coverage-classification.md) | Golden archetype coverage: represented, partial or missing per expectation, regression-first snapshot checks and derived acceptance | Accepted |
