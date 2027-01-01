@@ -8,7 +8,7 @@
 # `python scripts/check_pins.py --strict` (release gate) fails until this is done; Dependabot keeps the
 # digests current afterwards. See docs/CI_CD.md.
 
-FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS build
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /src
 # The build backend is hash-pinned too, and used without build isolation so pip cannot fetch anything else.
@@ -29,7 +29,7 @@ RUN case "${INSIGHT_RELEASE_IMAGE}" in \
     && python scripts/stamp_build.py --commit "${REVISION}" \
     && pip wheel --no-deps --no-build-isolation --wheel-dir /dist .
 
-FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="Insight" \
